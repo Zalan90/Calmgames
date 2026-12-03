@@ -1,24 +1,91 @@
-<div class="container p-3">
+<footer class="cg-footer">
 
-    <div class="row">
+    <div class="cg-container">
 
-        <div class="elerhetosegek col-md-6 mt-3">
-            <P>Feliratkozás Hírlevélre:</P>
-            <div class="input-group mb-3">
-                <input type="text" class="form-control" placeholder="e-mail" aria-label="e-mail"
-                    aria-describedby="button-addon2 " id="email">
-                <button class="btn-outline theme-secondary input-group-btn" type="button" id="feliratkozas" >
-                    Feliratkozás
-                </button>
-            </div>
-            <p id="uzenet"></p>
+    
+        <div class="cg-column">
+            <h3>KÖZPONTI IRODA</h3>
+            <h4>CalmGames</h4>
+            <p>Online áruház</p>
+            <p>Magyarország</p>
         </div>
 
-        <div class="col-md-6">
-            <p>Hódmezővásárhelyi SZC Makói Návay Lajos Techinkum és Kollégium &copy; 2026</p>
-            <p>6900 Makó, Posta utca 4-6</p>
+
+        <div class="cg-column">
+            <h3>CALMGAMES BUSINESS TO BUSINESS</h3>
+            <p>Vállalkozások és intézmények részére</p>
+            <p>Lépjen kapcsolatba üzleti ügyfélszolgálatunkkal!</p>
+            <p> info@calmgames.hu</p>
+        </div>
+
+
+        <div class="cg-column">
+            <h3>CALMGAMES ÜGYFÉLSZOLGÁLAT</h3>
+            <p>Magánszemélyek részére</p>
+            <p>Kérdés vagy segítség esetén vegye fel velünk a kapcsolatot!</p>
+            <p>info@calmgames.hu</p>
         </div>
 
     </div>
 
-</div>
+    <div class="cg-bottom">
+        <p>© <span id="ev"></span> CalmGames. Minden jog fenntartva.</p>
+    </div>
+
+</footer>
+
+<style>
+.cg-footer {
+    color: #AAA3BC;
+    padding: 45px 7% 20px;
+    font-family: Arial, sans-serif;
+}
+
+.cg-container {
+    display: flex;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.cg-column {
+    width: 33.33%;
+    padding: 15px 30px;
+}
+
+
+
+.cg-column h3 {
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.cg-column h4 {
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.cg-column p {
+    color: #AAA3BC;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+
+
+.cg-bottom {
+    border-top: 1px solid #444;
+    text-align: center;
+    margin-top: 35px;
+    padding-top: 20px;
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+
+
+</style>
+
+<script>
+       document.getElementById("ev").textContent =
+        new Date().getFullYear();
+</script>
