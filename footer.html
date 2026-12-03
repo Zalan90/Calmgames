@@ -1,24 +1,91 @@
-<div class="container p-3">
 
-    <div class="row">
+<footer class="cg-footer py-5">
 
-        <div class="elerhetosegek col-md-6 mt-3">
-            <P>Feliratkozás Hírlevélre:</P>
-            <div class="input-group mb-3">
-                <input type="text" class="form-control" placeholder="e-mail" aria-label="e-mail"
-                    aria-describedby="button-addon2 " id="email">
-                <button class="btn-outline theme-secondary input-group-btn" type="button" id="feliratkozas" >
-                    Feliratkozás
-                </button>
+    <div class="container">
+
+        <div class="row">
+
+
+            <div class="col-md-4 mb-4 border-end">
+
+                <h5 class="fw-bold mb-4">
+                    KÖZPONTI IRODA
+                </h5>
+
+                <h4 class="fw-bold">CalmGames</h4>
+
+                <p>Online áruház</p>
+                <p>Magyarország</p>
+
             </div>
-            <p id="uzenet"></p>
+
+
+            <div class="col-md-4 mb-4 border-end px-md-4">
+
+                <h5 class="fw-bold mb-4">
+                    CALMGAMES BUSINESS TO BUSINESS
+                </h5>
+
+                <p>Vállalkozások és intézmények részére</p>
+
+                <p>
+                    Lépjen kapcsolatba üzleti ügyfélszolgálatunkkal!
+                </p>
+
+                <p>E-mail: info@calmgames.hu</p>
+
+            </div>
+
+
+            <div class="col-md-4 mb-4 px-md-4">
+
+                <h5 class="fw-bold mb-4">
+                    CALMGAMES ÜGYFÉLSZOLGÁLAT
+                </h5>
+
+                <p>Magánszemélyek részére</p>
+
+                <p>
+                    Kérdés vagy segítség esetén vegye fel velünk a kapcsolatot!
+                </p>
+
+                <p>E-mail: info@calmgames.hu</p>
+
+            </div>
+
         </div>
 
-        <div class="col-md-6">
-            <p>Hódmezővásárhelyi SZC Makói Návay Lajos Techinkum és Kollégium &copy; 2026</p>
-            <p>6900 Makó, Posta utca 4-6</p>
+        <div class="border-top mt-4 pt-3 text-center">
+
+            <p class="small mb-0">
+                © <span id="ev"></span> CalmGames. Minden jog fenntartva.
+            </p>
+
         </div>
 
     </div>
 
-</div>
+</footer>
+
+<style>
+    .cg-footer {
+
+        color: #AAA3BC;
+    }
+
+    .cg-footer h4,
+    .cg-footer h5,
+    .cg-footer p {
+        color: #AAA3BC;
+    }
+
+    .cg-footer .border-end,
+    .cg-footer .border-top {
+        border-color: #444 !important;
+    }
+</style>
+
+<script>
+    document.getElementById("ev").textContent =
+        new Date().getFullYear();
+</script>
