@@ -45,8 +45,13 @@
         }
 
         .carouseldiv {
-            width: 900px;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
         }
+
+
 
         .katalogusgomb {
             margin: auto;
@@ -55,12 +60,26 @@
             border: 1px solid #A78BFA;
             color: #C7FF5E;
         }
+
+        .navbar {
+            background-color: #5865F2;
+            text-align: center;
+        }
+
+        .reklam {
+            width: 100%;
+            max-width: 300px;
+            height: auto;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
     </style>
 
 
 </head>
 
-<body class="body">
+<body class="body img-fluid">
     <header id="js-navbar">
     </header>
     <div class="header">
@@ -85,65 +104,77 @@
 
             </div>
         </div>
-        <div class="container mt-5 mb-5 carouseldiv">
-            <div id="carouselExampleCaptions" class="carousel slide">
-                <div class="carousel-indicators">
-                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0" class="active"
-                        aria-current="true" aria-label="Slide 1"></button>
-                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="1"
-                        aria-label="Slide 2"></button>
-                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2"
-                        aria-label="Slide 3"></button>
-                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="3"
-                        aria-label="Slide 4"></button>
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-3 container">
+                    <img src="img/reklam1.png" alt="reklam1" class="reklam mt-3">
                 </div>
-                <div class="carousel-inner">
-                    <div class="carousel-item active">
-                        <a href="autos.html"><img src="img/autos (1).png" class="d-block w-100" alt="Autós játék"></a>
-                        <div class="carousel-caption d-none d-md-block">
-                            <h3>Autós játékok</h3>
-                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
-                        </div>
-                    </div>
-                    <div class="carousel-item">
-                        <a href="lovoldozos.html"><img src="img/lovoldozos.jfif" class="d-block w-100"
-                                alt="lövöldözös játékok"></a>
-                        <div class="carousel-caption d-none d-md-block">
-                            <h3>Lövöldözös játékok</h3>
-                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
-                        </div>
-                    </div>
-                    <div class="carousel-item">
-                        <a href="adventure.html"><img src="img/adventure.jpg" class="d-block w-100"
-                                alt="Adventure jatékok"></a>
-                        <div class="carousel-caption d-none d-md-block">
-                            <h3>Adventure játékok</h3>
-                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
-                        </div>
-                    </div>
-                    <div class="carousel-item">
-                        <a href="arcade.html"><img src="img/arcade.jpg" class="d-block w-100" alt="Arcade jatékok"></a>
-                        <div class="carousel-caption d-none d-md-block">
-                            <h3>Arcade játékok</h3>
-                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                <div class="col-md-6 container mx-auto">
+                    <div class="container mt-5 mb-5 carouseldiv">
+                        <div id="carouselExampleCaptions" class="carousel slide">
+                            <div class="carousel-indicators">
+                                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0"
+                                    class="active" aria-current="true" aria-label="Slide 1"></button>
+                                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="1"
+                                    aria-label="Slide 2"></button>
+                                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2"
+                                    aria-label="Slide 3"></button>
+                                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="3"
+                                    aria-label="Slide 4"></button>
+                            </div>
+                            <div class="carousel-inner">
+                                <div class="carousel-item active">
+                                    <a href="autos.html"><img src="img/autos (1).png" class="d-block w-100 img-fluid"
+                                            alt="Autós játék"></a>
+                                    <div class="carousel-caption d-none d-md-block">
+                                        <h3>Autós játékok</h3>
+                                        <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                                    </div>
+                                </div>
+                                <div class="carousel-item">
+                                    <a href="lovoldozos.html"><img src="img/lovoldozos.jfif"
+                                            class="d-block w-100 img-fluid" alt="lövöldözös játékok"></a>
+                                    <div class="carousel-caption d-none d-md-block">
+                                        <h3>Lövöldözös játékok</h3>
+                                        <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                                    </div>
+                                </div>
+                                <div class="carousel-item">
+                                    <a href="adventure.html"><img src="img/adventure.jpg"
+                                            class="d-block w-100 img-fluid" alt="Adventure jatékok"></a>
+                                    <div class="carousel-caption d-none d-md-block">
+                                        <h3>Adventure játékok</h3>
+                                        <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                                    </div>
+                                </div>
+                                <div class="carousel-item">
+                                    <a href="arcade.html"><img src="img/arcade.jpg" class="d-block w-100 img-fluid"
+                                            alt="Arcade jatékok"></a>
+                                    <div class="carousel-caption d-none d-md-block">
+                                        <h3>Arcade játékok</h3>
+                                        <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="carousel-control-prev" type="button"
+                                data-bs-target="#carouselExampleCaptions" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Previous</span>
+                            </button>
+                            <button class="carousel-control-next" type="button"
+                                data-bs-target="#carouselExampleCaptions" data-bs-slide="next">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Next</span>
+                            </button>
                         </div>
                     </div>
                 </div>
-                <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions"
-                    data-bs-slide="prev">
-                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Previous</span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions"
-                    data-bs-slide="next">
-                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Next</span>
-                </button>
+                <div class="col-md-3 container">
+                    <img src="img/reklam2.png" class="reklam mt-3" alt="">
+                </div>
             </div>
         </div>
-        <button class="btn btn-primary katalogusgomb">
-            Nézd meg a teljes katalógust!
-        </button>
+
     </main>
     <footer id="js-footer"></footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
