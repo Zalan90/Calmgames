@@ -11,7 +11,7 @@
 
     <style>
         .body {
-            background-image: repeating-linear-gradient(#0D0B16, #171326, #211A35);
+            background-image: repeating-linear-gradient(#0D0B16, #302744, #8B5CF6);
             min-height: 100vh;
             background-size: cover;
         }
@@ -29,10 +29,31 @@
             justify-content: center;
             align-items: center;
         }
-        .carousel-caption{
+
+        .carousel-caption {
             font-size: 20pt;
-            color:#C7FF5E;
+            color: #C7FF5E;
             vertical-align: top;
+        }
+
+        .szoveg {
+            color: #5865F2;
+            text-align: center;
+            font-size: x-large;
+            border: 3px solid #302744;
+            margin-top: 30px;
+        }
+
+        .carouseldiv {
+            width: 900px;
+        }
+
+        .katalogusgomb {
+            margin: auto;
+            text-align: center;
+            background-color: #8B5CF6;
+            border: 1px solid #A78BFA;
+            color: #C7FF5E;
         }
     </style>
 
@@ -40,61 +61,92 @@
 </head>
 
 <body class="body">
+    <header id="js-navbar">
+    </header>
     <div class="header">
         <h1>Kezdőlap</h1>
     </div>
     <main>
+        <div>
+            <div class="container szoveg">
+                <p>
+                <h3>Üdvözlünk a Calm Games világában!</h3>
+
+                Lépj be a játékok világába, és fedezd fel a legizgalmasabb online játékokat! Legyen szó
+                autóversenyzésről, akcióról, logikai kihívásokról vagy kalandokról, nálunk mindig találsz valami
+                újat.
+
+                Válaszd ki a kedvencedet, próbáld ki magad, és merülj el a szórakozásban!
+
+                <br>
+                <h2>Calm Games – Play. Relax. Enjoy.</h2>
+                </p>
+
+
+            </div>
+        </div>
         <div class="container mt-5 mb-5 carouseldiv">
-        <div id="carouselExampleCaptions" class="carousel slide">
-            <div class="carousel-indicators">
-                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0" class="active"
-                    aria-current="true" aria-label="Slide 1"></button>
-                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="1"
-                    aria-label="Slide 2"></button>
-                <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2"
-                    aria-label="Slide 3"></button>
+            <div id="carouselExampleCaptions" class="carousel slide">
+                <div class="carousel-indicators">
+                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0" class="active"
+                        aria-current="true" aria-label="Slide 1"></button>
+                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="1"
+                        aria-label="Slide 2"></button>
+                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2"
+                        aria-label="Slide 3"></button>
+                    <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="3"
+                        aria-label="Slide 4"></button>
+                </div>
+                <div class="carousel-inner">
+                    <div class="carousel-item active">
+                        <a href="autos.html"><img src="img/autos (1).png" class="d-block w-100" alt="Autós játék"></a>
+                        <div class="carousel-caption d-none d-md-block">
+                            <h3>Autós játékok</h3>
+                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <a href="lovoldozos.html"><img src="img/lovoldozos.jfif" class="d-block w-100"
+                                alt="lövöldözös játékok"></a>
+                        <div class="carousel-caption d-none d-md-block">
+                            <h3>Lövöldözös játékok</h3>
+                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <a href="adventure.html"><img src="img/adventure.jpg" class="d-block w-100"
+                                alt="Adventure jatékok"></a>
+                        <div class="carousel-caption d-none d-md-block">
+                            <h3>Adventure játékok</h3>
+                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <a href="arcade.html"><img src="img/arcade.jpg" class="d-block w-100" alt="Arcade jatékok"></a>
+                        <div class="carousel-caption d-none d-md-block">
+                            <h3>Arcade játékok</h3>
+                            <p>Kattints rá a képre a kategória megnézéséhez!</p>
+                        </div>
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions"
+                    data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Previous</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions"
+                    data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Next</span>
+                </button>
             </div>
-            <div class="carousel-inner">
-                <div class="carousel-item active">
-                    <img src="img/autos (1).png" class="d-block w-100" alt="Autós játék">
-                    <div class="carousel-caption d-none d-md-block">
-                        <h>Autós játékok</h3>
-                        <p>Kattints rá a képre a kategória megnézéséhez!</p>
-                    </div>
-                </div>
-                <div class="carousel-item">
-                    <img src="img/lovoldozos.jfif" class="d-block w-100" alt="lövöldözös játékok">
-                    <div class="carousel-caption d-none d-md-block">
-                        <h3>Lövöldözös játékok</h3>
-                        <p>Kattints rá a képre a kategória megnézéséhez!</p>
-                    </div>
-                </div>
-                <div class="carousel-item">
-                    <img src="..." class="d-block w-100" alt="...">
-                    <div class="carousel-caption d-none d-md-block">
-                        <h5>Third slide label</h5>
-                        <p>Some representative placeholder content for the third slide.</p>
-                    </div>
-                </div>
-            </div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions"
-                data-bs-slide="prev">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Previous</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions"
-                data-bs-slide="next">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Next</span>
-            </button>
         </div>
-        </div>
+        <button class="btn btn-primary katalogusgomb">
+            Nézd meg a teljes katalógust!
+        </button>
     </main>
-
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.min.js"></script>
+    <footer id="js-footer"></footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
-
 </body>
 
 </html>
