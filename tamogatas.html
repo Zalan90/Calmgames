@@ -67,6 +67,9 @@
             background-color: #A78BFA;
             border: 2px solid #A78BFA;
         }
+        .uzenetszin{
+            color: #AAA3BC;
+        }
     </style>
 </head>
 
@@ -95,16 +98,16 @@
                     </p>
                 </div>
                 <div class="col-md-5">
-                    <div class="mb-4">
-                        <label for="exampleFormControlTextarea1" class="form-label" aria-label="Üzenet">Üzenet</label>
+                    <div class="mb-4 mt-5">
                         <textarea class="form-control" id="exampleFormControlTextarea1" rows="10"></textarea>
                     </div>
                     <div class="input-group mb-3">
                         <input type="text" class="form-control" placeholder="E-mail Cím"
                             aria-label="E-mail Cím" aria-describedby="button-addon2" id="email">
-                        <button class="btn btn-outline-secondary kuldes" type="button" id="kuldes">Küldés</button>
-                        <p id="uzenet"></p>
+                        <button class="btn btn-outline-secondary kuldes" type="button" id="kuldes" onclick="email1()">Küldés</button>
+                        <br>
                     </div>
+                    <p id="uzenet"></p>
                 </div>
             </div>
         </div>
@@ -112,24 +115,23 @@
             <div class="row">
                 <div class="col-md-5">
                     <form>
-                    <div class="mb-4">
-                        <label for="exampleFormControlTextarea1" class="form-label" aria-label="Üzenet">Üzenet</label>
+                    <div class="mb-4 mt-5">
                         <textarea class="form-control" id="exampleFormControlTextarea1" rows="10"></textarea>
                     </div>
                     <div class="input-group mb-3">
-                        <button class="btn btn-outline-secondary kuldes" type="button" id="kuldes">Küldés</button>
+                        <button class="btn btn-outline-secondary kuldes" type="button" id="kuldes2" onclick="email2()">Küldés</button>
                         <input type="text" class="form-control" placeholder="E-mail Cím"
-                            aria-label="E-mail Cím" aria-describedby="button-addon2" id="email">
+                            aria-label="E-mail Cím" aria-describedby="button-addon2" id="email2">
                     </div>
                     </form>
-                    <p id="uzenet"></p>
+                    <p id="uzenet2"></p>
                 </div>
                 <div class="col-md-7">
                     <p class="szoveg text-center">
-                        <span class="fw-bold">Van egy jó ötleted? Oszd meg velünk!</span>
+                        <span class="fw-bold">Van egy jó ötleted? Oszd meg velünk!</span><br>
                         Szeretnéd, ha új játékok, kategóriák vagy funkciók jelennének meg a Calm Games oldalán? Esetleg van egy ötleted, amivel még jobbá tehetnénk a felhasználói élményt?
                         Írd le nekünk az elképzelésedet! Minden ötletet szívesen fogadunk, hiszen számunkra fontos a közösség véleménye. Lehet, hogy éppen a te javaslatod teszi még izgalmasabbá a Calm Games világát!
-                        <span class="fw-bold">Oszd meg velünk az ötleted, és építsük együtt a Calm Gamest!</span>
+                        <br><span class="fw-bold">Oszd meg velünk az ötleted, és építsük együtt a Calm Gamest!</span>
                     </p>
                 </div>
             </div>
