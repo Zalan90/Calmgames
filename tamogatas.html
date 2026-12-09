@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/javascript.js"></script>
+    <title>Támogatás</title>
+    <style>
+        .body {
+            background-image: repeating-linear-gradient(#0D0B16, #302744, #8B5CF6);
+            min-height: 100vh;
+            background-size: cover;
+        }
+
+        .header {
+            background-image: url(img/header.png);
+            width: 100%;
+            height: 350px;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            color: #AAA3BC;
+            font-size: larger;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .navbar {
+            background-color: #5865F2;
+            text-align: center;
+            color: #AAA3BC;
+        }
+
+        .logo {
+            width: 30px;
+        }
+
+        .dropdown-menu {
+            background-color: #5865F2;
+            color: white;
+        }
+
+        .dropdown-item {
+            color: white;
+        }
+
+        .dropdown-item:hover {
+            background-color: #8B5CF6;
+        }
+
+        .szoveg {
+            color: #AAA3BC;
+            font-size: 18pt;
+            border: 3px solid #302744;
+            margin-top: 30px;
+        }
+        .kuldes{
+            background-color: #5865F2;
+            border: 2px solid #5865F2;
+            color: white;
+        }
+        .kuldes:hover{
+            background-color: #A78BFA;
+            border: 2px solid #A78BFA;
+        }
+    </style>
+</head>
+
+<body class="body img-fluid">
+    <header id="js-navbar"></header>
+    <div class="header">
+        <h1>Támogatás</h1>
+    </div>
+    <main>
+        <div class="container">
+            <div class="row">
+                <div class="col-md-7">
+                    <p class="szoveg text-center">
+                        <span class="fw-bold">Segítségre van szükséged? Vagy panaszod van?</span><br>
+
+                        Fontos számunkra a véleményed! Ha problémát tapasztaltál az oldal használata közben, hibát
+                        találtál valamelyik játékban, vagy bármilyen panaszod, észrevételed vagy javaslatod van, kérjük,
+                        oszd meg velünk!
+
+                        Írd le részletesen, hogy miben tudunk segíteni, és igyekszünk minél hamarabb megoldást találni a
+                        problémádra. Visszajelzéseddel hozzájárulsz ahhoz, hogy a Calm Games még jobb élményt nyújtson
+                        minden látogatónak.
+
+                        <br><span class="fw-bold">Köszönjük, hogy segítesz nekünk fejlődni!</span>
+
+                    </p>
+                </div>
+                <div class="col-md-5">
+                    <div class="mb-4">
+                        <label for="exampleFormControlTextarea1" class="form-label" aria-label="Üzenet">Üzenet</label>
+                        <textarea class="form-control" id="exampleFormControlTextarea1" rows="10"></textarea>
+                    </div>
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control" placeholder="E-mail Cím"
+                            aria-label="E-mail Cím" aria-describedby="button-addon2" id="email">
+                        <button class="btn btn-outline-secondary kuldes" type="button" id="kuldes">Küldés</button>
+                        <p id="uzenet"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+                <div class="container">
+            <div class="row">
+                <div class="col-md-5">
+                    <form>
+                    <div class="mb-4">
+                        <label for="exampleFormControlTextarea1" class="form-label" aria-label="Üzenet">Üzenet</label>
+                        <textarea class="form-control" id="exampleFormControlTextarea1" rows="10"></textarea>
+                    </div>
+                    <div class="input-group mb-3">
+                        <button class="btn btn-outline-secondary kuldes" type="button" id="kuldes">Küldés</button>
+                        <input type="text" class="form-control" placeholder="E-mail Cím"
+                            aria-label="E-mail Cím" aria-describedby="button-addon2" id="email">
+                    </div>
+                    </form>
+                    <p id="uzenet"></p>
+                </div>
+                <div class="col-md-7">
+                    <p class="szoveg text-center">
+                        <span class="fw-bold">Van egy jó ötleted? Oszd meg velünk!</span>
+                        Szeretnéd, ha új játékok, kategóriák vagy funkciók jelennének meg a Calm Games oldalán? Esetleg van egy ötleted, amivel még jobbá tehetnénk a felhasználói élményt?
+                        Írd le nekünk az elképzelésedet! Minden ötletet szívesen fogadunk, hiszen számunkra fontos a közösség véleménye. Lehet, hogy éppen a te javaslatod teszi még izgalmasabbá a Calm Games világát!
+                        <span class="fw-bold">Oszd meg velünk az ötleted, és építsük együtt a Calm Gamest!</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer id="js-footer"></footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
