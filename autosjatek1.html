@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Canyon Rally Apex — Calm Games</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a110d;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #fff7ed;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud-left {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(28, 18, 14, 0.85);
+      border: 1px solid rgba(251, 146, 60, 0.45);
+      padding: 10px 20px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      color: #fed7aa;
+    }
+
+    .stat-box span.val {
+      color: #fb923c;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-box.time span.val {
+      color: #fde047;
+    }
+
+    .turbo-wrap {
+      width: 120px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .turbo-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ea580c, #fde047);
+      transition: width 0.05s linear;
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgba(28, 18, 14, 0.85);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      color: #fff7ed;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .progress-bar-wrap {
+      position: absolute;
+      top: 76px;
+      left: 24px;
+      right: 24px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #fb923c, #fde047);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: radial-gradient(circle at center, rgba(41, 24, 18, 0.88) 0%, rgba(14, 9, 7, 0.96) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h1 {
+      font-size: clamp(32px, 5vw, 56px);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      margin-bottom: 14px;
+      color: #fb923c;
+      text-shadow: 0 4px 24px rgba(234, 88, 12, 0.5);
+    }
+
+    .overlay p {
+      font-size: clamp(15px, 1.6vw, 19px);
+      line-height: 1.6;
+      color: #fed7aa;
+      max-width: 550px;
+      margin-bottom: 28px;
+    }
+
+    .final-score {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fde047;
+      margin-bottom: 24px;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+      color: #fff;
+      border: none;
+      padding: 18px 52px;
+      font-size: 19px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(234, 88, 12, 0.55);
+      transition: transform 0.15s ease;
+    }
+
+    .start-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .controls-hint {
+      margin-top: 22px;
+      font-size: 13px;
+      color: #fdba74;
+    }
+
+    .touch-controls {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      right: 24px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    @media (pointer: coarse) {
+      .touch-controls { display: flex; }
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: rgba(28, 18, 14, 0.85);
+      border: 2px solid #fb923c;
+      color: #fff;
+      font-size: 22px;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .t-btn.turbo-t {
+      border-color: #fde047;
+      width: 86px;
+      border-radius: 22px;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="stat-box">SEBESSÉG <span class="val" id="speedVal">0 km/h</span></div>
+        <div class="stat-box time">IDŐ <span class="val" id="timeVal">45.0s</span></div>
+        <div class="stat-box">
+          TURBÓ
+          <div class="turbo-wrap">
+            <div class="turbo-fill" id="turboBar"></div>
+          </div>
+        </div>
+      </div>
+      <button class="sound-btn" id="soundToggle">🔇 HANG KI</button>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="touch-controls">
+      <div class="touch-group">
+        <button class="t-btn" id="btnLeft">◀</button>
+        <button class="t-btn" id="btnRight">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="t-btn turbo-t" id="btnTurbo">TURBÓ</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Canyon Rally Apex</h1>
+      <p id="menuDesc">Vágd le a kanyarok belső ívét a világító Apex zónákon keresztül az extra turbóért, kerüld ki a sziklákat, és érj át az ellenőrzőpontokon idő előtt!</p>
+      <div class="final-score" id="finalScore" style="display: none;"></div>
+      <button class="start-btn" id="startBtn" type="button">RALI INDÍTÁSA</button>
+      <div class="controls-hint">A / D vagy ◀ / ▶ : Kormányzás | W / ▲ : Gáz | S / ▼ : Fék | SPACE : Turbó</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const speedEl = document.getElementById('speedVal');
+    const timeEl = document.getElementById('timeVal');
+    const turboBar = document.getElementById('turboBar');
+    const progressFill = document.getElementById('progressFill');
+    const menuOverlay = document.getElementById('menuOverlay');
+    const menuTitle = document.getElementById('menuTitle');
+    const menuDesc = document.getElementById('menuDesc');
+    const finalScoreEl = document.getElementById('finalScore');
+    const startBtn = document.getElementById('startBtn');
+    const soundToggle = document.getElementById('soundToggle');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    function resize() {
+      width = canvas.width = window.innerWidth || 800;
+      height = canvas.height = window.innerHeight || 600;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Univerzális lekerekített téglalap segédfüggvény (minden böngészőhöz)
+    function drawRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // --- Játékállapot ---
+    let isPlaying = false;
+    let timeLeft = 45.0;
+    let totalDistance = 0;
+    let nextCheckpointDist = 3500;
+    let checkpointStage = 1;
+    let shakeTime = 0;
+    let animTime = 0;
+
+    const car = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      angle: -Math.PI / 2,
+      steerVisual: 0,
+      turbo: 100,
+      isTurbo: false
+    };
+
+    const SEGMENT_STEP = 60;
+    const ROAD_HALF_WIDTH = 135;
+    let roadPoints = [];
+    let boulders = [];
+    let apexZones = [];
+    let dustParticles = [];
+    let skidMarks = [];
+    let floatingTexts = [];
+    let highestGeneratedY = 300;
+    let curvePhase = 0;
+
+    const keys = { up: false, down: false, left: false, right: false, turbo: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.code === 'Space' || e.key === 'Shift') {
+        e.preventDefault();
+        keys.turbo = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      if (e.code === 'Space' || e.key === 'Shift') keys.turbo = false;
+    });
+
+    function bindTouch(id, prop) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[prop] = true; });
+      el.addEventListener('pointerup', () => { keys[prop] = false; });
+      el.addEventListener('pointerleave', () => { keys[prop] = false; });
+    }
+    bindTouch('btnLeft', 'left');
+    bindTouch('btnRight', 'right');
+    bindTouch('btnTurbo', 'turbo');
+
+    // --- Hangok (Web Audio API) ---
+    let audioCtx = null;
+    let soundEnabled = false;
+
+    function initAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (err) {
+        // Hang nélkül is gond nélkül fut a játék
+      }
+    }
+
+    function playApexChime() {
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+    function playCheckpointSound() {
+      if (!soundEnabled || !audioCtx) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.06);
+        gain.gain.setValueAtTime(0.11, audioCtx.currentTime + idx * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.06 + 0.28);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.06);
+        osc.stop(audioCtx.currentTime + idx * 0.06 + 0.3);
+      });
+    }
+
+    function playBumpSound() {
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(130, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(32, audioCtx.currentTime + 0.22);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    }
+
+    soundToggle.addEventListener('click', () => {
+      initAudio();
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? '🔊 HANG BE' : '🔇 HANG KI';
+    });
+
+    // --- Kanyargós útvonal generálása ---
+    function getRoadCenterX(y) {
+      const dist = -y;
+      if (dist < 250) return 0;
+      const t = (dist - 250) * 0.0014;
+      return (
+        Math.sin(t) * 340 +
+        Math.sin(t * 2.3 + 1.1) * 160 +
+        Math.cos(t * 0.55) * 220
+      );
+    }
+
+    function extendRoadUntil(targetY) {
+      let safety = 0;
+      while (highestGeneratedY > targetY && safety < 250) {
+        safety++;
+        highestGeneratedY -= SEGMENT_STEP;
+        const cx = getRoadCenterX(highestGeneratedY);
+        const isCheckpoint = highestGeneratedY < -500 && Math.abs((-highestGeneratedY) % 3500) < SEGMENT_STEP;
+
+        roadPoints.push({
+          x: cx,
+          y: highestGeneratedY,
+          isCheckpoint
+        });
+
+        if (roadPoints.length >= 5 && !isCheckpoint) {
+          const p0 = roadPoints[roadPoints.length - 5];
+          const pMid = roadPoints[roadPoints.length - 3];
+          const p2 = roadPoints[roadPoints.length - 1];
+          const avgX = (p0.x + p2.x) * 0.5;
+          const curveOffset = pMid.x - avgX;
+
+          if (Math.abs(curveOffset) > 16 && curvePhase <= 0) {
+            const side = curveOffset > 0 ? -1 : 1;
+            apexZones.push({
+              x: pMid.x + side * (ROAD_HALF_WIDTH - 34),
+              y: pMid.y,
+              r: 34,
+              hit: false
+            });
+            curvePhase = 9;
+          }
+        }
+        if (curvePhase > 0) curvePhase--;
+
+        if (-highestGeneratedY > 550 && !isCheckpoint && Math.random() < 0.24) {
+          const laneOffset = (Math.random() - 0.5) * (ROAD_HALF_WIDTH * 1.35);
+          boulders.push({
+            x: cx + laneOffset,
+            y: highestGeneratedY,
+            r: 18 + Math.random() * 12,
+            rot: Math.random() * Math.PI * 2
+          });
+        }
+      }
+    }
+
+    function startGame() {
+      resize();
+      isPlaying = true;
+      timeLeft = 45.0;
+      totalDistance = 0;
+      nextCheckpointDist = 3500;
+      checkpointStage = 1;
+
+      car.x = 0;
+      car.y = 0;
+      car.vx = 0;
+      car.vy = -5;
+      car.angle = -Math.PI / 2;
+      car.steerVisual = 0;
+      car.turbo = 100;
+      car.isTurbo = false;
+
+      roadPoints = [];
+      boulders = [];
+      apexZones = [];
+      dustParticles = [];
+      skidMarks = [];
+      floatingTexts = [];
+      highestGeneratedY = 300;
+      curvePhase = 0;
+
+      extendRoadUntil(-2500);
+
+      menuOverlay.classList.add('hidden');
+      initAudio();
+      if (audioCtx) {
+        soundEnabled = true;
+        soundToggle.textContent = '🔊 HANG BE';
+      }
+    }
+
+    startBtn.addEventListener('click', startGame);
+
+    function endGame() {
+      isPlaying = false;
+      menuTitle.textContent = 'LEJÁRT AZ IDŐ!';
+      menuDesc.textContent = 'Vágd le a belső kanyaríveket a sárga Apex zónákon át, hogy folyamatosan töltődjön a turbód!';
+      finalScoreEl.style.display = 'block';
+      finalScoreEl.textContent = `Megtett táv: ${Math.floor(totalDistance / 10)} m | Szakasz: ${checkpointStage}`;
+      startBtn.textContent = 'ÚJRAINDÍTÁS';
+      menuOverlay.classList.remove('hidden');
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function spawnDust(x, y, color = 'rgba(217, 119, 6, 0.45)', count = 2) {
+      for (let i = 0; i < count; i++) {
+        dustParticles.push({
+          x: x + (Math.random() - 0.5) * 10,
+          y: y + (Math.random() - 0.5) * 10,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: (Math.random() - 0.5) * 1.4,
+          size: 6 + Math.random() * 7,
+          life: 0.85,
+          color
+        });
+      }
+    }
+
+    // --- Fizika frissítése ---
+    function update() {
+      if (!isPlaying) return;
+
+      timeLeft -= 0.016;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        timeEl.textContent = '0.0s';
+        endGame();
+        return;
+      }
+      timeEl.textContent = `${timeLeft.toFixed(1)}s`;
+
+      extendRoadUntil(car.y - height * 1.8);
+
+      while (roadPoints.length > 2 && roadPoints[0].y > car.y + height) {
+        roadPoints.shift();
+      }
+
+      if (keys.turbo && car.turbo > 2) {
+        car.isTurbo = true;
+        car.turbo = Math.max(0, car.turbo - 0.7);
+      } else {
+        car.isTurbo = false;
+        car.turbo = Math.min(100, car.turbo + 0.14);
+      }
+      turboBar.style.width = `${car.turbo}%`;
+
+      const turnRate = 0.068;
+      let targetSteer = 0;
+      if (keys.left) {
+        car.angle -= turnRate;
+        targetSteer = -0.45;
+      }
+      if (keys.right) {
+        car.angle += turnRate;
+        targetSteer = 0.45;
+      }
+      car.steerVisual += (targetSteer - car.steerVisual) * 0.22;
+
+      const fx = Math.cos(car.angle);
+      const fy = Math.sin(car.angle);
+      const rx = -fy;
+      const ry = fx;
+
+      const gasPressed = keys.up || ('ontouchstart' in window && (keys.left || keys.right || keys.turbo));
+      const accel = car.isTurbo ? 0.65 : (gasPressed ? 0.44 : (keys.down ? -0.3 : 0.28));
+
+      const roadCenter = getRoadCenterX(car.y);
+      const distFromCenter = Math.abs(car.x - roadCenter);
+      const onOffroad = distFromCenter > ROAD_HALF_WIDTH;
+
+      const maxSpeed = car.isTurbo ? 13.8 : (onOffroad ? 6.4 : 10.0);
+
+      let forwardSpeed = car.vx * fx + car.vy * fy;
+      let lateralSpeed = car.vx * rx + car.vy * ry;
+
+      forwardSpeed = Math.max(-3, Math.min(maxSpeed, forwardSpeed + accel));
+      lateralSpeed *= 0.89;
+
+      car.vx = fx * forwardSpeed + rx * lateralSpeed;
+      car.vy = fy * forwardSpeed + ry * lateralSpeed;
+
+      car.x += car.vx;
+      car.y += car.vy;
+
+      const maxCorridor = ROAD_HALF_WIDTH + 75;
+      if (car.x < roadCenter - maxCorridor) {
+        car.x = roadCenter - maxCorridor;
+        car.vx = Math.abs(car.vx) * 0.5 + 1.5;
+        playBumpSound();
+        shakeTime = 8;
+      } else if (car.x > roadCenter + maxCorridor) {
+        car.x = roadCenter + maxCorridor;
+        car.vx = -Math.abs(car.vx) * 0.5 - 1.5;
+        playBumpSound();
+        shakeTime = 8;
+      }
+
+      const speed = Math.hypot(car.vx, car.vy);
+      speedEl.textContent = `${Math.floor(speed * 19)} km/h`;
+
+      if (Math.abs(lateralSpeed) > 1.2 || onOffroad || car.isTurbo) {
+        [-11, 11].forEach(offset => {
+          const wx = car.x - fx * 18 + rx * offset;
+          const wy = car.y - fy * 18 + ry * offset;
+          skidMarks.push({ x: wx, y: wy, life: 1.0 });
+          if (Math.random() < 0.45) {
+            spawnDust(wx, wy, car.isTurbo ? 'rgba(251, 146, 60, 0.55)' : 'rgba(217, 119, 6, 0.4)', 1);
+          }
+        });
+      }
+
+      if (-car.y > totalDistance) {
+        totalDistance = -car.y;
+      }
+
+      const stageStart = (checkpointStage - 1) * 3500;
+      const pct = Math.min(100, Math.max(0, ((totalDistance - stageStart) / 3500) * 100));
+      progressFill.style.width = `${pct}%`;
+
+      if (totalDistance >= nextCheckpointDist) {
+        checkpointStage++;
+        nextCheckpointDist += 3500;
+        const bonusTime = Math.max(14, 24 - checkpointStage);
+        timeLeft += bonusTime;
+        playCheckpointSound();
+        addFloatingText(car.x, car.y - 45, `ELLENŐRZŐPONT! +${bonusTime}s`, '#4ade80');
+      }
+
+      for (let i = apexZones.length - 1; i >= 0; i--) {
+        const az = apexZones[i];
+        if (!az.hit && Math.hypot(car.x - az.x, car.y - az.y) < az.r + 22) {
+          az.hit = true;
+          car.turbo = Math.min(100, car.turbo + 38);
+          timeLeft += 1.5;
+          playApexChime();
+          addFloatingText(az.x, az.y - 25, 'TÖKÉLETES APEX! +TURBÓ', '#fde047');
+        }
+        if (az.y > car.y + height) apexZones.splice(i, 1);
+      }
+
+      for (let i = boulders.length - 1; i >= 0; i--) {
+        const b = boulders[i];
+        const dist = Math.hypot(car.x - b.x, car.y - b.y);
+        if (dist < b.r + 16) {
+          const nx = (car.x - b.x) / dist;
+          const ny = (car.y - b.y) / dist;
+          car.x = b.x + nx * (b.r + 17);
+          car.y = b.y + ny * (b.r + 17);
+          car.vx = nx * 4.5;
+          car.vy = ny * 4.5;
+          playBumpSound();
+          shakeTime = 12;
+          spawnDust(b.x, b.y, 'rgba(254, 215, 170, 0.7)', 10);
+        }
+        if (b.y > car.y + height) boulders.splice(i, 1);
+      }
+    }
+
+    // --- Grafika kirajzolása ---
+    function draw() {
+      ctx.save();
+      if (shakeTime > 0) {
+        shakeTime--;
+        ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+      }
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#451a03');
+      bgGrad.addColorStop(0.5, '#7c2d12');
+      bgGrad.addColorStop(1, '#431407');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      const camX = width * 0.5 - car.x * 0.85;
+      const camY = height * 0.72 - car.y;
+      ctx.translate(camX, camY);
+
+      if (roadPoints.length > 1) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.strokeStyle = '#290f05';
+        ctx.lineWidth = (ROAD_HALF_WIDTH + 75) * 2;
+        ctx.beginPath();
+        ctx.moveTo(roadPoints[0].x, roadPoints[0].y);
+        for (let i = 1; i < roadPoints.length; i++) ctx.lineTo(roadPoints[i].x, roadPoints[i].y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = ROAD_HALF_WIDTH * 2 + 24;
+        ctx.beginPath();
+        ctx.moveTo(roadPoints[0].x, roadPoints[0].y);
+        for (let i = 1; i < roadPoints.length; i++) ctx.lineTo(roadPoints[i].x, roadPoints[i].y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#c2410c';
+        ctx.lineWidth = ROAD_HALF_WIDTH * 2;
+        ctx.beginPath();
+        ctx.moveTo(roadPoints[0].x, roadPoints[0].y);
+        for (let i = 1; i < roadPoints.length; i++) ctx.lineTo(roadPoints[i].x, roadPoints[i].y);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 237, 213, 0.32)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([24, 24]);
+        ctx.beginPath();
+        ctx.moveTo(roadPoints[0].x, roadPoints[0].y);
+        for (let i = 1; i < roadPoints.length; i++) ctx.lineTo(roadPoints[i].x, roadPoints[i].y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        roadPoints.forEach(pt => {
+          if (pt.isCheckpoint) {
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(pt.x - ROAD_HALF_WIDTH, pt.y - 8, ROAD_HALF_WIDTH * 2, 16);
+
+            ctx.fillStyle = '#090d16';
+            for (let cx = pt.x - ROAD_HALF_WIDTH; cx < pt.x + ROAD_HALF_WIDTH; cx += 24) {
+              ctx.fillRect(cx, pt.y - 8, 12, 8);
+              ctx.fillRect(cx + 12, pt.y, 12, 8);
+            }
+          }
+        });
+      }
+
+      for (let i = skidMarks.length - 1; i >= 0; i--) {
+        const s = skidMarks[i];
+        s.life -= 0.008;
+        if (s.life <= 0) {
+          skidMarks.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(67, 20, 7, ${s.life * 0.5})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      apexZones.forEach(az => {
+        if (az.hit) return;
+        const pulse = 1 + Math.sin(animTime * 6) * 0.14;
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+        ctx.beginPath();
+        ctx.arc(az.x, az.y, az.r * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(az.x, az.y, az.r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      boulders.forEach(b => {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot);
+
+        ctx.fillStyle = 'rgba(20, 8, 4, 0.45)';
+        ctx.beginPath();
+        ctx.arc(5, 6, b.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#57534e';
+        ctx.beginPath();
+        for (let k = 0; k < 7; k++) {
+          const ang = (Math.PI * 2 * k) / 7;
+          const rad = b.r * (0.85 + (k % 2) * 0.2);
+          if (k === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#78716c';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      for (let i = dustParticles.length - 1; i >= 0; i--) {
+        const dp = dustParticles[i];
+        dp.x += dp.vx;
+        dp.y += dp.vy;
+        dp.size += 0.25;
+        dp.life -= 0.025;
+        if (dp.life <= 0) {
+          dustParticles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = dp.life;
+        ctx.fillStyle = dp.color;
+        ctx.beginPath();
+        ctx.arc(dp.x, dp.y, dp.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (isPlaying) {
+        drawRallyCar();
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 1.2;
+        ft.life -= 0.02;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = ft.life;
+        ctx.fillStyle = ft.color;
+        ctx.font = '900 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function drawRallyCar() {
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+
+      ctx.fillStyle = '#090d16';
+      [-13, 13].forEach(wy => {
+        ctx.save();
+        ctx.translate(14, wy);
+        ctx.rotate(car.steerVisual);
+        ctx.fillRect(-5, -3, 10, 6);
+        ctx.restore();
+      });
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      drawRoundRect(-23, -12, 48, 28, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      drawRoundRect(-24, -13, 48, 26, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(-20, -13, 16, 26);
+      ctx.fillStyle = '#ea580c';
+      ctx.fillRect(-4, -13, 8, 26);
+
+      ctx.fillStyle = '#0f172a';
+      drawRoundRect(-10, -10, 20, 20, 4);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(10, -8, 3, 16);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-26, -14, 5, 28);
+
+      ctx.restore();
+    }
+
+    function loop() {
+      animTime += 0.016;
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>

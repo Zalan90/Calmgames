@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Neon Drift Pursuit — Calm Games</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090b10;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #ffffff;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .hud-left {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(12, 16, 26, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 10px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      color: #94a3b8;
+    }
+
+    .stat-box span.val {
+      color: #38bdf8;
+      font-size: 20px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+    }
+
+    .nitro-bar-wrap {
+      width: 130px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .nitro-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f43f5e, #38bdf8);
+      box-shadow: 0 0 12px #38bdf8;
+      transition: width 0.05s linear;
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgba(12, 16, 26, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .sound-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.45);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.78) 0%, rgba(6, 9, 16, 0.92) 100%);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      transition: opacity 0.35s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay h1 {
+      font-size: clamp(34px, 5vw, 58px);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      margin-bottom: 14px;
+      background: linear-gradient(90deg, #38bdf8, #f43f5e, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 20px rgba(56, 189, 248, 0.35));
+    }
+
+    .overlay p {
+      font-size: clamp(15px, 1.6vw, 19px);
+      line-height: 1.6;
+      color: #cbd5e1;
+      max-width: 540px;
+      margin-bottom: 28px;
+    }
+
+    .final-score {
+      font-size: 26px;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-bottom: 24px;
+      text-shadow: 0 0 15px rgba(251, 191, 36, 0.4);
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #f43f5e 0%, #8b5cf6 100%);
+      color: #fff;
+      border: none;
+      padding: 16px 48px;
+      font-size: 18px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.8px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(244, 63, 94, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 14px 38px rgba(244, 63, 94, 0.75);
+    }
+
+    .controls-hint {
+      margin-top: 22px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .touch-controls {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      right: 24px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    @media (pointer: coarse) {
+      .touch-controls { display: flex; }
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #38bdf8;
+      color: #fff;
+      font-size: 22px;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .t-btn.nitro-t {
+      border-color: #f43f5e;
+      width: 84px;
+      border-radius: 22px;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="stat-box">PONT <span class="val" id="scoreVal">0</span></div>
+        <div class="stat-box">ÜLDÖZŐK <span class="val" id="copsVal">0</span></div>
+        <div class="stat-box">
+          NITRÓ
+          <div class="nitro-bar-wrap">
+            <div class="nitro-fill" id="nitroBar"></div>
+          </div>
+        </div>
+      </div>
+      <button class="sound-btn" id="soundToggle">🔇 HANG KI</button>
+    </div>
+
+    <div class="touch-controls">
+      <div class="touch-group">
+        <button class="t-btn" id="btnLeft">◀</button>
+        <button class="t-btn" id="btnRight">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="t-btn nitro-t" id="btnNitro">NITRÓ</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="menuOverlay">
+      <h1 id="menuTitle">Neon Drift Pursuit</h1>
+      <p id="menuDesc">Száguldj át a kivilágított éjszakai metropolisz utcáin! Driftelj füstölő gumikkal a háztömbök között, és ugraszd egymásnak a rendőrautókat!</p>
+      <div class="final-score" id="finalScore" style="display: none;"></div>
+      <button class="start-btn" id="startBtn">INDÍTÁS</button>
+      <div class="controls-hint">Irányítás: A / D vagy ◀ / ▶ nyilak a drifteléshez | SPACE vagy SHIFT: Nitró</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('scoreVal');
+    const copsEl = document.getElementById('copsVal');
+    const nitroBar = document.getElementById('nitroBar');
+    const menuOverlay = document.getElementById('menuOverlay');
+    const menuTitle = document.getElementById('menuTitle');
+    const menuDesc = document.getElementById('menuDesc');
+    const finalScoreEl = document.getElementById('finalScore');
+    const startBtn = document.getElementById('startBtn');
+    const soundToggle = document.getElementById('soundToggle');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Városi pálya paraméterek ---
+    const BLOCK_PERIOD = 520; // Út + háztömb ismétlődési távolság
+    const ROAD_WIDTH = 210;   // Széles kétsávos sugárutak
+    const BLOCK_SIZE = BLOCK_PERIOD - ROAD_WIDTH; // 310x310-es háztömbök
+
+    // --- Játékállapot ---
+    let isPlaying = false;
+    let score = 0;
+    let shakeTime = 0;
+    let time = 0;
+
+    const player = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      angle: -Math.PI / 2,
+      steerVisual: 0,
+      nitro: 100,
+      isNitro: false
+    };
+
+    let cops = [];
+    let skidMarks = [];
+    let particles = [];
+    let floatingTexts = [];
+    let pickups = [];
+    let buildingCache = new Map();
+
+    const keys = { left: false, right: false, nitro: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.code === 'Space' || e.key === 'Shift') {
+        e.preventDefault();
+        keys.nitro = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      if (e.code === 'Space' || e.key === 'Shift') keys.nitro = false;
+    });
+
+    function bindTouch(id, prop) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[prop] = true; });
+      el.addEventListener('pointerup', () => { keys[prop] = false; });
+      el.addEventListener('pointerleave', () => { keys[prop] = false; });
+    }
+    bindTouch('btnLeft', 'left');
+    bindTouch('btnRight', 'right');
+    bindTouch('btnNitro', 'nitro');
+
+    // --- Determinisztikus háztömb-generátor (épületek, neonfények, tetőelemek) ---
+    function getCityBlock(bx, by) {
+      const key = `${bx},${by}`;
+      if (buildingCache.has(key)) return buildingCache.get(key);
+
+      // Pszeudo-random seed a rács koordinátából
+      const seed = Math.abs(Math.sin(bx * 127.1 + by * 311.7) * 43758.5453);
+      const rand = (offset) => {
+        const x = Math.sin(seed + offset) * 10000;
+        return x - Math.floor(x);
+      };
+
+      const neonColors = ['#38bdf8', '#f43f5e', '#a855f7', '#fbbf24', '#10b981'];
+      const roofColors = ['#1e293b', '#172033', '#232d42', '#192236'];
+
+      const block = {
+        bx,
+        by,
+        x: bx * BLOCK_PERIOD + ROAD_WIDTH / 2,
+        y: by * BLOCK_PERIOD + ROAD_WIDTH / 2,
+        w: BLOCK_SIZE,
+        h: BLOCK_SIZE,
+        roofColor: roofColors[Math.floor(rand(1) * roofColors.length)],
+        neonColor: neonColors[Math.floor(rand(2) * neonColors.length)],
+        hasNeonSign: rand(3) > 0.35,
+        neonSide: Math.floor(rand(4) * 4),
+        subRoofs: [
+          {
+            ox: 22 + rand(5) * 20,
+            oy: 22 + rand(6) * 20,
+            w: 110 + rand(7) * 35,
+            h: 110 + rand(8) * 35,
+            hasHelipad: rand(9) > 0.82
+          },
+          {
+            ox: 155 + rand(10) * 15,
+            oy: 30 + rand(11) * 25,
+            w: 105 + rand(12) * 25,
+            h: 220 + rand(13) * 30,
+            hasAc: true
+          }
+        ],
+        trees: [
+          { ox: 12, oy: 12 },
+          { ox: BLOCK_SIZE - 12, oy: 12 },
+          { ox: 12, oy: BLOCK_SIZE - 12 },
+          { ox: BLOCK_SIZE - 12, oy: BLOCK_SIZE - 12 }
+        ]
+      };
+
+      buildingCache.set(key, block);
+      return block;
+    }
+
+    // --- Hangok (Web Audio API) ---
+    let audioCtx = null;
+    let soundEnabled = false;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playExplosionSound() {
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(25, audioCtx.currentTime + 0.5);
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.52);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.55);
+    }
+
+    function playPickupSound() {
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(540, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(920, audioCtx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.18);
+    }
+
+    soundToggle.addEventListener('click', () => {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? '🔊 HANG BE' : '🔇 HANG KI';
+    });
+
+    // --- Játék indítása / újraindítása ---
+    function startGame() {
+      isPlaying = true;
+      score = 0;
+      scoreEl.textContent = '0';
+      // Kereszteződés közepéről indulunk (0, 0)
+      player.x = 0;
+      player.y = 0;
+      player.vx = 0;
+      player.vy = 0;
+      player.angle = -Math.PI / 2;
+      player.nitro = 100;
+
+      cops = [];
+      skidMarks = [];
+      particles = [];
+      floatingTexts = [];
+      pickups = [];
+
+      for (let i = 0; i < 14; i++) spawnPickup();
+      spawnCop();
+      spawnCop();
+
+      menuOverlay.classList.add('hidden');
+      if (!audioCtx) {
+        initAudio();
+        soundEnabled = true;
+        soundToggle.textContent = '🔊 HANG BE';
+      }
+    }
+
+    startBtn.addEventListener('click', startGame);
+
+    function gameOver() {
+      isPlaying = false;
+      playExplosionSound();
+      shakeTime = 26;
+      spawnExplosion(player.x, player.y, '#38bdf8');
+
+      menuTitle.textContent = 'ELKAPTAK!';
+      menuDesc.textContent = 'A rendőrségi blokád bezárult, de bármikor visszavághatsz az éjszakai utakon!';
+      finalScoreEl.style.display = 'block';
+      finalScoreEl.textContent = `Elért pontszám: ${Math.floor(score)}`;
+      startBtn.textContent = 'ÚJRAINDÍTÁS';
+      menuOverlay.classList.remove('hidden');
+    }
+
+    function spawnCop() {
+      // Kereszteződés irányából érkezik az úton
+      const dirs = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+      const dir = dirs[Math.floor(Math.random() * dirs.length)];
+      const dist = Math.max(width, height) * 0.72;
+      cops.push({
+        x: player.x + Math.cos(dir) * dist,
+        y: player.y + Math.sin(dir) * dist,
+        vx: 0,
+        vy: 0,
+        angle: dir + Math.PI,
+        speed: 5.0 + Math.min(2.5, score * 0.0022),
+        turnRate: 0.06
+      });
+    }
+
+    function spawnPickup() {
+      // Mindig valamelyik útszakaszra helyezi a bónuszt
+      const onHorizontalRoad = Math.random() < 0.5;
+      const roadIndex = Math.floor((Math.random() - 0.5) * 8);
+      const offsetAlong = (Math.random() - 0.5) * 3200;
+      const laneOffset = (Math.random() - 0.5) * 90;
+
+      const px = onHorizontalRoad
+        ? player.x + offsetAlong
+        : Math.round(player.x / BLOCK_PERIOD + roadIndex) * BLOCK_PERIOD + laneOffset;
+      const py = onHorizontalRoad
+        ? Math.round(player.y / BLOCK_PERIOD + roadIndex) * BLOCK_PERIOD + laneOffset
+        : player.y + offsetAlong;
+
+      pickups.push({
+        x: px,
+        y: py,
+        type: Math.random() < 0.45 ? 'nitro' : 'score',
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnExplosion(x, y, mainColor = '#f43f5e') {
+      const colors = [mainColor, '#fbbf24', '#ffffff', '#fb7185'];
+      for (let i = 0; i < 36; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 8;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 1.0,
+          size: 3 + Math.random() * 6,
+          color: colors[i % colors.length],
+          isSmoke: i % 3 === 0
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    // --- Ütközésellenőrzés a háztömbökkel (kör vs téglalap) ---
+    function checkBuildingCollision(x, y, radius) {
+      const bx = Math.floor((x + BLOCK_PERIOD / 2) / BLOCK_PERIOD);
+      const by = Math.floor((y + BLOCK_PERIOD / 2) / BLOCK_PERIOD);
+
+      for (let ix = bx - 1; ix <= bx + 1; ix++) {
+        for (let iy = by - 1; iy <= by + 1; iy++) {
+          const b = getCityBlock(ix, iy);
+          const closestX = Math.max(b.x, Math.min(x, b.x + b.w));
+          const closestY = Math.max(b.y, Math.min(y, b.y + b.h));
+          const dx = x - closestX;
+          const dy = y - closestY;
+          if (dx * dx + dy * dy < radius * radius) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // --- Fizika frissítése ---
+    let copSpawnTimer = 0;
+
+    function update() {
+      if (!isPlaying) return;
+
+      score += 0.15;
+      scoreEl.textContent = Math.floor(score);
+      copsEl.textContent = cops.length;
+
+      // Nitró kezelése
+      if (keys.nitro && player.nitro > 2) {
+        player.isNitro = true;
+        player.nitro = Math.max(0, player.nitro - 0.65);
+      } else {
+        player.isNitro = false;
+        player.nitro = Math.min(100, player.nitro + 0.2);
+      }
+      nitroBar.style.width = `${player.nitro}%`;
+
+      // Kormányzás és vizuális kerékfordulás
+      const turnSpeed = 0.068;
+      let targetSteer = 0;
+      if (keys.left) {
+        player.angle -= turnSpeed;
+        targetSteer = -0.45;
+      }
+      if (keys.right) {
+        player.angle += turnSpeed;
+        targetSteer = 0.45;
+      }
+      player.steerVisual += (targetSteer - player.steerVisual) * 0.2;
+
+      const accel = player.isNitro ? 0.58 : 0.35;
+      const maxSpeed = player.isNitro ? 9.8 : 6.5;
+
+      const fx = Math.cos(player.angle);
+      const fy = Math.sin(player.angle);
+      const rx = -fy;
+      const ry = fx;
+
+      let forwardSpeed = player.vx * fx + player.vy * fy;
+      let lateralSpeed = player.vx * rx + player.vy * ry;
+
+      forwardSpeed = Math.min(maxSpeed, forwardSpeed + accel);
+      lateralSpeed *= 0.905; // Látványos drift csúszás
+
+      player.vx = fx * forwardSpeed + rx * lateralSpeed;
+      player.vy = fy * forwardSpeed + ry * lateralSpeed;
+
+      player.x += player.vx;
+      player.y += player.vy;
+
+      // Guminyomok és füstfelhők erős drifteléskor
+      const isDrifting = Math.abs(lateralSpeed) > 1.35;
+      if (isDrifting || player.isNitro) {
+        [-11, 11].forEach(offset => {
+          const wx = player.x - fx * 18 + rx * offset;
+          const wy = player.y - fy * 18 + ry * offset;
+          skidMarks.push({
+            x: wx,
+            y: wy,
+            life: 1.0,
+            color: player.isNitro ? 'rgba(56, 189, 248, 0.5)' : 'rgba(8, 10, 15, 0.65)'
+          });
+
+          if (isDrifting && Math.random() < 0.45) {
+            particles.push({
+              x: wx,
+              y: wy,
+              vx: (Math.random() - 0.5) * 1.2,
+              vy: (Math.random() - 0.5) * 1.2,
+              life: 0.75,
+              size: 6 + Math.random() * 6,
+              color: 'rgba(203, 213, 225, 0.35)',
+              isSmoke: true
+            });
+          }
+        });
+      }
+
+      // Nitró lángcsóva
+      if (player.isNitro) {
+        [-5, 5].forEach(exhaustOffset => {
+          particles.push({
+            x: player.x - fx * 25 + rx * exhaustOffset,
+            y: player.y - fy * 25 + ry * exhaustOffset,
+            vx: -fx * 3.5 + (Math.random() - 0.5) * 1.2,
+            vy: -fy * 3.5 + (Math.random() - 0.5) * 1.2,
+            life: 0.6,
+            size: 5,
+            color: Math.random() < 0.5 ? '#38bdf8' : '#f43f5e',
+            isSmoke: false
+          });
+        });
+      }
+
+      // Háztömbbel való ütközés
+      if (checkBuildingCollision(player.x, player.y, 16)) {
+        gameOver();
+        return;
+      }
+
+      // Bónuszok begyűjtése
+      for (let i = pickups.length - 1; i >= 0; i--) {
+        const p = pickups[i];
+        if (Math.hypot(player.x - p.x, player.y - p.y) < 34) {
+          if (p.type === 'nitro') {
+            player.nitro = Math.min(100, player.nitro + 45);
+            addFloatingText(p.x, p.y - 12, '+NITRÓ', '#f43f5e');
+          } else {
+            score += 50;
+            addFloatingText(p.x, p.y - 12, '+50', '#fbbf24');
+          }
+          playPickupSound();
+          spawnExplosion(p.x, p.y, p.type === 'nitro' ? '#f43f5e' : '#fbbf24');
+          pickups.splice(i, 1);
+          spawnPickup();
+        } else if (Math.hypot(player.x - p.x, player.y - p.y) > 2400) {
+          pickups.splice(i, 1);
+          spawnPickup();
+        }
+      }
+
+      // Új rendőrautók érkezése
+      copSpawnTimer++;
+      const targetCops = Math.min(10, 2 + Math.floor(score / 120));
+      if (copSpawnTimer > 135 && cops.length < targetCops) {
+        spawnCop();
+        copSpawnTimer = 0;
+      }
+
+      // Rendőrautók mozgása
+      for (let i = cops.length - 1; i >= 0; i--) {
+        const c = cops[i];
+        const desiredAngle = Math.atan2(player.y - c.y, player.x - c.x);
+        let diff = Math.atan2(Math.sin(desiredAngle - c.angle), Math.cos(desiredAngle - c.angle));
+        c.angle += Math.sign(diff) * Math.min(Math.abs(diff), c.turnRate);
+
+        c.vx = Math.cos(c.angle) * c.speed;
+        c.vy = Math.sin(c.angle) * c.speed;
+        c.x += c.vx;
+        c.y += c.vy;
+
+        let destroyed = false;
+
+        // Ha rendőr falnak csapódik -> felrobban
+        if (checkBuildingCollision(c.x, c.y, 15)) {
+          destroyed = true;
+        }
+
+        // Ha két rendőr egymásnak ütközik -> mindkettő felrobban
+        if (!destroyed) {
+          for (let j = i - 1; j >= 0; j--) {
+            const other = cops[j];
+            if (Math.hypot(c.x - other.x, c.y - other.y) < 30) {
+              destroyed = true;
+              spawnExplosion(other.x, other.y, '#f43f5e');
+              cops.splice(j, 1);
+              i--;
+              score += 100;
+              addFloatingText(c.x, c.y - 20, '+175 ÜTKÖZÉS!', '#38bdf8');
+              break;
+            }
+          }
+        }
+
+        if (destroyed) {
+          spawnExplosion(c.x, c.y, '#f43f5e');
+          playExplosionSound();
+          shakeTime = 12;
+          score += 75;
+          if (!floatingTexts.some(ft => Math.hypot(ft.x - c.x, ft.y - c.y) < 30)) {
+            addFloatingText(c.x, c.y - 16, '+75', '#fbbf24');
+          }
+          cops.splice(i, 1);
+          continue;
+        }
+
+        // Ha elkapja a játékost
+        if (Math.hypot(player.x - c.x, player.y - c.y) < 28) {
+          gameOver();
+          return;
+        }
+      }
+    }
+
+    // --- Részletgazdag grafika kirajzolása ---
+    function drawCityWorld() {
+      // Sötét aszfalt alap
+      ctx.fillStyle = '#141821';
+      ctx.fillRect(0, 0, width, height);
+
+      const camX = width / 2 - player.x;
+      const camY = height / 2 - player.y;
+      ctx.save();
+      ctx.translate(camX, camY);
+
+      const minBx = Math.floor((player.x - width / 2 - BLOCK_PERIOD) / BLOCK_PERIOD);
+      const maxBx = Math.floor((player.x + width / 2 + BLOCK_PERIOD) / BLOCK_PERIOD);
+      const minBy = Math.floor((player.y - height / 2 - BLOCK_PERIOD) / BLOCK_PERIOD);
+      const maxBy = Math.floor((player.y + height / 2 + BLOCK_PERIOD) / BLOCK_PERIOD);
+
+      // 1. Útfelfestések (sávválasztó szaggatott vonalak és zebrák)
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([22, 22]);
+
+      for (let bx = minBx; bx <= maxBx + 1; bx++) {
+        const roadX = bx * BLOCK_PERIOD;
+        ctx.beginPath();
+        ctx.moveTo(roadX, minBy * BLOCK_PERIOD);
+        ctx.lineTo(roadX, (maxBy + 1) * BLOCK_PERIOD);
+        ctx.stroke();
+      }
+      for (let by = minBy; by <= maxBy + 1; by++) {
+        const roadY = by * BLOCK_PERIOD;
+        ctx.beginPath();
+        ctx.moveTo(minBx * BLOCK_PERIOD, roadY);
+        ctx.lineTo((maxBx + 1) * BLOCK_PERIOD, roadY);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Zebrák a kereszteződések körül
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.14)';
+      for (let bx = minBx; bx <= maxBx + 1; bx++) {
+        for (let by = minBy; by <= maxBy + 1; by++) {
+          const ix = bx * BLOCK_PERIOD;
+          const iy = by * BLOCK_PERIOD;
+          for (let s = -75; s <= 75; s += 25) {
+            ctx.fillRect(ix + s - 6, iy - ROAD_WIDTH / 2 - 18, 12, 16);
+            ctx.fillRect(ix + s - 6, iy + ROAD_WIDTH / 2 + 2, 12, 16);
+          }
+        }
+      }
+
+      // 2. Guminyomok az aszfalton
+      for (let i = skidMarks.length - 1; i >= 0; i--) {
+        const s = skidMarks[i];
+        s.life -= 0.007;
+        if (s.life <= 0) {
+          skidMarks.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = s.life;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 3. Háztömbök, járdák, épülettetők és neonfények
+      for (let bx = minBx; bx <= maxBx; bx++) {
+        for (let by = minBy; by <= maxBy; by++) {
+          const b = getCityBlock(bx, by);
+
+          // Járda alap
+          ctx.fillStyle = '#252c3d';
+          ctx.beginPath();
+          ctx.roundRect(b.x - 14, b.y - 14, b.w + 28, b.h + 28, 22);
+          ctx.fill();
+
+          // Járdaszegély fénye
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Utcai fák a sarkokon
+          b.trees.forEach(tr => {
+            const tx = b.x + tr.ox;
+            const ty = b.y + tr.oy;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.arc(tx + 4, ty + 5, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1e3a3a';
+            ctx.beginPath();
+            ctx.arc(tx, ty, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#2d5a4c';
+            ctx.beginPath();
+            ctx.arc(tx - 2, ty - 2, 9, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Épület vetett árnyéka
+          ctx.fillStyle = 'rgba(5, 7, 12, 0.65)';
+          ctx.beginPath();
+          ctx.roundRect(b.x + 12, b.y + 14, b.w, b.h, 12);
+          ctx.fill();
+
+          // Fő épülettömb tető
+          ctx.fillStyle = b.roofColor;
+          ctx.beginPath();
+          ctx.roundRect(b.x, b.y, b.w, b.h, 12);
+          ctx.fill();
+
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Magasabb tetőszintek és részletek (helikopter-leszálló, szellőzők)
+          b.subRoofs.forEach(sr => {
+            ctx.fillStyle = 'rgba(8, 12, 20, 0.45)';
+            ctx.fillRect(b.x + sr.ox + 6, b.y + sr.oy + 6, sr.w, sr.h);
+
+            ctx.fillStyle = '#273349';
+            ctx.fillRect(b.x + sr.ox, b.y + sr.oy, sr.w, sr.h);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+            ctx.strokeRect(b.x + sr.ox, b.y + sr.oy, sr.w, sr.h);
+
+            if (sr.hasHelipad) {
+              const hx = b.x + sr.ox + sr.w / 2;
+              const hy = b.y + sr.oy + sr.h / 2;
+              ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(hx, hy, 32, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.fillStyle = 'rgba(251, 191, 36, 0.45)';
+              ctx.font = 'bold 26px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('H', hx, hy + 1);
+            }
+          });
+
+          // Ragyogó neonreklám csík az épület oldalán (visszatükröződik a járdán)
+          if (b.hasNeonSign) {
+            ctx.save();
+            ctx.shadowColor = b.neonColor;
+            ctx.shadowBlur = 18;
+            ctx.strokeStyle = b.neonColor;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            if (b.neonSide === 0) {
+              ctx.moveTo(b.x + 40, b.y);
+              ctx.lineTo(b.x + b.w - 40, b.y);
+            } else if (b.neonSide === 1) {
+              ctx.moveTo(b.x + b.w, b.y + 40);
+              ctx.lineTo(b.x + b.w, b.y + b.h - 40);
+            } else if (b.neonSide === 2) {
+              ctx.moveTo(b.x + 40, b.y + b.h);
+              ctx.lineTo(b.x + b.w - 40, b.y + b.h);
+            } else {
+              ctx.moveTo(b.x, b.y + 40);
+              ctx.lineTo(b.x, b.y + b.h - 40);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 4. Bónuszok (lebegő energiacellák)
+      pickups.forEach(p => {
+        const pulse = 1 + Math.sin(time * 5 + p.phase) * 0.18;
+        const col = p.type === 'nitro' ? '#f43f5e' : '#fbbf24';
+
+        const glow = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 26 * pulse);
+        glow.addColorStop(0, col);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 26 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 7 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 5. Rendőrautók kirajzolása
+      cops.forEach(c => {
+        drawPoliceCar(c);
+      });
+
+      // 6. Játékos sportautója
+      if (isPlaying) {
+        drawPlayerCar();
+      }
+
+      // 7. Részecskék (füst, tűz, robbanás)
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= pt.isSmoke ? 0.022 : 0.032;
+        if (pt.isSmoke) pt.size += 0.25;
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = pt.life;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 8. Lebegő pontszám-feliratok
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 1.1;
+        ft.life -= 0.02;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = ft.life;
+        ctx.fillStyle = ft.color;
+        ctx.font = '900 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function drawPlayerCar() {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+
+      // Fényszórók fénycsóvája az aszfalton
+      const beam = ctx.createLinearGradient(20, 0, 175, 0);
+      beam.addColorStop(0, 'rgba(224, 242, 254, 0.42)');
+      beam.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(20, -10);
+      ctx.lineTo(175, -46);
+      ctx.lineTo(175, 46);
+      ctx.lineTo(20, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Vörös hátsó lámpa fényudvar
+      const tailGlow = ctx.createRadialGradient(-24, 0, 2, -28, 0, 28);
+      tailGlow.addColorStop(0, 'rgba(244, 63, 94, 0.55)');
+      tailGlow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = tailGlow;
+      ctx.beginPath();
+      ctx.arc(-28, 0, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Elforduló első kerekek
+      ctx.fillStyle = '#090d16';
+      [-13, 13].forEach(wy => {
+        ctx.save();
+        ctx.translate(14, wy);
+        ctx.rotate(player.steerVisual);
+        ctx.fillRect(-5, -2.5, 10, 5);
+        ctx.restore();
+      });
+
+      // Árnyék
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.beginPath();
+      ctx.roundRect(-24, -12, 50, 28, 8);
+      ctx.fill();
+
+      // Sportautó karosszéria (metál ciánkék)
+      const bodyGrad = ctx.createLinearGradient(-24, -13, 24, 13);
+      bodyGrad.addColorStop(0, '#0284c7');
+      bodyGrad.addColorStop(0.5, '#38bdf8');
+      bodyGrad.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(-24, -13, 48, 26, 8);
+      ctx.fill();
+
+      // Motorháztető légbeömlő és versenycsíkok
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(6, -5, 13, 3);
+      ctx.fillRect(6, 2, 13, 3);
+
+      // Utastér és szélvédők
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-12, -10, 22, 20, 5);
+      ctx.fill();
+
+      // Tetőlemez
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(-9, -8, 12, 16, 3);
+      ctx.fill();
+
+      // Visszapillantó tükrök
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(4, -15, 4, 3);
+      ctx.fillRect(4, 12, 4, 3);
+
+      // Karbon hátsó spoiler
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.roundRect(-26, -14, 6, 28, 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Fényszóró LED-ek
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(21, -11, 3, 5);
+      ctx.fillRect(21, 6, 3, 5);
+
+      ctx.restore();
+    }
+
+    function drawPoliceCar(c) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.angle);
+
+      const sirenPhase = Math.sin(time * 20);
+
+      // Aszfaltra vetülő piros-kék szirénafény
+      const sirenAura = ctx.createRadialGradient(0, 0, 4, 0, 0, 52);
+      sirenAura.addColorStop(0, sirenPhase > 0 ? 'rgba(244, 63, 94, 0.38)' : 'rgba(56, 189, 248, 0.38)');
+      sirenAura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = sirenAura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 52, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fényszórók
+      const beam = ctx.createLinearGradient(18, 0, 125, 0);
+      beam.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+      beam.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(18, -9);
+      ctx.lineTo(125, -32);
+      ctx.lineTo(125, 32);
+      ctx.lineTo(18, 9);
+      ctx.closePath();
+      ctx.fill();
+
+      // Árnyék
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(-21, -11, 44, 25, 6);
+      ctx.fill();
+
+      // Fekete-fehér rendőrautó karosszéria
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(-22, -12, 44, 24, 6);
+      ctx.fill();
+
+      // Fehér ajtók és tető
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-8, -11, 16, 22);
+
+      // Szélvédők
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(5, -9, 5, 18);
+      ctx.fillRect(-12, -9, 4, 18);
+
+      // Fényhíd a tetőn
+      ctx.fillStyle = sirenPhase > 0 ? '#ff1e56' : '#00b4d8';
+      ctx.beginPath();
+      ctx.arc(-1, -5, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = sirenPhase <= 0 ? '#ff1e56' : '#00b4d8';
+      ctx.beginPath();
+      ctx.arc(-1, 5, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function loop() {
+      time += 0.016;
+      update();
+
+      ctx.save();
+      if (shakeTime > 0) {
+        shakeTime--;
+        ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+      }
+      drawCityWorld();
+      ctx.restore();
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>

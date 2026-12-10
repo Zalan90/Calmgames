@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Rainy Night Car Wash — Calm Games</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b2230;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #f3efe8;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .hud {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .hud-left {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(24, 30, 44, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 240, 220, 0.18);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      color: #f3efe8;
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .sound-btn:hover {
+      background: rgba(42, 52, 74, 0.88);
+      transform: scale(1.04);
+    }
+
+    .toolbar {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 14px;
+      background: rgba(24, 30, 44, 0.78);
+      backdrop-filter: blur(10px);
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 240, 220, 0.18);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #d8d4cc;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .tool-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .tool-btn.active {
+      background: linear-gradient(135deg, #64a6bd 0%, #48829e 100%);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(72, 130, 158, 0.45);
+    }
+
+    .next-car-btn {
+      position: absolute;
+      bottom: 102px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: linear-gradient(135deg, #f4a261 0%, #e76f51 100%);
+      color: #fff;
+      border: none;
+      padding: 13px 32px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(231, 111, 81, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s ease;
+    }
+
+    .next-car-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .next-car-btn:hover {
+      transform: translateX(-50%) translateY(-2px);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 25, 38, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      transition: opacity 0.5s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #ffe8d6;
+    }
+
+    .overlay p {
+      font-size: clamp(15px, 1.5vw, 18px);
+      line-height: 1.6;
+      color: #d4cfc7;
+      max-width: 480px;
+      margin-bottom: 30px;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #64a6bd 0%, #48829e 100%);
+      color: #fff;
+      border: none;
+      padding: 15px 42px;
+      font-size: 17px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      box-shadow: 0 8px 24px rgba(72, 130, 158, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(72, 130, 158, 0.55);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="pill">
+          <span>✨ Tisztaság:</span>
+          <strong id="cleanPercent">0%</strong>
+        </div>
+        <div class="pill">
+          <span>🚗 Megtisztított autók:</span>
+          <strong id="carsCleaned">0</strong>
+        </div>
+      </div>
+      <button class="pill sound-btn" id="soundToggle" title="Hang ki/be">
+        <span id="soundIcon">🔇 Hang ki</span>
+      </button>
+    </div>
+
+    <button class="next-car-btn" id="nextCarBtn">✨ Ragyogó! Következő autó</button>
+
+    <div class="toolbar">
+      <button class="tool-btn active" data-tool="foam">🧼 Habosítás</button>
+      <button class="tool-btn" data-tool="water">🚿 Öblítés</button>
+      <button class="tool-btn" data-tool="polish">✨ Polírozás</button>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <h1>Rainy Night Car Wash</h1>
+      <p>Kapcsolj ki az eső kopogására, habosítsd be, öblítsd le és polírozd fényesre a műhelybe érkező autókat a saját tempódban.</p>
+      <button class="start-btn" id="startBtn">Műhely megnyitása</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const cleanPercentEl = document.getElementById('cleanPercent');
+    const carsCleanedEl = document.getElementById('carsCleaned');
+    const nextCarBtn = document.getElementById('nextCarBtn');
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+    const toolBtns = document.querySelectorAll('.tool-btn');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Külön réteg (offscreen canvas) a kosznak és a habnak
+    const dirtCanvas = document.createElement('canvas');
+    const dirtCtx = dirtCanvas.getContext('2d');
+    const foamCanvas = document.createElement('canvas');
+    const foamCtx = foamCanvas.getContext('2d');
+
+    const MASK_W = 520;
+    const MASK_H = 260;
+    dirtCanvas.width = foamCanvas.width = MASK_W;
+    dirtCanvas.height = foamCanvas.height = MASK_H;
+
+    // --- Játékállapot ---
+    let isPlaying = false;
+    let currentTool = 'foam'; // 'foam' | 'water' | 'polish'
+    let pointerDown = false;
+    let pointerX = width / 2;
+    let pointerY = height / 2;
+    let carsCleaned = 0;
+    let cleanRatio = 0;
+    let carCompleted = false;
+    let carAnimOffsetX = 0;
+    let time = 0;
+
+    // Autó variációk
+    const CAR_STYLES = [
+      { body: '#e07a5f', roof: '#f4f1de', type: 'retro' },
+      { body: '#81b29a', roof: '#f2cc8f', type: 'van' },
+      { body: '#7ec4cf', roof: '#ffffff', type: 'sedan' },
+      { body: '#b5838d', roof: '#ffcdb2', type: 'retro' },
+      { body: '#f2a65a', roof: '#fff8ee', type: 'van' }
+    ];
+    let currentCarStyle = CAR_STYLES[0];
+
+    // Esőcseppek és buborék részecskék
+    let raindrops = Array.from({ length: 95 }, () => ({
+      x: Math.random() * 2000,
+      y: Math.random() * 1200,
+      len: 12 + Math.random() * 14,
+      speed: 7 + Math.random() * 5
+    }));
+    let particles = [];
+    let shineStars = [];
+
+    // --- Eső és vízsugár hanggenerátor (Web Audio API) ---
+    let audioCtx = null;
+    let soundEnabled = false;
+    let rainGain = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      // Lágy esőzaj (szűrt fehér zaj)
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 650;
+
+      rainGain = audioCtx.createGain();
+      rainGain.gain.value = 0.035;
+
+      whiteNoise.connect(filter);
+      filter.connect(rainGain);
+      rainGain.connect(audioCtx.destination);
+      whiteNoise.start();
+    }
+
+    function playSparkleChime() {
+      if (!soundEnabled || !audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, audioCtx.currentTime + idx * 0.07);
+        g.gain.setValueAtTime(0.001, audioCtx.currentTime + idx * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + idx * 0.07 + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + idx * 0.07 + 1.2);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.07);
+        osc.stop(audioCtx.currentTime + idx * 0.07 + 1.25);
+      });
+    }
+
+    soundToggle.addEventListener('click', () => {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      if (rainGain) {
+        rainGain.gain.setTargetAtTime(soundEnabled ? 0.035 : 0, audioCtx.currentTime, 0.25);
+      }
+      soundIcon.textContent = soundEnabled ? '🔊 Hang be' : '🔇 Hang ki';
+    });
+
+    startBtn.addEventListener('click', () => {
+      startOverlay.classList.add('hidden');
+      isPlaying = true;
+      if (!audioCtx) {
+        initAudio();
+        soundEnabled = true;
+        soundIcon.textContent = '🔊 Hang be';
+      }
+    });
+
+    // --- Eszközválasztó ---
+    toolBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        toolBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTool = btn.dataset.tool;
+      });
+    });
+
+    // --- Új koszos autó előkészítése ---
+    function setupNewCar() {
+      carCompleted = false;
+      cleanRatio = 0;
+      cleanPercentEl.textContent = '0%';
+      nextCarBtn.classList.remove('visible');
+      shineStars = [];
+      currentCarStyle = CAR_STYLES[carsCleaned % CAR_STYLES.length];
+      carAnimOffsetX = -width * 0.6;
+
+      // Sár és por réteg feltöltése
+      dirtCtx.globalCompositeOperation = 'source-over';
+      dirtCtx.clearRect(0, 0, MASK_W, MASK_H);
+
+      // Alap porréteg
+      dirtCtx.fillStyle = 'rgba(110, 88, 68, 0.72)';
+      dirtCtx.fillRect(40, 40, MASK_W - 80, MASK_H - 70);
+
+      // Véletlenszerű sárfoltok az autó alsó részén
+      for (let i = 0; i < 65; i++) {
+        const mx = 60 + Math.random() * (MASK_W - 120);
+        const my = 90 + Math.random() * (MASK_H - 125);
+        const mr = 14 + Math.random() * 26;
+        dirtCtx.fillStyle = i % 2 === 0 ? 'rgba(92, 70, 50, 0.85)' : 'rgba(130, 106, 82, 0.75)';
+        dirtCtx.beginPath();
+        dirtCtx.arc(mx, my, mr, 0, Math.PI * 2);
+        dirtCtx.fill();
+      }
+
+      // Hab réteg törlése
+      foamCtx.globalCompositeOperation = 'source-over';
+      foamCtx.clearRect(0, 0, MASK_W, MASK_H);
+    }
+
+    function calculateCleanliness() {
+      const dirtData = dirtCtx.getImageData(60, 50, MASK_W - 120, MASK_H - 90).data;
+      const foamData = foamCtx.getImageData(60, 50, MASK_W - 120, MASK_H - 90).data;
+
+      let dirtyPixels = 0;
+      let foamyPixels = 0;
+      const step = 16; // Mintavételezés a gyors teljesítményért
+      let totalSamples = 0;
+
+      for (let i = 3; i < dirtData.length; i += 4 * step) {
+        totalSamples++;
+        if (dirtData[i] > 40) dirtyPixels++;
+        if (foamData[i] > 40) foamyPixels++;
+      }
+
+      const dirtCleared = 1 - dirtyPixels / totalSamples;
+      const foamPenalty = (foamyPixels / totalSamples) * 0.65;
+      const pct = Math.max(0, Math.min(100, Math.round((dirtCleared - foamPenalty) * 112)));
+
+      cleanRatio = pct;
+      cleanPercentEl.textContent = `${pct}%`;
+
+      if (pct >= 96 && !carCompleted) {
+        carCompleted = true;
+        cleanPercentEl.textContent = '100%';
+        carsCleaned++;
+        carsCleanedEl.textContent = carsCleaned;
+        nextCarBtn.classList.add('visible');
+        playSparkleChime();
+
+        // Csillogó fények generálása az autón
+        for (let i = 0; i < 14; i++) {
+          shineStars.push({
+            rx: (Math.random() - 0.5) * 340,
+            ry: (Math.random() - 0.5) * 120,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+    }
+
+    nextCarBtn.addEventListener('click', () => {
+      setupNewCar();
+    });
+
+    // --- Interakció (ecsetelés / mosás) ---
+    function getCarRect() {
+      const scale = Math.min(width / 720, height / 520, 1.35);
+      const cw = MASK_W * scale;
+      const ch = MASK_H * scale;
+      const cx = width / 2 + carAnimOffsetX;
+      const cy = height * 0.56;
+      return { cx, cy, cw, ch, scale };
+    }
+
+    function applyToolAt(clientX, clientY) {
+      if (!isPlaying) return;
+      const { cx, cy, cw, ch, scale } = getCarRect();
+
+      // Átszámítás a maszk koordinátarendszerébe
+      const mx = ((clientX - (cx - cw / 2)) / cw) * MASK_W;
+      const my = ((clientY - (cy - ch / 2)) / ch) * MASK_H;
+
+      if (mx < 0 || mx > MASK_W || my < 0 || my > MASK_H) return;
+
+      if (currentTool === 'foam') {
+        // Hab felvitele és a sár fellazítása
+        foamCtx.globalCompositeOperation = 'source-over';
+        foamCtx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        foamCtx.beginPath();
+        foamCtx.arc(mx, my, 26, 0, Math.PI * 2);
+        foamCtx.fill();
+
+        dirtCtx.globalCompositeOperation = 'destination-out';
+        dirtCtx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        dirtCtx.beginPath();
+        dirtCtx.arc(mx, my, 24, 0, Math.PI * 2);
+        dirtCtx.fill();
+
+        if (Math.random() < 0.45) {
+          particles.push({
+            x: clientX + (Math.random() - 0.5) * 24,
+            y: clientY + (Math.random() - 0.5) * 24,
+            vx: (Math.random() - 0.5) * 1.2,
+            vy: -0.6 - Math.random() * 1.2,
+            r: 4 + Math.random() * 6,
+            life: 1.0,
+            type: 'bubble'
+          });
+        }
+      } else if (currentTool === 'water') {
+        // Vízsugár: lemossa a habot és a fellazított sarat
+        foamCtx.globalCompositeOperation = 'destination-out';
+        foamCtx.fillStyle = 'rgba(0, 0, 0, 0.9)';
+        foamCtx.beginPath();
+        foamCtx.arc(mx, my, 32, 0, Math.PI * 2);
+        foamCtx.fill();
+
+        dirtCtx.globalCompositeOperation = 'destination-out';
+        dirtCtx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+        dirtCtx.beginPath();
+        dirtCtx.arc(mx, my, 28, 0, Math.PI * 2);
+        dirtCtx.fill();
+
+        for (let i = 0; i < 2; i++) {
+          particles.push({
+            x: clientX + (Math.random() - 0.5) * 20,
+            y: clientY + (Math.random() - 0.5) * 20,
+            vx: (Math.random() - 0.5) * 2.5,
+            vy: 1.5 + Math.random() * 2.5,
+            r: 2.5 + Math.random() * 2.5,
+            life: 0.8,
+            type: 'droplet'
+          });
+        }
+      } else if (currentTool === 'polish') {
+        // Polírozó kendő: eltünteti a maradék foltokat és csillogást ad
+        dirtCtx.globalCompositeOperation = 'destination-out';
+        dirtCtx.fillStyle = 'rgba(0, 0, 0, 0.95)';
+        dirtCtx.beginPath();
+        dirtCtx.arc(mx, my, 26, 0, Math.PI * 2);
+        dirtCtx.fill();
+
+        foamCtx.globalCompositeOperation = 'destination-out';
+        foamCtx.fillStyle = 'rgba(0, 0, 0, 0.95)';
+        foamCtx.beginPath();
+        foamCtx.arc(mx, my, 26, 0, Math.PI * 2);
+        foamCtx.fill();
+
+        if (Math.random() < 0.35) {
+          particles.push({
+            x: clientX + (Math.random() - 0.5) * 28,
+            y: clientY + (Math.random() - 0.5) * 28,
+            vx: 0,
+            vy: -0.4,
+            r: 4,
+            life: 1.0,
+            type: 'sparkle'
+          });
+        }
+      }
+    }
+
+    let checkThrottle = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      pointerDown = true;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      applyToolAt(pointerX, pointerY);
+      calculateCleanliness();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      if (pointerDown) {
+        applyToolAt(pointerX, pointerY);
+        checkThrottle++;
+        if (checkThrottle % 6 === 0) calculateCleanliness();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (pointerDown) {
+        pointerDown = false;
+        calculateCleanliness();
+      }
+    });
+
+    // --- Rajzolás ---
+    function drawGarageBackground() {
+      // Esti égbolt a garázs panorámaablakán keresztül
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#192030');
+      bgGrad.addColorStop(0.65, '#263247');
+      bgGrad.addColorStop(0.66, '#2d333b');
+      bgGrad.addColorStop(1, '#1e2229');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Meleg, hangulatos műhelylámpák felül
+      const lampPositions = [width * 0.28, width * 0.5, width * 0.72];
+      lampPositions.forEach(lx => {
+        const cone = ctx.createRadialGradient(lx, 40, 10, lx, 220, 260);
+        cone.addColorStop(0, 'rgba(255, 224, 170, 0.22)');
+        cone.addColorStop(1, 'rgba(255, 224, 170, 0)');
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.arc(lx, 180, 260, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lámpabúra
+        ctx.fillStyle = '#3d4654';
+        ctx.beginPath();
+        ctx.arc(lx, 26, 22, Math.PI, 0);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffe5b4';
+        ctx.beginPath();
+        ctx.arc(lx, 28, 8, 0, Math.PI);
+        ctx.fill();
+      });
+
+      // Esőcseppek a háttérben
+      ctx.strokeStyle = 'rgba(180, 210, 235, 0.25)';
+      ctx.lineWidth = 1.5;
+      raindrops.forEach(r => {
+        r.y += r.speed;
+        r.x -= 1.2;
+        if (r.y > height * 0.66) {
+          r.y = -20;
+          r.x = Math.random() * width;
+        }
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - 2, r.y + r.len);
+        ctx.stroke();
+      });
+
+      // Vizes padló tükröződés
+      ctx.fillStyle = 'rgba(255, 235, 195, 0.05)';
+      ctx.beginPath();
+      ctx.ellipse(width / 2, height * 0.74, 280, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawCarShape(targetCtx, style) {
+      targetCtx.beginPath();
+      if (style.type === 'van') {
+        targetCtx.roundRect(70, 55, 380, 145, 36);
+      } else if (style.type === 'sedan') {
+        targetCtx.moveTo(55, 195);
+        targetCtx.lineTo(55, 145);
+        targetCtx.quadraticCurveTo(75, 125, 125, 120);
+        targetCtx.lineTo(175, 65);
+        targetCtx.lineTo(345, 65);
+        targetCtx.lineTo(395, 120);
+        targetCtx.quadraticCurveTo(450, 125, 465, 148);
+        targetCtx.lineTo(465, 195);
+        targetCtx.closePath();
+      } else {
+        // Retró kisautó
+        targetCtx.moveTo(65, 195);
+        targetCtx.quadraticCurveTo(60, 130, 125, 122);
+        targetCtx.quadraticCurveTo(165, 58, 260, 58);
+        targetCtx.quadraticCurveTo(355, 58, 395, 122);
+        targetCtx.quadraticCurveTo(460, 130, 455, 195);
+        targetCtx.closePath();
+      }
+    }
+
+    function drawCar() {
+      carAnimOffsetX += (0 - carAnimOffsetX) * 0.08;
+      const { cx, cy, cw, ch, scale } = getCarRect();
+
+      ctx.save();
+      ctx.translate(cx - cw / 2, cy - ch / 2);
+      ctx.scale(scale, scale);
+
+      // 1. Tiszta karosszéria kirajzolása
+      ctx.fillStyle = currentCarStyle.body;
+      drawCarShape(ctx, currentCarStyle);
+      ctx.fill();
+
+      // Tető és ablakok
+      ctx.save();
+      drawCarShape(ctx, currentCarStyle);
+      ctx.clip();
+
+      ctx.fillStyle = currentCarStyle.roof;
+      ctx.fillRect(0, 0, MASK_W, 118);
+
+      // Ablaküvegek
+      ctx.fillStyle = '#334454';
+      if (currentCarStyle.type === 'van') {
+        [100, 185, 270, 355].forEach(wx => {
+          ctx.beginPath();
+          ctx.roundRect(wx, 74, 66, 42, 8);
+          ctx.fill();
+        });
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(145, 74, 102, 42, 10);
+        ctx.roundRect(265, 74, 102, 42, 10);
+        ctx.fill();
+      }
+
+      // Fényes csillanás a tiszta karosszérián
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(240, 145, 150, 12, -0.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Kosz és hab maszkok rávetítése kizárólag az autó formáján belül!
+      ctx.drawImage(dirtCanvas, 0, 0);
+      ctx.drawImage(foamCanvas, 0, 0);
+
+      ctx.restore();
+
+      // Lámpák és lökhárítók
+      ctx.fillStyle = '#ffe8a3';
+      ctx.beginPath();
+      ctx.arc(448, 152, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath();
+      ctx.arc(72, 152, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Króm lökhárítók
+      ctx.fillStyle = '#e5e5e5';
+      ctx.beginPath();
+      ctx.roundRect(50, 182, 42, 14, 6);
+      ctx.roundRect(428, 182, 42, 14, 6);
+      ctx.fill();
+
+      // Kerekek
+      [145, 375].forEach(wx => {
+        ctx.fillStyle = '#1f232b';
+        ctx.beginPath();
+        ctx.arc(wx, 198, 34, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f1ede4';
+        ctx.beginPath();
+        ctx.arc(wx, 198, 19, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = currentCarStyle.body;
+        ctx.beginPath();
+        ctx.arc(wx, 198, 8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+
+      // Csillogó részecskék, ha kész az autó
+      shineStars.forEach(st => {
+        const sScale = 0.5 + 0.5 * Math.sin(time * 4 + st.phase);
+        const sx = cx + st.rx * scale;
+        const sy = cy + st.ry * scale;
+        ctx.fillStyle = `rgba(255, 250, 215, ${sScale})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4 * sScale, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.025;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        if (p.type === 'bubble') {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${p.life * 0.8})`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.life * 0.25})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.type === 'droplet') {
+          ctx.fillStyle = `rgba(168, 218, 220, ${p.life * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = `rgba(255, 243, 176, ${p.life})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    setupNewCar();
+
+    function loop() {
+      time += 0.016;
+      ctx.clearRect(0, 0, width, height);
+      drawGarageBackground();
+      drawCar();
+      updateAndDrawParticles();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
