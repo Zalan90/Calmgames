@@ -150,3 +150,69 @@ function randomjatek() {
 }
 
 randomjatek();
+
+function idojaras() {
+
+    let datum = new Date();
+    let ora = datum.getHours();
+
+    console.log("A pontos idő: " + datum.toLocaleTimeString());
+
+    document.getElementById("ido").innerHTML =
+        "Jelenlegi idő: " + datum.toLocaleTimeString();
+
+    if (ora >= 6 && ora < 18) {
+        document.getElementById("napszak").innerHTML = "Nappal van.";
+
+        document.body.style.backgroundImage = "url('img/felhos.jpg')";
+    }
+    else {
+        document.getElementById("napszak").innerHTML = "Éjszaka van.";
+
+        document.body.style.backgroundImage = "url('img/csillagos.jpg')";
+    }
+}
+
+idojaras();
+
+setInterval(idojaras, 60 * 1000);
+
+function randomjatek2() {
+    let szam = Math.floor(Math.random() * 8) + 1;
+
+    switch (szam) {
+        case 1:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek1.html">Pixel Runner</a>';
+            break;
+
+        case 2:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek2.html">Space Shooter</a>';
+            break;
+
+        case 3:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek3.html">Brick Breaker</a>';
+            break;
+
+        case 4:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek4.html">Flappy Challenge</a>';
+            break;
+
+        case 5:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek5.html">Snake Classic</a>';
+            break;
+
+        case 6:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek6.html">Snake Classic</a>';
+            break;
+
+        case 7:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek7.html">2048 Puzzle</a>';
+            break;
+
+        case 8:
+            document.getElementById("kiiras").innerHTML = '<a href="arcadejatek8.html">Tetris Blocks</a>';
+            break;
+    }
+}
+
+randomjatek2();
