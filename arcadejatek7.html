@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2048 Puzzle</title>
+    <style>
+        /* Alapvető reset és sötét neon CRT árkád téma */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #05070d;
+            background-image: 
+                radial-gradient(circle at 50% 42%, #121833 0%, #05070d 100%);
+            color: #ffffff;
+            font-family: 'Courier New', Courier, 'Lucida Console', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        /* Árkád játékgép keret */
+        .arcade-cabinet {
+            width: 100%;
+            max-width: 580px;
+            background: #0b0e1c;
+            border: 4px solid #26315e;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 
+                0 0 42px rgba(0, 243, 255, 0.18),
+                0 0 20px rgba(255, 0, 127, 0.14),
+                inset 0 0 24px rgba(0, 0, 0, 0.92);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Fejléc */
+        .arcade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 3px solid #1b2347;
+            padding-bottom: 10px;
+        }
+
+        .game-title {
+            font-size: clamp(1.2rem, 4vw, 1.8rem);
+            font-weight: 900;
+            color: #00f3ff;
+            text-shadow: 3px 3px 0px #ff007f, 0 0 14px rgba(0, 243, 255, 0.65);
+            letter-spacing: 2px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Állapotsor (HUD) */
+        .hud-bar {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            background: #070914;
+            border: 2px solid #222c59;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: bold;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .hud-label {
+            color: #8b98cc;
+            font-size: 0.74rem;
+            letter-spacing: 1.5px;
+        }
+
+        .val-score {
+            color: #00f3ff;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.55);
+            font-size: clamp(1.15rem, 3.2vw, 1.45rem);
+        }
+
+        .val-highscore {
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            font-size: clamp(1.15rem, 3.2vw, 1.45rem);
+        }
+
+        /* Játéktér konténer */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 490px;
+            background-color: #060812;
+            border: 4px solid #04050c;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 
+                inset 0 0 28px rgba(0, 0, 0, 0.95),
+                0 0 16px rgba(0, 243, 255, 0.14);
+            touch-action: none;
+            cursor: grab;
+        }
+
+        .board-wrapper:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* CRT scanline effekt */
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Rétegek (Start / Győzelem / Game Over) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 7, 13, 0.90);
+            backdrop-filter: blur(3px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+            cursor: default;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: clamp(1.2rem, 3.8vw, 1.85rem);
+            font-weight: 900;
+            margin-bottom: 12px;
+            letter-spacing: 1.5px;
+            line-height: 1.3;
+        }
+
+        .overlay-start h2 {
+            color: #00f3ff;
+            text-shadow: 3px 3px 0px #ff007f;
+        }
+
+        .overlay-victory h2 {
+            color: #39ff14;
+            text-shadow: 3px 3px 0px #0077ff, 0 0 16px rgba(57, 255, 20, 0.6);
+        }
+
+        .overlay-gameover h2 {
+            color: #ff007f;
+            text-shadow: 3px 3px 0px #00f3ff;
+        }
+
+        .overlay p {
+            font-size: clamp(0.76rem, 2vw, 0.9rem);
+            color: #d4dcf7;
+            line-height: 1.6;
+            margin-bottom: 18px;
+            max-width: 440px;
+        }
+
+        .tile-preview-strip {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .mini-tile {
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-weight: 900;
+            font-size: 0.8rem;
+            border: 2px solid;
+        }
+
+        .final-stats {
+            background: #10152b;
+            border: 2px solid #26315e;
+            border-radius: 8px;
+            padding: 14px 20px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            font-size: clamp(0.8rem, 2.1vw, 0.96rem);
+            min-width: 260px;
+        }
+
+        .overlay-btn-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Árkád gombok */
+        .arcade-btn {
+            font-family: inherit;
+            font-weight: 900;
+            font-size: clamp(0.8rem, 2.1vw, 0.95rem);
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.15s, opacity 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background-color: #00f3ff;
+            color: #05070d;
+            box-shadow: 0 5px 0 #008b99, 0 8px 18px rgba(0, 243, 255, 0.35);
+        }
+
+        .btn-primary:hover {
+            background-color: #66f8ff;
+        }
+
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #008b99;
+        }
+
+        .btn-victory {
+            background-color: #39ff14;
+            color: #05070d;
+            box-shadow: 0 5px 0 #1f9909, 0 8px 18px rgba(57, 255, 20, 0.35);
+        }
+
+        .btn-victory:hover {
+            background-color: #70ff57;
+        }
+
+        .btn-victory:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #1f9909;
+        }
+
+        .btn-small {
+            background-color: #161c38;
+            color: #ffffff;
+            font-size: 0.72rem;
+            padding: 8px 10px;
+            box-shadow: 0 3px 0 #090c1a;
+            border: 2px solid #2b376b;
+        }
+
+        .btn-small:hover:not(:disabled) {
+            background-color: #212a52;
+            border-color: #00f3ff;
+        }
+
+        .btn-small:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #090c1a;
+        }
+
+        .btn-small:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        /* Alsó vezérlési súgó */
+        .controls-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: clamp(0.66rem, 1.6vw, 0.76rem);
+            color: #8b98cc;
+        }
+
+        .key-hint {
+            background: #141a33;
+            color: #e2e8ff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border-bottom: 2px solid #080a14;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="arcade-cabinet">
+        <!-- Fejléc -->
+        <header class="arcade-header">
+            <h1 class="game-title">2048 PUZZLE</h1>
+            <div class="header-controls">
+                <button id="undoBtn" class="arcade-btn btn-small" title="Utolsó lépés visszavonása (Z)">
+                    ↩ VISSZAVONÁS (3)
+                </button>
+                <button id="newGameBtn" class="arcade-btn btn-small" title="Új játék indítása">
+                    ↻ ÚJ JÁTÉK
+                </button>
+                <button id="muteBtn" class="arcade-btn btn-small" title="Hang ki/be kapcsolása">
+                    🔊 HANG: BE
+                </button>
+            </div>
+        </header>
+
+        <!-- Állapotsor (HUD) -->
+        <div class="hud-bar">
+            <div class="hud-item">
+                <span class="hud-label">PONTSZÁM</span>
+                <span id="scoreDisplay" class="val-score">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">REKORD</span>
+                <span id="highScoreDisplay" class="val-highscore">0</span>
+            </div>
+        </div>
+
+        <!-- Játéktér -->
+        <div class="board-wrapper" id="boardWrapper">
+            <canvas id="gameCanvas"></canvas>
+            <div class="scanlines"></div>
+
+            <!-- Kezdőképernyő -->
+            <div id="startOverlay" class="overlay overlay-start">
+                <h2>2048 PUZZLE</h2>
+                <p>
+                    Használd a nyilakat, a WASD billentyűket vagy húzd az ujjad a csempék elcsúsztatásához. 
+                    Egyesítsd az azonos számokat a 2048 eléréséhez!
+                </p>
+                <div class="tile-preview-strip">
+                    <span class="mini-tile" style="background:#0c2233; border-color:#00f3ff; color:#00f3ff;">2</span>
+                    <span class="mini-tile" style="background:#0d2b1e; border-color:#39ff14; color:#39ff14;">4</span>
+                    <span class="mini-tile" style="background:#331c08; border-color:#ff8800; color:#ff8800;">64</span>
+                    <span class="mini-tile" style="background:#330b24; border-color:#ff007f; color:#ff007f;">512</span>
+                    <span class="mini-tile" style="background:#332b05; border-color:#ffd700; color:#ffd700;">2048</span>
+                </div>
+                <button id="startBtn" class="arcade-btn btn-primary">
+                    ▶ JÁTÉK INDÍTÁSA
+                </button>
+            </div>
+
+            <!-- Győzelem (2048 elérve) képernyő -->
+            <div id="victoryOverlay" class="overlay overlay-victory hidden">
+                <h2>GRATULÁLUNK!<br>ELÉRTED A 2048-AT!</h2>
+                <p>
+                    Sikerült összeállítanod a legendás 2048-as neon csempét! 
+                    Folytathatod a játékot a még magasabb rekordért, vagy kezdhetsz egy új menetet.
+                </p>
+                <div class="final-stats">
+                    <div>JELENLEGI PONTSZÁM: <span id="victoryScoreText" class="val-score">0</span></div>
+                    <div>REKORD: <span id="victoryHighScoreText" class="val-highscore">0</span></div>
+                </div>
+                <div class="overlay-btn-row">
+                    <button id="continueBtn" class="arcade-btn btn-victory">
+                        ▶ TOVÁBB JÁTSZOM
+                    </button>
+                    <button id="victoryNewGameBtn" class="arcade-btn btn-primary">
+                        ↻ ÚJ JÁTÉK
+                    </button>
+                </div>
+            </div>
+
+            <!-- Game Over képernyő -->
+            <div id="gameOverOverlay" class="overlay overlay-gameover hidden">
+                <h2>JÁTÉK VÉGE!<br>NINCS TÖBB LÉPÉS</h2>
+                <div class="final-stats">
+                    <div>VÉGSŐ PONTSZÁM: <span id="finalScoreText" class="val-score">0</span></div>
+                    <div>LEGNAGYOBB CSEMPE: <span id="finalMaxTileText" style="color:#39ff14; font-weight:900;">0</span></div>
+                    <div>REKORD: <span id="finalHighScoreText" class="val-highscore">0</span></div>
+                </div>
+                <button id="restartBtn" class="arcade-btn btn-primary">
+                    ↻ ÚJRA
+                </button>
+            </div>
+        </div>
+
+        <!-- Vezérlés leírás -->
+        <footer class="controls-footer">
+            <div>
+                Mozgatás: <span class="key-hint">NYILAK</span> / <span class="key-hint">WASD</span> / <span class="key-hint">SUHINTÁS</span>
+            </div>
+            <div>
+                Visszavonás: <span class="key-hint">Z</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * 2048 PUZZLE - Retró 8-bites neon CRT árkád logikai játék
+         * Teljesen önálló HTML5 Canvas + Web Audio API megvalósítás
+         */
+
+        // ==========================================
+        // 1. 8-BITES HANGSZINTETIZÁTOR (WEB AUDIO API)
+        // ==========================================
+        class PuzzleRetroAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playSlide() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(240, now + 0.055);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.004, now + 0.06);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.065);
+                } catch (e) {}
+            }
+
+            playMerge(highestMergedValue = 4) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+
+                    // A csempe értékének logaritmusa alapján emelkedő harmonikus hangmagasság
+                    const tier = Math.max(1, Math.min(12, Math.log2(highestMergedValue)));
+                    const baseFreq = 260 + tier * 58;
+
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.09);
+
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.11);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } catch (e) {}
+            }
+
+            playUndo() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(260, now + 0.08);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.085);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } catch (e) {}
+            }
+
+            play2048Fanfare() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+                    const times = [0, 0.08, 0.16, 0.24, 0.36, 0.48];
+                    notes.forEach((freq, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(freq, now + times[i]);
+                        gain.gain.setValueAtTime(0.12, now + times[i]);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + times[i] + 0.22);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + times[i]);
+                        osc.stop(now + times[i] + 0.24);
+                    });
+                } catch (e) {}
+            }
+
+            playGameOver() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [392.00, 349.23, 311.13, 261.63];
+                    notes.forEach((freq, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                        gain.gain.setValueAtTime(0.11, now + i * 0.14);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.14 + 0.24);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + i * 0.14);
+                        osc.stop(now + i * 0.14 + 0.26);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        // ==========================================
+        // 2. CANVAS ÉS NEON SZÍNPALETTA KONFIGURÁCIÓ
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const BOARD_PX = 520;
+        canvas.width = BOARD_PX;
+        canvas.height = BOARD_PX;
+
+        const GRID_SIZE = 4;
+        const PADDING = 16;
+        const GAP = 14;
+        const CELL_SIZE = (BOARD_PX - PADDING * 2 - GAP * (GRID_SIZE - 1)) / GRID_SIZE;
+
+        const STORAGE_KEY = 'puzzle2048HighScore';
+        const SLIDE_DURATION = 0.12; // másodperc
+        const POP_DURATION = 0.16;   // másodperc
+
+        // Egyedi, nagy kontrasztú retró-neon színek minden csempeértékhez
+        const TILE_STYLES = {
+            2:    { bg: '#0a1f2e', border: '#00f3ff', text: '#00f3ff', glow: 'rgba(0, 243, 255, 0.45)' },
+            4:    { bg: '#0b2919', border: '#39ff14', text: '#39ff14', glow: 'rgba(57, 255, 20, 0.45)' },
+            8:    { bg: '#2e1808', border: '#ff8800', text: '#ff8800', glow: 'rgba(255, 136, 0, 0.5)' },
+            16:   { bg: '#2e0a1e', border: '#ff007f', text: '#ff007f', glow: 'rgba(255, 0, 127, 0.5)' },
+            32:   { bg: '#210b36', border: '#c84bff', text: '#e08aff', glow: 'rgba(200, 75, 255, 0.55)' },
+            64:   { bg: '#2e2606', border: '#ffd700', text: '#ffd700', glow: 'rgba(255, 215, 0, 0.55)' },
+            128:  { bg: '#082e2b', border: '#00ffd5', text: '#ffffff', glow: 'rgba(0, 255, 213, 0.65)' },
+            256:  { bg: '#153308', border: '#8cff1a', text: '#ffffff', glow: 'rgba(140, 255, 26, 0.65)' },
+            512:  { bg: '#381506', border: '#ff5500', text: '#ffffff', glow: 'rgba(255, 85, 0, 0.7)' },
+            1024: { bg: '#38062a', border: '#ff1493', text: '#ffffff', glow: 'rgba(255, 20, 147, 0.75)' },
+            2048: { bg: '#3d3104', border: '#ffd700', text: '#ffd700', glow: 'rgba(255, 215, 0, 0.9)' },
+            4096: { bg: '#2b083b', border: '#00f3ff', text: '#ffffff', glow: 'rgba(0, 243, 255, 0.95)' }
+        };
+
+        function getTileStyle(val) {
+            return TILE_STYLES[val] || TILE_STYLES[4096];
+        }
+
+        // UI elemek
+        const boardWrapper = document.getElementById('boardWrapper');
+        const startOverlay = document.getElementById('startOverlay');
+        const victoryOverlay = document.getElementById('victoryOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+        const startBtn = document.getElementById('startBtn');
+        const continueBtn = document.getElementById('continueBtn');
+        const victoryNewGameBtn = document.getElementById('victoryNewGameBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const muteBtn = document.getElementById('muteBtn');
+
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const victoryScoreText = document.getElementById('victoryScoreText');
+        const victoryHighScoreText = document.getElementById('victoryHighScoreText');
+        const finalScoreText = document.getElementById('finalScoreText');
+        const finalMaxTileText = document.getElementById('finalMaxTileText');
+        const finalHighScoreText = document.getElementById('finalHighScoreText');
+
+        const audio = new PuzzleRetroAudio();
+
+        let highScore = 0;
+        try {
+            highScore = parseInt(localStorage.getItem(STORAGE_KEY), 10) || 0;
+        } catch (e) {
+            highScore = 0;
+        }
+        highScoreDisplay.textContent = highScore;
+
+        // ==========================================
+        // 3. JÁTÉK ÁLLAPOT ÉS ANIMÁCIÓS OBJEKTUMOK
+        // ==========================================
+        let gameState = 'START'; // 'START', 'PLAYING', 'VICTORY', 'GAMEOVER'
+        let grid = [];
+        let score = 0;
+        let hasWon2048 = false;
+        let undoCharges = 3;
+        let undoHistory = []; // { grid, score }
+
+        // Animációs csempék, részecskék és lebegő pontok
+        let visualTiles = []; // { value, fromR, fromC, toR, toC, isNew, isMerged }
+        let animTimer = 0;
+        let isAnimating = false;
+        let pendingNewTile = null;
+        let pendingVictory = false;
+        let pendingGameOver = false;
+
+        let particles = [];
+        let floatingTexts = [];
+        let lastTime = 0;
+        let globalTime = 0;
+        let screenShake = 0;
+
+        function cellToPixel(r, c) {
+            return {
+                x: PADDING + c * (CELL_SIZE + GAP),
+                y: PADDING + r * (CELL_SIZE + GAP)
+            };
+        }
+
+        function createEmptyGrid() {
+            return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
+        }
+
+        function cloneGrid(g) {
+            return g.map(row => [...row]);
+        }
+
+        function getHighestTileValue() {
+            let maxVal = 0;
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c] > maxVal) maxVal = grid[r][c];
+                }
+            }
+            return maxVal;
+        }
+
+        function updateScoreHUD() {
+            scoreDisplay.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreDisplay.textContent = highScore;
+                try {
+                    localStorage.setItem(STORAGE_KEY, highScore.toString());
+                } catch (e) {}
+            }
+        }
+
+        function updateUndoButton() {
+            undoBtn.textContent = `↩ VISSZAVONÁS (${undoCharges})`;
+            undoBtn.disabled = !(gameState === 'PLAYING' && undoCharges > 0 && undoHistory.length > 0 && !isAnimating);
+        }
+
+        // ==========================================
+        // 4. VIZUÁLIS EFFEKTEK (RÉSZECSKÉK, LEBEGŐ PONT)
+        // ==========================================
+        function spawnParticles(cx, cy, color, count = 16) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 60 + Math.random() * 210;
+                particles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    size: 3 + Math.floor(Math.random() * 4),
+                    color: color,
+                    life: 0.35 + Math.random() * 0.35
+                });
+            }
+        }
+
+        function addFloatingText(cx, cy, text, color = '#ffd700') {
+            floatingTexts.push({
+                x: cx,
+                y: cy,
+                text: text,
+                color: color,
+                life: 0.85
+            });
+        }
+
+        // ==========================================
+        // 5. CSEMPE GENERÁLÁS ÉS LÉPÉS LOGIKA
+        // ==========================================
+        function spawnRandomTile(recordAsVisual = true) {
+            const empty = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c] === 0) empty.push({ r, c });
+                }
+            }
+            if (empty.length === 0) return null;
+
+            const chosen = empty[Math.floor(Math.random() * empty.length)];
+            const value = Math.random() < 0.9 ? 2 : 4;
+            grid[chosen.r][chosen.c] = value;
+
+            const tileObj = {
+                value: value,
+                fromR: chosen.r,
+                fromC: chosen.c,
+                toR: chosen.r,
+                toC: chosen.c,
+                isNew: true,
+                isMerged: false
+            };
+
+            if (recordAsVisual) {
+                visualTiles.push(tileObj);
+            }
+            return tileObj;
+        }
+
+        function canAnyMoveBeMade() {
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const val = grid[r][c];
+                    if (val === 0) return true;
+                    if (c + 1 < GRID_SIZE && grid[r][c + 1] === val) return true;
+                    if (r + 1 < GRID_SIZE && grid[r + 1][c] === val) return true;
+                }
+            }
+            return false;
+        }
+
+        function startNewGame() {
+            audio.init();
+            grid = createEmptyGrid();
+            score = 0;
+            hasWon2048 = false;
+            undoCharges = 3;
+            undoHistory = [];
+            visualTiles = [];
+            particles = [];
+            floatingTexts = [];
+            isAnimating = false;
+            pendingNewTile = null;
+            pendingVictory = false;
+            pendingGameOver = false;
+            screenShake = 0;
+
+            spawnRandomTile(true);
+            spawnRandomTile(true);
+
+            gameState = 'PLAYING';
+            animTimer = 0;
+            isAnimating = true;
+
+            startOverlay.classList.add('hidden');
+            victoryOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+
+            updateScoreHUD();
+            updateUndoButton();
+        }
+
+        function performUndo() {
+            if (gameState !== 'PLAYING' || isAnimating || undoCharges <= 0 || undoHistory.length === 0) {
+                return;
+            }
+            audio.init();
+            const prevState = undoHistory.pop();
+            grid = cloneGrid(prevState.grid);
+            score = prevState.score;
+            undoCharges--;
+
+            // Statikus vizuális rács visszaállítása
+            visualTiles = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c] !== 0) {
+                        visualTiles.push({
+                            value: grid[r][c],
+                            fromR: r,
+                            fromC: c,
+                            toR: r,
+                            toC: c,
+                            isNew: false,
+                            isMerged: false
+                        });
+                    }
+                }
+            }
+
+            audio.playUndo();
+            updateScoreHUD();
+            updateUndoButton();
+        }
+
+        /**
+         * Egyetlen sor vagy oszlop összecsúsztatása a 2048 szabályai szerint,
+         * pontos animációs kezdő- és végkoordinátákkal.
+         */
+        function move(direction) {
+            if (gameState !== 'PLAYING' || isAnimating) return;
+            audio.init();
+
+            const prevGridSnapshot = cloneGrid(grid);
+            const prevScoreSnapshot = score;
+
+            const nextGrid = createEmptyGrid();
+            const nextVisualTiles = [];
+            let moved = false;
+            let pointsGained = 0;
+            let highestMerged = 0;
+            let reached2048Now = false;
+
+            // Segédfüggvény 4 elemű vonal feldolgozásához
+            const processLine = (coords) => {
+                // Csak a nem nulla csempék kigyűjtése
+                const items = [];
+                for (let i = 0; i < coords.length; i++) {
+                    const { r, c } = coords[i];
+                    if (grid[r][c] !== 0) {
+                        items.push({ value: grid[r][c], r, c });
+                    }
+                }
+
+                let targetIdx = 0;
+                let i = 0;
+                while (i < items.length) {
+                    const dest = coords[targetIdx];
+                    if (i + 1 < items.length && items[i].value === items[i + 1].value) {
+                        // Két azonos csempe egyesülése
+                        const mergedVal = items[i].value * 2;
+                        nextGrid[dest.r][dest.c] = mergedVal;
+                        pointsGained += mergedVal;
+                        if (mergedVal > highestMerged) highestMerged = mergedVal;
+                        if (mergedVal === 2048 && !hasWon2048) {
+                            reached2048Now = true;
+                        }
+
+                        // Mindkét forrás csempe becsúszik a célhelyre
+                        nextVisualTiles.push({
+                            value: items[i].value,
+                            fromR: items[i].r,
+                            fromC: items[i].c,
+                            toR: dest.r,
+                            toC: dest.c,
+                            isNew: false,
+                            isMerged: false,
+                            consumedByMerge: true
+                        });
+                        nextVisualTiles.push({
+                            value: items[i + 1].value,
+                            fromR: items[i + 1].r,
+                            fromC: items[i + 1].c,
+                            toR: dest.r,
+                            toC: dest.c,
+                            isNew: false,
+                            isMerged: false,
+                            consumedByMerge: true
+                        });
+                        // Az új egyesült csempe felvillan a célhelyen
+                        nextVisualTiles.push({
+                            value: mergedVal,
+                            fromR: dest.r,
+                            fromC: dest.c,
+                            toR: dest.r,
+                            toC: dest.c,
+                            isNew: false,
+                            isMerged: true
+                        });
+
+                        // Részecske és lebegő pontszám generálása az egyesülés helyén
+                        const px = cellToPixel(dest.r, dest.c);
+                        const cx = px.x + CELL_SIZE / 2;
+                        const cy = px.y + CELL_SIZE / 2;
+                        const style = getTileStyle(mergedVal);
+                        spawnParticles(cx, cy, style.border, mergedVal >= 128 ? 22 : 12);
+                        addFloatingText(cx, cy - 10, `+${mergedVal}`, style.border);
+
+                        moved = true;
+                        i += 2;
+                    } else {
+                        // Egyszerű elcsúszás egyesülés nélkül
+                        const item = items[i];
+                        nextGrid[dest.r][dest.c] = item.value;
+                        if (item.r !== dest.r || item.c !== dest.c) {
+                            moved = true;
+                        }
+                        nextVisualTiles.push({
+                            value: item.value,
+                            fromR: item.r,
+                            fromC: item.c,
+                            toR: dest.r,
+                            toC: dest.c,
+                            isNew: false,
+                            isMerged: false
+                        });
+                        i += 1;
+                    }
+                    targetIdx++;
+                }
+            };
+
+            if (direction === 'LEFT') {
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    processLine([0, 1, 2, 3].map(c => ({ r, c })));
+                }
+            } else if (direction === 'RIGHT') {
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    processLine([3, 2, 1, 0].map(c => ({ r, c })));
+                }
+            } else if (direction === 'UP') {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    processLine([0, 1, 2, 3].map(r => ({ r, c })));
+                }
+            } else if (direction === 'DOWN') {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    processLine([3, 2, 1, 0].map(r => ({ r, c })));
+                }
+            }
+
+            if (!moved) return;
+
+            // Előző állapot mentése visszavonáshoz (max 3 lépésig)
+            undoHistory.push({ grid: prevGridSnapshot, score: prevScoreSnapshot });
+            if (undoHistory.length > 3) {
+                undoHistory.shift();
+            }
+
+            grid = nextGrid;
+            score += pointsGained;
+            updateScoreHUD();
+
+            if (highestMerged > 0) {
+                audio.playMerge(highestMerged);
+                if (highestMerged >= 256) {
+                    screenShake = 0.16;
+                }
+            } else {
+                audio.playSlide();
+            }
+
+            visualTiles = nextVisualTiles;
+            pendingNewTile = spawnRandomTile(false);
+            if (pendingNewTile) {
+                visualTiles.push(pendingNewTile);
+            }
+
+            if (reached2048Now) {
+                hasWon2048 = true;
+                pendingVictory = true;
+            } else if (!canAnyMoveBeMade()) {
+                pendingGameOver = true;
+            }
+
+            animTimer = 0;
+            isAnimating = true;
+            updateUndoButton();
+        }
+
+        // ==========================================
+        // 6. FRISSÍTÉS ÉS KIRAJZOLÁS (RENDER)
+        // ==========================================
+        function update(dt) {
+            globalTime += dt;
+
+            if (screenShake > 0) {
+                screenShake -= dt;
+            }
+
+            // Részecskék frissítése
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Lebegő pontszámok frissítése
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 42 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // Csúszási és felbukkanási animáció léptetése
+            if (isAnimating) {
+                animTimer += dt;
+                if (animTimer >= SLIDE_DURATION + POP_DURATION) {
+                    isAnimating = false;
+                    // Takarítás: csak a végső csempék maradnak meg
+                    visualTiles = visualTiles
+                        .filter(t => !t.consumedByMerge)
+                        .map(t => ({
+                            value: t.value,
+                            fromR: t.toR,
+                            fromC: t.toC,
+                            toR: t.toR,
+                            toC: t.toC,
+                            isNew: false,
+                            isMerged: false
+                        }));
+
+                    updateUndoButton();
+
+                    if (pendingVictory) {
+                        pendingVictory = false;
+                        gameState = 'VICTORY';
+                        audio.play2048Fanfare();
+                        victoryScoreText.textContent = score;
+                        victoryHighScoreText.textContent = highScore;
+                        victoryOverlay.classList.remove('hidden');
+                    } else if (pendingGameOver) {
+                        pendingGameOver = false;
+                        gameState = 'GAMEOVER';
+                        audio.playGameOver();
+                        finalScoreText.textContent = score;
+                        finalMaxTileText.textContent = getHighestTileValue();
+                        finalHighScoreText.textContent = highScore;
+                        gameOverOverlay.classList.remove('hidden');
+                    }
+                }
+            }
+        }
+
+        function drawRoundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function drawBoardBackground(ctx) {
+            ctx.fillStyle = '#060812';
+            ctx.fillRect(0, 0, BOARD_PX, BOARD_PX);
+
+            // Finom cyber rács háttér
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= BOARD_PX; i += 26) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, BOARD_PX);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(BOARD_PX, i);
+                ctx.stroke();
+            }
+
+            // Üres 4x4 cellafoglalatok
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const pos = cellToPixel(r, c);
+                    drawRoundRect(ctx, pos.x, pos.y, CELL_SIZE, CELL_SIZE, 10);
+                    ctx.fillStyle = '#0c1024';
+                    ctx.fill();
+                    ctx.strokeStyle = '#1b244a';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function drawTile(ctx, tile, slideProgress, popProgress) {
+            // Megjelenési skála és pozíció számítása
+            let scale = 1;
+            let drawX, drawY;
+
+            if (tile.isNew) {
+                // Új csempe csak a csúszás után ugrik be
+                if (slideProgress < 1) return;
+                // Enyhe túllendülő pop-in görbe
+                scale = popProgress < 0.7
+                    ? (popProgress / 0.7) * 1.12
+                    : 1.12 - ((popProgress - 0.7) / 0.3) * 0.12;
+                const pos = cellToPixel(tile.toR, tile.toC);
+                drawX = pos.x;
+                drawY = pos.y;
+            } else if (tile.isMerged) {
+                if (slideProgress < 1) return;
+                // Egyesült csempe pulzálása
+                scale = 1 + Math.sin(popProgress * Math.PI) * 0.18;
+                const pos = cellToPixel(tile.toR, tile.toC);
+                drawX = pos.x;
+                drawY = pos.y;
+            } else {
+                // Sima csúszás (ease-out)
+                const ease = 1 - Math.pow(1 - slideProgress, 3);
+                const startPos = cellToPixel(tile.fromR, tile.fromC);
+                const endPos = cellToPixel(tile.toR, tile.toC);
+                drawX = startPos.x + (endPos.x - startPos.x) * ease;
+                drawY = startPos.y + (endPos.y - startPos.y) * ease;
+            }
+
+            const style = getTileStyle(tile.value);
+            const cx = drawX + CELL_SIZE / 2;
+            const cy = drawY + CELL_SIZE / 2;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(scale, scale);
+
+            const half = CELL_SIZE / 2;
+
+            // Neon fényudvar
+            ctx.shadowColor = style.glow;
+            ctx.shadowBlur = tile.value >= 128 ? 18 : 10;
+
+            // Csempe háttér
+            drawRoundRect(ctx, -half, -half, CELL_SIZE, CELL_SIZE, 10);
+            ctx.fillStyle = style.bg;
+            ctx.fill();
+
+            // Neon keret
+            ctx.lineWidth = tile.value >= 2048 ? 4 : 3;
+            ctx.strokeStyle = style.border;
+            ctx.stroke();
+
+            // Belső felső fénycsík a retró árkád mélységért
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.fillRect(-half + 8, -half + 6, CELL_SIZE - 16, 4);
+
+            // Szám kirajzolása dinamikus betűmérettel
+            const digits = tile.value.toString().length;
+            let fontSize = 38;
+            if (digits === 3) fontSize = 32;
+            else if (digits === 4) fontSize = 25;
+            else if (digits >= 5) fontSize = 20;
+
+            ctx.font = `900 ${fontSize}px "Courier New", monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            ctx.shadowColor = style.glow;
+            ctx.shadowBlur = 8;
+            ctx.fillStyle = style.text;
+            ctx.fillText(tile.value.toString(), 0, 2);
+
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.save();
+
+            if (screenShake > 0) {
+                const mag = screenShake * 14;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            drawBoardBackground(ctx);
+
+            const slideProgress = isAnimating ? Math.min(1, animTimer / SLIDE_DURATION) : 1;
+            const popProgress = isAnimating
+                ? Math.max(0, Math.min(1, (animTimer - SLIDE_DURATION) / POP_DURATION))
+                : 1;
+
+            // Először a mozgó csempék, majd a felbukkanó/egyesülő csempék kirajzolása
+            for (const t of visualTiles) {
+                if (!t.isNew && !t.isMerged) {
+                    drawTile(ctx, t, slideProgress, popProgress);
+                }
+            }
+            for (const t of visualTiles) {
+                if (t.isNew || t.isMerged) {
+                    drawTile(ctx, t, slideProgress, popProgress);
+                }
+            }
+
+            // Részecskék
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+            }
+
+            // Lebegő pontszám feliratok
+            ctx.font = 'bold 16px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            for (const ft of floatingTexts) {
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 7. ESEMÉNYKEZELŐK (BILLENTYŰZET, SUHINTÁS, GOMBOK)
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                move('LEFT');
+            } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                move('RIGHT');
+            } else if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+                move('UP');
+            } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                move('DOWN');
+            } else if (e.code === 'KeyZ' || e.code === 'Backspace') {
+                if (gameState === 'PLAYING') {
+                    e.preventDefault();
+                    performUndo();
+                }
+            } else if ((e.code === 'Enter' || e.code === 'Space') && (gameState === 'START' || gameState === 'GAMEOVER')) {
+                startNewGame();
+            }
+        });
+
+        // Érintőképernyő és egér suhintás (Swipe / Drag) támogatás
+        let gestureStartX = null;
+        let gestureStartY = null;
+
+        boardWrapper.addEventListener('pointerdown', (e) => {
+            if (e.target.tagName === 'BUTTON' || gameState !== 'PLAYING') return;
+            audio.init();
+            gestureStartX = e.clientX;
+            gestureStartY = e.clientY;
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (gestureStartX === null || gestureStartY === null) return;
+            const dx = e.clientX - gestureStartX;
+            const dy = e.clientY - gestureStartY;
+            gestureStartX = null;
+            gestureStartY = null;
+
+            const minSwipeDist = 28;
+            if (Math.abs(dx) < minSwipeDist && Math.abs(dy) < minSwipeDist) return;
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                move(dx > 0 ? 'RIGHT' : 'LEFT');
+            } else {
+                move(dy > 0 ? 'DOWN' : 'UP');
+            }
+        });
+
+        // Gomb események
+        startBtn.addEventListener('click', startNewGame);
+        newGameBtn.addEventListener('click', startNewGame);
+        victoryNewGameBtn.addEventListener('click', startNewGame);
+        restartBtn.addEventListener('click', startNewGame);
+        undoBtn.addEventListener('click', performUndo);
+
+        continueBtn.addEventListener('click', () => {
+            victoryOverlay.classList.add('hidden');
+            gameState = 'PLAYING';
+            if (!canAnyMoveBeMade()) {
+                gameState = 'GAMEOVER';
+                finalScoreText.textContent = score;
+                finalMaxTileText.textContent = getHighestTileValue();
+                finalHighScoreText.textContent = highScore;
+                gameOverOverlay.classList.remove('hidden');
+            }
+            updateUndoButton();
+        });
+
+        muteBtn.addEventListener('click', () => {
+            audio.init();
+            const isMuted = audio.toggleMute();
+            muteBtn.textContent = isMuted ? '🔇 HANG: KI' : '🔊 HANG: BE';
+        });
+
+        window.onload = function () {
+            // Kezdő demó elrendezés a háttérben
+            grid = createEmptyGrid();
+            grid[1][1] = 2;
+            grid[2][2] = 4;
+            visualTiles = [
+                { value: 2, fromR: 1, fromC: 1, toR: 1, toC: 1, isNew: false, isMerged: false },
+                { value: 4, fromR: 2, fromC: 2, toR: 2, toC: 2, isNew: false, isMerged: false }
+            ];
+            updateUndoButton();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Brick Breaker</title>
+    <!-- Retró pixel betűtípus -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Alapvető reset és sötét neon árkád téma */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #080716;
+            background-image: 
+                radial-gradient(circle at 50% 45%, #17143b 0%, #060510 100%);
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow: hidden;
+        }
+
+        /* Árkád játékgép keret */
+        .arcade-cabinet {
+            width: 100%;
+            max-width: 840px;
+            background: #100e26;
+            border: 4px solid #352f6e;
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 
+                0 0 38px rgba(0, 240, 255, 0.16),
+                inset 0 0 24px rgba(0, 0, 0, 0.88);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        /* Fejléc */
+        .arcade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 3px solid #242052;
+            padding-bottom: 12px;
+        }
+
+        .game-title {
+            font-size: clamp(1rem, 2.8vw, 1.5rem);
+            color: #00f0ff;
+            text-shadow: 3px 3px 0px #ff007f;
+            letter-spacing: 2px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* Állapotsor (HUD) */
+        .hud-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            background: #090817;
+            border: 2px solid #282359;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: clamp(0.6rem, 1.6vw, 0.78rem);
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hud-label {
+            color: #938ec2;
+        }
+
+        .val-score { color: #ffde59; }
+        .val-highscore { color: #00f0ff; }
+        .val-level { color: #c77dff; }
+        .val-lives { color: #ff2a6d; letter-spacing: 2px; }
+
+        /* Játéktér konténer */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            max-height: 500px;
+            background-color: #070614;
+            border: 4px solid #04030b;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.95);
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* CRT scanline effekt */
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.26) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Rétegek (Start / Szint teljesítve / Győzelem / Game Over) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(7, 6, 20, 0.88);
+            backdrop-filter: blur(2px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: clamp(1.15rem, 3.3vw, 1.85rem);
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .overlay-start h2 {
+            color: #00f0ff;
+            text-shadow: 3px 3px 0px #ff007f;
+        }
+
+        .overlay-level h2 {
+            color: #00ff88;
+            text-shadow: 3px 3px 0px #0077ff;
+        }
+
+        .overlay-victory h2 {
+            color: #ffde59;
+            text-shadow: 3px 3px 0px #ff007f;
+        }
+
+        .overlay-gameover h2 {
+            color: #ff2a6d;
+            text-shadow: 3px 3px 0px #00f0ff;
+        }
+
+        .overlay p {
+            font-size: clamp(0.58rem, 1.55vw, 0.74rem);
+            color: #d6d2f2;
+            line-height: 1.8;
+            margin-bottom: 18px;
+            max-width: 600px;
+        }
+
+        .powerup-legend {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            font-size: 0.56rem;
+        }
+
+        .legend-badge {
+            background: #161336;
+            border: 1px solid #352f6e;
+            padding: 6px 9px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .final-stats {
+            background: #141130;
+            border: 2px solid #352f6e;
+            border-radius: 8px;
+            padding: 14px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: clamp(0.66rem, 1.75vw, 0.84rem);
+        }
+
+        .new-record-badge {
+            color: #ffde59;
+            font-size: 0.72rem;
+            animation: pulseAnim 0.75s infinite alternate;
+        }
+
+        @keyframes pulseAnim {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0.55; transform: scale(1.06); }
+        }
+
+        /* Árkád gombok */
+        .arcade-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(0.7rem, 1.8vw, 0.88rem);
+            padding: 13px 22px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: #00f0ff;
+            color: #070614;
+            box-shadow: 0 5px 0 #008b99, 0 8px 18px rgba(0, 240, 255, 0.35);
+        }
+
+        .btn-primary:hover {
+            background-color: #5cefff;
+        }
+
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #008b99;
+        }
+
+        .btn-small {
+            background-color: #1d1942;
+            color: #ffffff;
+            font-size: 0.62rem;
+            padding: 9px 12px;
+            box-shadow: 0 3px 0 #0d0b21;
+            border: 2px solid #352f6e;
+        }
+
+        .btn-small:hover {
+            background-color: #29245c;
+        }
+
+        .btn-small:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0d0b21;
+        }
+
+        /* Alsó vezérlési súgó */
+        .controls-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: clamp(0.54rem, 1.4vw, 0.65rem);
+            color: #8b85ba;
+        }
+
+        .key-hint {
+            background: #1b173d;
+            color: #e4e0ff;
+            padding: 3px 7px;
+            border-radius: 4px;
+            border-bottom: 2px solid #0b091c;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="arcade-cabinet">
+        <!-- Fejléc -->
+        <header class="arcade-header">
+            <h1 class="game-title">BRICK BREAKER</h1>
+            <div class="header-controls">
+                <button id="muteBtn" class="arcade-btn btn-small" title="Hang ki/be kapcsolása">
+                    🔊 HANG: BE
+                </button>
+            </div>
+        </header>
+
+        <!-- Állapotsor -->
+        <div class="hud-bar">
+            <div class="hud-item">
+                <span class="hud-label">PONTSZÁM:</span>
+                <span id="scoreDisplay" class="val-score">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">REKORD:</span>
+                <span id="highScoreDisplay" class="val-highscore">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">PÁLYA:</span>
+                <span id="levelDisplay" class="val-level">1/6</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">ÉLETEK:</span>
+                <span id="livesDisplay" class="val-lives">♥♥♥</span>
+            </div>
+        </div>
+
+        <!-- Játéktér -->
+        <div class="canvas-wrapper" id="canvasContainer">
+            <canvas id="gameCanvas"></canvas>
+            <div class="scanlines"></div>
+
+            <!-- Kezdőképernyő -->
+            <div id="startOverlay" class="overlay overlay-start">
+                <h2>BRICK BREAKER</h2>
+                <p>
+                    Törd össze az összes téglát a labda segítségével! 
+                    Mozgasd az ütőt, tartsd játékban a labdát, 
+                    és teljesítsd az összes pályát!
+                </p>
+                <div class="powerup-legend">
+                    <div class="legend-badge" style="color: #00f0ff;">[W] SZÉLES ÜTŐ</div>
+                    <div class="legend-badge" style="color: #ff007f;">[M] TRIPLA LABDA</div>
+                    <div class="legend-badge" style="color: #ff2a6d;">[L] LÉZERÁGYÚ</div>
+                    <div class="legend-badge" style="color: #ffde59;">[S] LASSABB LABDA</div>
+                    <div class="legend-badge" style="color: #00ff88;">[+1] EXTRA ÉLET</div>
+                </div>
+                <button id="startBtn" class="arcade-btn btn-primary">
+                    ▶ JÁTÉK INDÍTÁSA
+                </button>
+            </div>
+
+            <!-- Pálya teljesítve átmenet -->
+            <div id="levelClearOverlay" class="overlay overlay-level hidden">
+                <h2>PÁLYA TELJESÍTVE!</h2>
+                <div class="final-stats">
+                    <div>PÁLYA BÓNUSZ: <span id="levelBonusVal" class="val-score">+500</span></div>
+                    <div>JELENLEGI PONTSZÁM: <span id="levelCurrentScore" class="val-highscore">0</span></div>
+                </div>
+                <button id="nextLevelBtn" class="arcade-btn btn-primary">
+                    ▶ KÖVETKEZŐ PÁLYA
+                </button>
+            </div>
+
+            <!-- Győzelem képernyő (összes pálya teljesítve) -->
+            <div id="victoryOverlay" class="overlay overlay-victory hidden">
+                <h2>GRATULÁLUNK!<br>MINDEN PÁLYA TELJESÍTVE!</h2>
+                <div class="final-stats">
+                    <div>VÉGSŐ PONTSZÁM: <span id="victoryScore" class="val-score">0</span></div>
+                    <div>REKORD: <span id="victoryHighScore" class="val-highscore">0</span></div>
+                    <div id="victoryRecordBadge" class="new-record-badge hidden">★ ÚJ BAJNOKI REKORD! ★</div>
+                </div>
+                <button id="victoryRestartBtn" class="arcade-btn btn-primary">
+                    ↻ ÚJ JÁTÉK
+                </button>
+            </div>
+
+            <!-- Game Over képernyő -->
+            <div id="gameOverOverlay" class="overlay overlay-gameover hidden">
+                <h2>JÁTÉK VÉGE!</h2>
+                <div class="final-stats">
+                    <div>ELÉRT PONTSZÁM: <span id="finalScore" class="val-score">0</span></div>
+                    <div>ELÉRT PÁLYA: <span id="finalLevel" class="val-level">1/6</span></div>
+                    <div>REKORD: <span id="finalHighScore" class="val-highscore">0</span></div>
+                    <div id="newRecordBadge" class="new-record-badge hidden">★ ÚJ REKORD! ★</div>
+                </div>
+                <button id="restartBtn" class="arcade-btn btn-primary">
+                    ↻ ÚJRA
+                </button>
+            </div>
+        </div>
+
+        <!-- Vezérlés leírás -->
+        <footer class="controls-footer">
+            <div>
+                Ütő: <span class="key-hint">EGÉR / ÉRINTÉS</span> vagy <span class="key-hint">◄ ► / A D</span>
+            </div>
+            <div>
+                Indítás / Lézer: <span class="key-hint">SZÓKÖZ</span> / <span class="key-hint">KATTINTÁS</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * BRICK BREAKER - Retró 8-bites neon falbontó árkád játék
+         * Teljesen önálló HTML5 Canvas + Web Audio API megvalósítás
+         */
+
+        // ==========================================
+        // 1. 8-BITES HANGSZINTETIZÁTOR (WEB AUDIO API)
+        // ==========================================
+        class RetroBreakerAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playWallHit() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(240, now);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + 0.05);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.05);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                } catch (e) {}
+            }
+
+            playPaddleHit() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(540, now + 0.07);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.07);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } catch (e) {}
+            }
+
+            playBrickHit(destroyed = true, combo = 1, isMetal = false) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    if (isMetal) {
+                        // Fémes csengés törhetetlen arany blokknál
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(1250, now);
+                        osc.frequency.exponentialRampToValueAtTime(950, now + 0.08);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
+                    } else if (!destroyed) {
+                        // Páncélozott tégla sérülése
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(300, now);
+                        osc.frequency.exponentialRampToValueAtTime(210, now + 0.06);
+                        gain.gain.setValueAtTime(0.09, now);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.06);
+                    } else {
+                        // Tégla törése kombóval emelkedő hangmagassággal
+                        osc.type = 'square';
+                        const pitchBoost = Math.min(combo * 38, 460);
+                        osc.frequency.setValueAtTime(440 + pitchBoost, now);
+                        osc.frequency.exponentialRampToValueAtTime(680 + pitchBoost, now + 0.09);
+                        gain.gain.setValueAtTime(0.11, now);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + 0.09);
+                    }
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } catch (e) {}
+            }
+
+            playExplosion() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(170, now);
+                    osc.frequency.exponentialRampToValueAtTime(32, now + 0.28);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } catch (e) {}
+            }
+
+            playLaser() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(920, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.08);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } catch (e) {}
+            }
+
+            playPowerup() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((f, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(f, now + idx * 0.045);
+                        gain.gain.setValueAtTime(0.12, now + idx * 0.045);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + idx * 0.045 + 0.11);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.045);
+                        osc.stop(now + idx * 0.045 + 0.12);
+                    });
+                } catch (e) {}
+            }
+
+            playLifeLost() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(260, now);
+                    osc.frequency.linearRampToValueAtTime(65, now + 0.38);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.38);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } catch (e) {}
+            }
+
+            playLevelClear() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [440, 554.37, 659.25, 880];
+                    notes.forEach((f, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(f, now + i * 0.08);
+                        gain.gain.setValueAtTime(0.1, now + i * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.08 + 0.18);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + i * 0.08);
+                        osc.stop(now + i * 0.08 + 0.2);
+                    });
+                } catch (e) {}
+            }
+
+            playVictory() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                    const times = [0, 0.1, 0.2, 0.3, 0.45, 0.58];
+                    notes.forEach((f, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(f, now + times[i]);
+                        gain.gain.setValueAtTime(0.11, now + times[i]);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + times[i] + 0.22);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + times[i]);
+                        osc.stop(now + times[i] + 0.24);
+                    });
+                } catch (e) {}
+            }
+
+            playGameOver() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [392.0, 349.23, 329.63, 261.63];
+                    notes.forEach((f, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(f, now + i * 0.14);
+                        gain.gain.setValueAtTime(0.13, now + i * 0.14);
+                        gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.14 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + i * 0.14);
+                        osc.stop(now + i * 0.14 + 0.27);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        // ==========================================
+        // 2. CANVAS ÉS JÁTÉK KONFIGURÁCIÓ
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const GAME_WIDTH = 800;
+        const GAME_HEIGHT = 500;
+        canvas.width = GAME_WIDTH;
+        canvas.height = GAME_HEIGHT;
+
+        // UI elemek
+        const startOverlay = document.getElementById('startOverlay');
+        const levelClearOverlay = document.getElementById('levelClearOverlay');
+        const victoryOverlay = document.getElementById('victoryOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+        const startBtn = document.getElementById('startBtn');
+        const nextLevelBtn = document.getElementById('nextLevelBtn');
+        const victoryRestartBtn = document.getElementById('victoryRestartBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const muteBtn = document.getElementById('muteBtn');
+
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const livesDisplay = document.getElementById('livesDisplay');
+
+        const levelBonusVal = document.getElementById('levelBonusVal');
+        const levelCurrentScore = document.getElementById('levelCurrentScore');
+        const victoryScore = document.getElementById('victoryScore');
+        const victoryHighScore = document.getElementById('victoryHighScore');
+        const victoryRecordBadge = document.getElementById('victoryRecordBadge');
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalLevelEl = document.getElementById('finalLevel');
+        const finalHighScoreEl = document.getElementById('finalHighScore');
+        const newRecordBadge = document.getElementById('newRecordBadge');
+        const canvasContainer = document.getElementById('canvasContainer');
+
+        const audio = new RetroBreakerAudio();
+        const STORAGE_KEY = 'brickBreakerHighScore';
+
+        let highScore = 0;
+        try {
+            highScore = parseInt(localStorage.getItem(STORAGE_KEY), 10) || 0;
+        } catch (e) {
+            highScore = 0;
+        }
+        highScoreDisplay.textContent = highScore;
+
+        // ==========================================
+        // 3. PÁLYA TERVEK (6 EGYEDI ELRENDEZÉS)
+        // Kódok: 0=üres, 1=sima(1HP), 2=páncélozott(2HP), 3=nehéz(3HP), 4=robbanó, 9=arany/törhetetlen
+        // ==========================================
+        const LEVELS = [
+            // 1. Pálya: Klasszikus neon fal
+            [
+                [0, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+                [1, 1, 2, 1, 1, 1, 1, 2, 1, 1],
+                [1, 1, 1, 1, 4, 4, 1, 1, 1, 1],
+                [0, 1, 1, 1, 1, 1, 1, 1, 1, 0]
+            ],
+            // 2. Pálya: Piramis
+            [
+                [0, 0, 0, 0, 2, 2, 0, 0, 0, 0],
+                [0, 0, 0, 2, 1, 1, 2, 0, 0, 0],
+                [0, 0, 2, 1, 4, 4, 1, 2, 0, 0],
+                [0, 2, 1, 1, 1, 1, 1, 1, 2, 0],
+                [2, 1, 1, 2, 1, 1, 2, 1, 1, 2],
+                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+            ],
+            // 3. Pálya: Neon Gyémánt
+            [
+                [0, 0, 0, 0, 3, 3, 0, 0, 0, 0],
+                [0, 0, 0, 2, 1, 1, 2, 0, 0, 0],
+                [0, 0, 2, 1, 4, 4, 1, 2, 0, 0],
+                [0, 2, 1, 4, 3, 3, 4, 1, 2, 0],
+                [0, 0, 2, 1, 4, 4, 1, 2, 0, 0],
+                [0, 0, 0, 2, 1, 1, 2, 0, 0, 0],
+                [0, 0, 0, 0, 3, 3, 0, 0, 0, 0]
+            ],
+            // 4. Pálya: Arany Erődítmény (törhetetlen arany blokkokkal)
+            [
+                [2, 2, 3, 2, 4, 4, 2, 3, 2, 2],
+                [2, 1, 1, 1, 2, 2, 1, 1, 1, 2],
+                [9, 9, 1, 4, 1, 1, 4, 1, 9, 9],
+                [2, 1, 1, 1, 2, 2, 1, 1, 1, 2],
+                [0, 9, 2, 1, 1, 1, 1, 2, 9, 0]
+            ],
+            // 5. Pálya: Árkád Szív
+            [
+                [0, 2, 2, 0, 0, 0, 0, 2, 2, 0],
+                [2, 1, 1, 2, 0, 0, 2, 1, 1, 2],
+                [2, 1, 4, 1, 2, 2, 1, 4, 1, 2],
+                [2, 1, 1, 1, 3, 3, 1, 1, 1, 2],
+                [0, 2, 1, 1, 4, 4, 1, 1, 2, 0],
+                [0, 0, 2, 1, 1, 1, 1, 2, 0, 0],
+                [0, 0, 0, 2, 3, 3, 2, 0, 0, 0]
+            ],
+            // 6. Pálya: Cyber Űrhajó (Végső kihívás)
+            [
+                [0, 0, 0, 0, 3, 3, 0, 0, 0, 0],
+                [0, 0, 0, 3, 4, 4, 3, 0, 0, 0],
+                [0, 0, 2, 3, 2, 2, 3, 2, 0, 0],
+                [0, 2, 1, 4, 3, 3, 4, 1, 2, 0],
+                [2, 1, 2, 1, 2, 2, 1, 2, 1, 2],
+                [3, 9, 3, 0, 4, 4, 0, 3, 9, 3],
+                [2, 0, 2, 0, 0, 0, 0, 2, 0, 2]
+            ]
+        ];
+
+        // Játék állapotváltozók
+        let gameState = 'START'; // 'START', 'PLAYING', 'LEVEL_CLEAR', 'VICTORY', 'GAMEOVER'
+        let score = 0;
+        let currentLevelIdx = 0;
+        let lives = 3;
+        const MAX_LIVES = 5;
+        let comboCount = 0;
+        let lastTime = 0;
+        let screenShake = 0;
+        let bgGridOffset = 0;
+
+        // Játékobjektumok tömbjei
+        let bricks = [];
+        let balls = [];
+        let powerups = [];
+        let lasers = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        // Irányítási állapot
+        const keys = {};
+        let pointerActive = false;
+        let pointerTargetX = GAME_WIDTH / 2;
+
+        // ==========================================
+        // 4. ÜTŐ (PADDLE) OBJEKTUM
+        // ==========================================
+        const paddle = {
+            baseWidth: 112,
+            width: 112,
+            height: 16,
+            x: GAME_WIDTH / 2 - 56,
+            y: GAME_HEIGHT - 36,
+            speed: 560,
+            wideTimer: 0,
+            laserTimer: 0,
+            laserCooldown: 0,
+
+            reset() {
+                this.width = this.baseWidth;
+                this.x = GAME_WIDTH / 2 - this.width / 2;
+                this.y = GAME_HEIGHT - 36;
+                this.wideTimer = 0;
+                this.laserTimer = 0;
+                this.laserCooldown = 0;
+            },
+
+            update(dt) {
+                // Időzített bónuszok kezelése
+                if (this.wideTimer > 0) {
+                    this.wideTimer -= dt;
+                    const targetW = 166;
+                    if (this.width !== targetW) {
+                        const center = this.x + this.width / 2;
+                        this.width = targetW;
+                        this.x = center - this.width / 2;
+                    }
+                } else if (this.width !== this.baseWidth) {
+                    const center = this.x + this.width / 2;
+                    this.width = this.baseWidth;
+                    this.x = center - this.width / 2;
+                }
+
+                if (this.laserTimer > 0) this.laserTimer -= dt;
+                if (this.laserCooldown > 0) this.laserCooldown -= dt;
+
+                // Billentyűzet mozgás
+                let dir = 0;
+                if (keys['ArrowLeft'] || keys['KeyA']) dir -= 1;
+                if (keys['ArrowRight'] || keys['KeyD']) dir += 1;
+
+                if (dir !== 0) {
+                    pointerActive = false;
+                    this.x += dir * this.speed * dt;
+                } else if (pointerActive) {
+                    const desiredX = pointerTargetX - this.width / 2;
+                    this.x += (desiredX - this.x) * Math.min(1, 24 * dt);
+                }
+
+                // Pálya szélein belül tartás
+                this.x = Math.max(10, Math.min(GAME_WIDTH - this.width - 10, this.x));
+
+                // Ütőhöz ragadt labdák mozgatása indítás előtt
+                for (const b of balls) {
+                    if (b.stuck) {
+                        b.x = this.x + this.width / 2 + b.stuckOffset;
+                        b.y = this.y - b.radius - 1;
+                    }
+                }
+            },
+
+            fireLaser() {
+                if (this.laserTimer <= 0 || this.laserCooldown > 0) return;
+                this.laserCooldown = 0.28;
+                audio.playLaser();
+
+                lasers.push(
+                    { x: this.x + 8, y: this.y - 10, width: 4, height: 16, vy: -640 },
+                    { x: this.x + this.width - 12, y: this.y - 10, width: 4, height: 16, vy: -640 }
+                );
+            },
+
+            draw(ctx) {
+                const px = Math.round(this.x);
+                const py = Math.round(this.y);
+
+                // Neon fényudvar
+                ctx.fillStyle = this.laserTimer > 0 ? 'rgba(255, 42, 109, 0.22)' : 'rgba(0, 240, 255, 0.2)';
+                ctx.fillRect(px - 3, py - 2, this.width + 6, this.height + 4);
+
+                // Fő ütőtest
+                ctx.fillStyle = '#00f0ff';
+                ctx.fillRect(px + 6, py, this.width - 12, this.height);
+
+                // Belső világos mag
+                ctx.fillStyle = '#e0fcff';
+                ctx.fillRect(px + 12, py + 3, this.width - 24, 5);
+
+                // Oldalsó ütközők (magenta vagy piros lézer esetén)
+                ctx.fillStyle = this.laserTimer > 0 ? '#ff2a6d' : '#ff007f';
+                ctx.fillRect(px, py + 2, 8, this.height - 4);
+                ctx.fillRect(px + this.width - 8, py + 2, 8, this.height - 4);
+
+                // Lézerágyú csövek ha aktív
+                if (this.laserTimer > 0) {
+                    ctx.fillStyle = '#ffde59';
+                    ctx.fillRect(px + 7, py - 5, 6, 7);
+                    ctx.fillRect(px + this.width - 13, py - 5, 6, 7);
+                }
+            }
+        };
+
+        // ==========================================
+        // 5. LABDA ÉS TÉGLÁK KEZELÉSE
+        // ==========================================
+        function createBall(stuck = true, x = 0, y = 0, vx = 0, vy = 0) {
+            const baseSpeed = 395 + currentLevelIdx * 18;
+            return {
+                x: stuck ? paddle.x + paddle.width / 2 : x,
+                y: stuck ? paddle.y - 9 : y,
+                radius: 7,
+                vx: vx,
+                vy: vy,
+                speed: baseSpeed,
+                stuck: stuck,
+                stuckOffset: 0,
+                trail: []
+            };
+        }
+
+        function launchStuckBalls() {
+            let launched = false;
+            for (const b of balls) {
+                if (b.stuck) {
+                    b.stuck = false;
+                    // Enyhe véletlen szög indításkor, hogy ne legyen teljesen függőleges
+                    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.45;
+                    b.vx = Math.cos(angle) * b.speed;
+                    b.vy = Math.sin(angle) * b.speed;
+                    launched = true;
+                }
+            }
+            if (launched) {
+                audio.playPaddleHit();
+            }
+        }
+
+        function buildLevel(levelIndex) {
+            bricks = [];
+            const layout = LEVELS[levelIndex % LEVELS.length];
+            const rows = layout.length;
+            const cols = layout[0].length;
+
+            const marginX = 36;
+            const topOffset = 52;
+            const gap = 6;
+            const totalGapW = gap * (cols - 1);
+            const brickW = Math.floor((GAME_WIDTH - marginX * 2 - totalGapW) / cols);
+            const brickH = 22;
+
+            // Soronkénti neon színek sima téglákhoz
+            const rowColors = ['#ff007f', '#ff6b00', '#ffde59', '#00ff88', '#00f0ff', '#b86bff', '#ff2a6d'];
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const code = layout[r][c];
+                    if (code === 0) continue;
+
+                    const bx = marginX + c * (brickW + gap);
+                    const by = topOffset + r * (brickH + gap);
+
+                    let hp = 1;
+                    let maxHp = 1;
+                    let color = rowColors[r % rowColors.length];
+                    let type = 'NORMAL';
+                    let points = 100;
+
+                    if (code === 2) {
+                        hp = 2;
+                        maxHp = 2;
+                        type = 'ARMORED';
+                        color = '#38bdf8'; // Kék páncél
+                        points = 200;
+                    } else if (code === 3) {
+                        hp = 3;
+                        maxHp = 3;
+                        type = 'HEAVY';
+                        color = '#c084fc'; // Lila nehézpáncél
+                        points = 350;
+                    } else if (code === 4) {
+                        hp = 1;
+                        maxHp = 1;
+                        type = 'EXPLOSIVE';
+                        color = '#ff3b30'; // Robbanó piros/narancs
+                        points = 250;
+                    } else if (code === 9) {
+                        hp = Infinity;
+                        maxHp = Infinity;
+                        type = 'INDESTRUCTIBLE';
+                        color = '#fbbf24'; // Arany törhetetlen
+                        points = 0;
+                    }
+
+                    bricks.push({
+                        x: bx,
+                        y: by,
+                        width: brickW,
+                        height: brickH,
+                        hp: hp,
+                        maxHp: maxHp,
+                        type: type,
+                        color: color,
+                        points: points,
+                        row: r,
+                        col: c,
+                        hitFlash: 0
+                    });
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. POWER-UP-OK ÉS VIZUÁLIS EFFEKTEK
+        // ==========================================
+        function spawnPowerup(x, y) {
+            const pool = ['WIDE', 'MULTI', 'LASER', 'SLOW', 'LIFE'];
+            // Extra élet ritkábban essen
+            const weights = [0.28, 0.26, 0.22, 0.16, 0.08];
+            const rand = Math.random();
+            let acc = 0;
+            let chosen = 'WIDE';
+            for (let i = 0; i < pool.length; i++) {
+                acc += weights[i];
+                if (rand <= acc) {
+                    chosen = pool[i];
+                    break;
+                }
+            }
+
+            powerups.push({
+                x: x - 16,
+                y: y,
+                width: 32,
+                height: 18,
+                vy: 155,
+                type: chosen,
+                anim: 0
+            });
+        }
+
+        function spawnParticles(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 45 + Math.random() * 210;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    size: 3 + Math.floor(Math.random() * 4),
+                    color: color,
+                    life: 0.3 + Math.random() * 0.3
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#ffde59') {
+            floatingTexts.push({
+                x: x,
+                y: y,
+                text: text,
+                color: color,
+                life: 0.85
+            });
+        }
+
+        function triggerExplosionBrick(sourceBrick) {
+            audio.playExplosion();
+            screenShake = 0.25;
+            spawnParticles(
+                sourceBrick.x + sourceBrick.width / 2,
+                sourceBrick.y + sourceBrick.height / 2,
+                '#ff9500',
+                24
+            );
+
+            // Szomszédos téglák sebzése (1 mező távolságon belül)
+            for (const other of bricks) {
+                if (other === sourceBrick || other.hp <= 0 || other.type === 'INDESTRUCTIBLE') continue;
+                const dr = Math.abs(other.row - sourceBrick.row);
+                const dc = Math.abs(other.col - sourceBrick.col);
+                if (dr <= 1 && dc <= 1) {
+                    damageBrick(other, true);
+                }
+            }
+        }
+
+        function damageBrick(brick, fromExplosion = false) {
+            if (brick.type === 'INDESTRUCTIBLE') {
+                brick.hitFlash = 0.12;
+                audio.playBrickHit(false, 1, true);
+                spawnParticles(brick.x + brick.width / 2, brick.y + brick.height / 2, '#ffde59', 5);
+                return;
+            }
+
+            brick.hp--;
+            brick.hitFlash = 0.12;
+
+            if (brick.hp <= 0) {
+                comboCount++;
+                const comboBonus = comboCount > 1 ? (comboCount - 1) * 25 : 0;
+                const earned = brick.points + comboBonus;
+                addScore(earned);
+
+                if (!fromExplosion) {
+                    audio.playBrickHit(true, comboCount, false);
+                }
+
+                spawnParticles(
+                    brick.x + brick.width / 2,
+                    brick.y + brick.height / 2,
+                    brick.color,
+                    14
+                );
+
+                const label = comboCount > 1 ? `+${earned} (${comboCount}x)` : `+${earned}`;
+                addFloatingText(brick.x + brick.width / 2, brick.y + 8, label, brick.color);
+
+                if (brick.type === 'EXPLOSIVE') {
+                    triggerExplosionBrick(brick);
+                }
+
+                // 20% eséllyel power-up kapszula esik ki
+                if (Math.random() < 0.20) {
+                    spawnPowerup(brick.x + brick.width / 2, brick.y + brick.height / 2);
+                }
+            } else {
+                audio.playBrickHit(false, 1, false);
+                spawnParticles(brick.x + brick.width / 2, brick.y + brick.height / 2, '#ffffff', 6);
+            }
+        }
+
+        function applyPowerup(p) {
+            audio.playPowerup();
+            addScore(150);
+
+            if (p.type === 'WIDE') {
+                paddle.wideTimer = 12.0;
+                addFloatingText(p.x + 16, p.y, 'SZÉLES ÜTŐ!', '#00f0ff');
+            } else if (p.type === 'MULTI') {
+                addFloatingText(p.x + 16, p.y, 'TRIPLA LABDA!', '#ff007f');
+                const activeBalls = balls.filter(b => !b.stuck);
+                const refBall = activeBalls[0] || balls[0];
+                if (refBall) {
+                    const spd = refBall.speed;
+                    balls.push(
+                        createBall(false, refBall.x, refBall.y, -spd * 0.45, -spd * 0.89),
+                        createBall(false, refBall.x, refBall.y, spd * 0.45, -spd * 0.89)
+                    );
+                }
+            } else if (p.type === 'LASER') {
+                paddle.laserTimer = 11.0;
+                addFloatingText(p.x + 16, p.y, 'LÉZERÁGYÚ!', '#ff2a6d');
+            } else if (p.type === 'SLOW') {
+                addFloatingText(p.x + 16, p.y, 'LASSABB LABDA!', '#ffde59');
+                for (const b of balls) {
+                    b.speed = Math.max(310, b.speed * 0.78);
+                    const currLen = Math.hypot(b.vx, b.vy);
+                    if (currLen > 0) {
+                        b.vx = (b.vx / currLen) * b.speed;
+                        b.vy = (b.vy / currLen) * b.speed;
+                    }
+                }
+            } else if (p.type === 'LIFE') {
+                if (lives < MAX_LIVES) {
+                    lives++;
+                    updateLivesHUD();
+                    addFloatingText(p.x + 16, p.y, '+1 EXTRA ÉLET!', '#00ff88');
+                } else {
+                    addScore(350);
+                    addFloatingText(p.x + 16, p.y, 'MAX ÉLET +350!', '#00ff88');
+                }
+            }
+        }
+
+        // ==========================================
+        // 7. ÁLLAPOTKEZELÉS ÉS JÁTÉKMENET
+        // ==========================================
+        function updateLivesHUD() {
+            let str = '';
+            for (let i = 0; i < lives; i++) str += '♥';
+            livesDisplay.textContent = str || '0';
+        }
+
+        function updateLevelHUD() {
+            levelDisplay.textContent = `${currentLevelIdx + 1}/${LEVELS.length}`;
+        }
+
+        function addScore(pts) {
+            score += pts;
+            scoreDisplay.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreDisplay.textContent = highScore;
+                try {
+                    localStorage.setItem(STORAGE_KEY, highScore.toString());
+                } catch (e) {}
+            }
+        }
+
+        function hideAllOverlays() {
+            startOverlay.classList.add('hidden');
+            levelClearOverlay.classList.add('hidden');
+            victoryOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden');
+        }
+
+        function startNewGame() {
+            audio.init();
+            score = 0;
+            lives = 3;
+            currentLevelIdx = 0;
+            comboCount = 0;
+            scoreDisplay.textContent = '0';
+            updateLivesHUD();
+            updateLevelHUD();
+
+            victoryRecordBadge.classList.add('hidden');
+            newRecordBadge.classList.add('hidden');
+
+            initLevelState(currentLevelIdx);
+        }
+
+        function initLevelState(lvlIdx) {
+            hideAllOverlays();
+            gameState = 'PLAYING';
+            powerups = [];
+            lasers = [];
+            particles = [];
+            floatingTexts = [];
+            comboCount = 0;
+
+            paddle.reset();
+            balls = [createBall(true)];
+            buildLevel(lvlIdx);
+            updateLevelHUD();
+        }
+
+        function handleLevelCompleted() {
+            gameState = 'LEVEL_CLEAR';
+            audio.playLevelClear();
+
+            const bonus = (currentLevelIdx + 1) * 500 + lives * 100;
+            addScore(bonus);
+
+            if (currentLevelIdx + 1 >= LEVELS.length) {
+                // Összes pálya teljesítve -> Győzelem!
+                gameState = 'VICTORY';
+                audio.playVictory();
+                victoryScore.textContent = score;
+                victoryHighScore.textContent = highScore;
+                if (score >= highScore && score > 0) {
+                    victoryRecordBadge.classList.remove('hidden');
+                }
+                victoryOverlay.classList.remove('hidden');
+            } else {
+                levelBonusVal.textContent = `+${bonus}`;
+                levelCurrentScore.textContent = score;
+                levelClearOverlay.classList.remove('hidden');
+            }
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            audio.playGameOver();
+
+            finalScoreEl.textContent = score;
+            finalLevelEl.textContent = `${currentLevelIdx + 1}/${LEVELS.length}`;
+            finalHighScoreEl.textContent = highScore;
+
+            if (score >= highScore && score > 0) {
+                newRecordBadge.classList.remove('hidden');
+            }
+
+            gameOverOverlay.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 8. FIZIKA ÉS FRISSÍTÉS (UPDATE)
+        // ==========================================
+        function update(dt) {
+            bgGridOffset = (bgGridOffset + 24 * dt) % 40;
+
+            if (screenShake > 0) screenShake -= dt;
+
+            // Részecskék és feliratok frissítése
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 380 * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 36 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (gameState !== 'PLAYING') return;
+
+            paddle.update(dt);
+
+            // Téglák villanás időzítője
+            for (const b of bricks) {
+                if (b.hitFlash > 0) b.hitFlash -= dt;
+            }
+
+            // Lézerlövedékek frissítése
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                const l = lasers[i];
+                l.y += l.vy * dt;
+
+                let hit = false;
+                for (let j = bricks.length - 1; j >= 0; j--) {
+                    const br = bricks[j];
+                    if (br.hp <= 0) continue;
+                    if (
+                        l.x < br.x + br.width &&
+                        l.x + l.width > br.x &&
+                        l.y < br.y + br.height &&
+                        l.y + l.height > br.y
+                    ) {
+                        damageBrick(br, false);
+                        hit = true;
+                        break;
+                    }
+                }
+
+                if (hit || l.y + l.height < 0) {
+                    lasers.splice(i, 1);
+                }
+            }
+
+            // Power-up kapszulák frissítése
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const p = powerups[i];
+                p.y += p.vy * dt;
+                p.anim += dt * 8;
+
+                // Ütővel való találkozás
+                if (
+                    p.x < paddle.x + paddle.width &&
+                    p.x + p.width > paddle.x &&
+                    p.y < paddle.y + paddle.height &&
+                    p.y + p.height > paddle.y
+                ) {
+                    applyPowerup(p);
+                    powerups.splice(i, 1);
+                    continue;
+                }
+
+                if (p.y > GAME_HEIGHT + 25) {
+                    powerups.splice(i, 1);
+                }
+            }
+
+            // Labdák fizikája és ütközései
+            for (let i = balls.length - 1; i >= 0; i--) {
+                const b = balls[i];
+                if (b.stuck) continue;
+
+                // Csóva (trail) mentése
+                b.trail.push({ x: b.x, y: b.y });
+                if (b.trail.length > 7) b.trail.shift();
+
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+
+                // Bal és jobb fal
+                if (b.x - b.radius <= 6) {
+                    b.x = 6 + b.radius;
+                    b.vx = Math.abs(b.vx);
+                    audio.playWallHit();
+                } else if (b.x + b.radius >= GAME_WIDTH - 6) {
+                    b.x = GAME_WIDTH - 6 - b.radius;
+                    b.vx = -Math.abs(b.vx);
+                    audio.playWallHit();
+                }
+
+                // Felső fal
+                if (b.y - b.radius <= 6) {
+                    b.y = 6 + b.radius;
+                    b.vy = Math.abs(b.vy);
+                    audio.playWallHit();
+                }
+
+                // Ütővel való ütközés
+                if (
+                    b.vy > 0 &&
+                    b.y + b.radius >= paddle.y &&
+                    b.y - b.radius <= paddle.y + paddle.height &&
+                    b.x + b.radius >= paddle.x &&
+                    b.x - b.radius <= paddle.x + paddle.width
+                ) {
+                    b.y = paddle.y - b.radius;
+                    comboCount = 0; // Ütő érintésekor nullázódik a kombó
+
+                    // Visszapattanási szög számítása a találati pont alapján (-1 és +1 között)
+                    const hitPos = (b.x - (paddle.x + paddle.width / 2)) / (paddle.width / 2);
+                    const clampedHit = Math.max(-0.92, Math.min(0.92, hitPos));
+                    const maxBounceAngle = (65 * Math.PI) / 180;
+                    const bounceAngle = clampedHit * maxBounceAngle;
+
+                    // Enyhe gyorsulás minden ütésnél
+                    b.speed = Math.min(640, b.speed + 4);
+                    b.vx = Math.sin(bounceAngle) * b.speed;
+                    b.vy = -Math.cos(bounceAngle) * b.speed;
+
+                    audio.playPaddleHit();
+                    spawnParticles(b.x, paddle.y, '#00f0ff', 7);
+                }
+
+                // Téglákkal való ütközés
+                for (let j = 0; j < bricks.length; j++) {
+                    const br = bricks[j];
+                    if (br.hp <= 0) continue;
+
+                    // Legközelebbi pont a téglalapon a labda középpontjához
+                    const closestX = Math.max(br.x, Math.min(b.x, br.x + br.width));
+                    const closestY = Math.max(br.y, Math.min(b.y, br.y + br.height));
+                    const dx = b.x - closestX;
+                    const dy = b.y - closestY;
+
+                    if (dx * dx + dy * dy <= b.radius * b.radius) {
+                        // Eldöntjük, melyik oldalról érkezett az ütközés
+                        const overlapLeft = (b.x + b.radius) - br.x;
+                        const overlapRight = (br.x + br.width) - (b.x - b.radius);
+                        const overlapTop = (b.y + b.radius) - br.y;
+                        const overlapBottom = (br.y + br.height) - (b.y - b.radius);
+
+                        const minOverlapX = Math.min(overlapLeft, overlapRight);
+                        const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+                        if (minOverlapX < minOverlapY) {
+                            b.vx = -b.vx;
+                            b.x += overlapLeft < overlapRight ? -overlapLeft : overlapRight;
+                        } else {
+                            b.vy = -b.vy;
+                            b.y += overlapTop < overlapBottom ? -overlapTop : overlapBottom;
+                        }
+
+                        damageBrick(br, false);
+                        break; // Egy képkockában egy tégla ütközés labdánként
+                    }
+                }
+
+                // Leesett labda ellenőrzése
+                if (b.y - b.radius > GAME_HEIGHT + 15) {
+                    balls.splice(i, 1);
+                }
+            }
+
+            // Elpusztult téglák eltávolítása és pályateljesítés vizsgálata
+            bricks = bricks.filter(br => br.hp > 0);
+            const remainingBreakable = bricks.filter(br => br.type !== 'INDESTRUCTIBLE').length;
+
+            if (remainingBreakable === 0) {
+                handleLevelCompleted();
+                return;
+            }
+
+            // Ha minden labda leesett
+            if (balls.length === 0) {
+                lives--;
+                updateLivesHUD();
+                comboCount = 0;
+                screenShake = 0.32;
+                audio.playLifeLost();
+
+                if (lives <= 0) {
+                    triggerGameOver();
+                } else {
+                    paddle.wideTimer = 0;
+                    paddle.laserTimer = 0;
+                    balls = [createBall(true)];
+                    addFloatingText(paddle.x + paddle.width / 2, paddle.y - 24, 'ÉLET ELVESZETT!', '#ff2a6d');
+                }
+            }
+        }
+
+        // ==========================================
+        // 9. KIRAJZOLÁS (RENDER)
+        // ==========================================
+        function drawBackground(ctx) {
+            // Mélykék-lila neon háttér
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+            bgGrad.addColorStop(0, '#070614');
+            bgGrad.addColorStop(1, '#120e2e');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+            // Finom mozgó retró rács
+            ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)';
+            ctx.lineWidth = 1;
+            const step = 40;
+            const offset = Math.round(bgGridOffset);
+
+            for (let x = 0; x <= GAME_WIDTH; x += step) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, GAME_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = offset - step; y <= GAME_HEIGHT; y += step) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(GAME_WIDTH, y);
+                ctx.stroke();
+            }
+
+            // Játéktér neon keretfalai (bal, felső, jobb)
+            ctx.fillStyle = '#00f0ff';
+            ctx.fillRect(0, 0, 5, GAME_HEIGHT);
+            ctx.fillRect(GAME_WIDTH - 5, 0, 5, GAME_HEIGHT);
+            ctx.fillRect(0, 0, GAME_WIDTH, 5);
+        }
+
+        function drawBricks(ctx) {
+            for (const br of bricks) {
+                const bx = Math.round(br.x);
+                const by = Math.round(br.y);
+
+                ctx.fillStyle = br.hitFlash > 0 ? '#ffffff' : br.color;
+                ctx.fillRect(bx, by, br.width, br.height);
+
+                // Felső fénysáv a 3D pixel hatásért
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.fillRect(bx + 2, by + 2, br.width - 4, 4);
+
+                // Alsó árnyéksáv
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.fillRect(bx + 2, by + br.height - 4, br.width - 4, 3);
+
+                // Speciális téglák jelölései
+                if (br.type === 'EXPLOSIVE') {
+                    ctx.fillStyle = '#ffde59';
+                    ctx.font = '10px "Press Start 2P", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('!', bx + br.width / 2 + 1, by + br.height / 2 + 1);
+                } else if (br.type === 'INDESTRUCTIBLE') {
+                    // Arany fémes keret és szegecsek
+                    ctx.strokeStyle = '#78350f';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(bx + 2, by + 2, br.width - 4, br.height - 4);
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillRect(bx + 5, by + 5, 3, 3);
+                    ctx.fillRect(bx + br.width - 8, by + 5, 3, 3);
+                } else if (br.maxHp > 1 && br.hp < br.maxHp) {
+                    // Repedések rajzolása sérült páncélozott téglára
+                    ctx.strokeStyle = '#070614';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx + br.width * 0.3, by + 2);
+                    ctx.lineTo(bx + br.width * 0.45, by + br.height * 0.5);
+                    ctx.lineTo(bx + br.width * 0.35, by + br.height - 2);
+                    if (br.maxHp === 3 && br.hp === 1) {
+                        ctx.moveTo(bx + br.width * 0.7, by + 2);
+                        ctx.lineTo(bx + br.width * 0.6, by + br.height * 0.6);
+                        ctx.lineTo(bx + br.width * 0.75, by + br.height - 2);
+                    }
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function drawPowerups(ctx) {
+            const meta = {
+                WIDE:  { color: '#00f0ff', label: 'W' },
+                MULTI: { color: '#ff007f', label: 'M' },
+                LASER: { color: '#ff2a6d', label: 'L' },
+                SLOW:  { color: '#ffde59', label: 'S' },
+                LIFE:  { color: '#00ff88', label: '+1' }
+            };
+
+            for (const p of powerups) {
+                const px = Math.round(p.x);
+                const py = Math.round(p.y);
+                const info = meta[p.type] || { color: '#ffffff', label: '?' };
+
+                ctx.fillStyle = info.color;
+                ctx.fillRect(px, py, p.width, p.height);
+                ctx.fillStyle = '#070614';
+                ctx.fillRect(px + 2, py + 2, p.width - 4, p.height - 4);
+
+                ctx.fillStyle = info.color;
+                ctx.font = '9px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(info.label, px + p.width / 2 + 1, py + p.height / 2 + 1);
+            }
+        }
+
+        function drawBalls(ctx) {
+            for (const b of balls) {
+                // Csóva kirajzolása
+                for (let i = 0; i < b.trail.length; i++) {
+                    const t = b.trail[i];
+                    const alpha = (i + 1) / (b.trail.length + 1) * 0.35;
+                    ctx.fillStyle = `rgba(0, 240, 255, ${alpha})`;
+                    const r = b.radius * ((i + 1) / b.trail.length);
+                    ctx.fillRect(Math.round(t.x - r), Math.round(t.y - r), Math.round(r * 2), Math.round(r * 2));
+                }
+
+                // Labda mag (pixel stílusú kör/négyzet)
+                const bx = Math.round(b.x);
+                const by = Math.round(b.y);
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(bx, by, b.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffde59';
+                ctx.fillRect(bx - 3, by - 3, 4, 4);
+            }
+        }
+
+        function draw() {
+            ctx.save();
+
+            if (screenShake > 0) {
+                const mag = screenShake * 15;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            drawBackground(ctx);
+            drawBricks(ctx);
+            drawPowerups(ctx);
+
+            // Lézersugarak
+            for (const l of lasers) {
+                ctx.fillStyle = '#ff2a6d';
+                ctx.fillRect(Math.round(l.x), Math.round(l.y), l.width, l.height);
+                ctx.fillStyle = '#ffde59';
+                ctx.fillRect(Math.round(l.x) + 1, Math.round(l.y), l.width - 2, l.height);
+            }
+
+            paddle.draw(ctx);
+            drawBalls(ctx);
+
+            // Részecskék
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+            }
+
+            // Lebegő pontszám feliratok
+            ctx.font = '10px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            for (const ft of floatingTexts) {
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+            }
+
+            // Indítási súgó, ha a labda az ütőn várakozik
+            if (gameState === 'PLAYING' && balls.some(b => b.stuck)) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.font = '11px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('KATTINTS VAGY NYOMJ SZÓKÖZT AZ INDÍTÁSHOZ!', GAME_WIDTH / 2, GAME_HEIGHT - 85);
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 10. IRÁNYÍTÁS ÉS ESEMÉNYKEZELŐK
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (['Space', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+
+            if (e.code === 'Space') {
+                if (gameState === 'PLAYING') {
+                    if (balls.some(b => b.stuck)) {
+                        launchStuckBalls();
+                    } else {
+                        paddle.fireLaser();
+                    }
+                } else if (gameState === 'START' || gameState === 'GAMEOVER' || gameState === 'VICTORY') {
+                    startNewGame();
+                } else if (gameState === 'LEVEL_CLEAR') {
+                    currentLevelIdx++;
+                    initLevelState(currentLevelIdx);
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        function updatePointerX(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = GAME_WIDTH / rect.width;
+            pointerTargetX = (clientX - rect.left) * scaleX;
+            pointerActive = true;
+        }
+
+        canvasContainer.addEventListener('pointermove', (e) => {
+            updatePointerX(e.clientX);
+        });
+
+        canvasContainer.addEventListener('pointerdown', (e) => {
+            if (e.target.tagName === 'BUTTON') return;
+            audio.init();
+            updatePointerX(e.clientX);
+
+            if (gameState === 'PLAYING') {
+                if (balls.some(b => b.stuck)) {
+                    launchStuckBalls();
+                } else {
+                    paddle.fireLaser();
+                }
+            }
+        });
+
+        startBtn.addEventListener('click', startNewGame);
+        restartBtn.addEventListener('click', startNewGame);
+        victoryRestartBtn.addEventListener('click', startNewGame);
+
+        nextLevelBtn.addEventListener('click', () => {
+            audio.init();
+            currentLevelIdx++;
+            initLevelState(currentLevelIdx);
+        });
+
+        muteBtn.addEventListener('click', () => {
+            audio.init();
+            const isMuted = audio.toggleMute();
+            muteBtn.textContent = isMuted ? '🔇 HANG: KI' : '🔊 HANG: BE';
+        });
+
+        window.onload = function () {
+            buildLevel(0);
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
