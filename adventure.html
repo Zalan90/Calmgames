@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="img/logocalmgames.png" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/javascript.js"></script>
+    <title>Kalandjátékok</title>
+    <style>
+        .body {
+            background-image: repeating-linear-gradient(#0D0B16, #302744, #8B5CF6);
+            min-height: 100vh;
+            background-size: cover;
+        }
+
+        .header {
+            background-image: url(img/árkéd\ zold.jpeg);
+            width: 100%;
+            height: 350px;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            color: #AAA3BC;
+            font-size: larger;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .navbar {
+            background-color: #2c4c3b;
+            text-align: center;
+            color: #e6d5b8;
+        }
+
+        .logo {
+            width: 30px;
+        }
+
+        .dropdown-menu {
+            background-color: #2c4c3b;
+            color: white;
+        }
+
+        .dropdown-item {
+            color: white;
+        }
+
+        .dropdown-item:hover {
+            background-color: #c88a36;
+        }
+
+        .card {
+            width: 300px;
+            background-color: #2c4c3b;
+            color: #f4ece1;
+            border: 2px solid #c88a36;
+        }
+
+        .cim {
+            color: #e6d5b8;
+        }
+
+        .szoveg {
+            color: #e6d5b8;
+            font-size: x-large;
+            border: 3px solid #c88a36;
+            background-color: rgba(11, 25, 18, 0.6);
+            margin-top: 30px;
+            width: 1000px;
+            padding: 15px;
+        }
+
+        a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .btn-adventure {
+            background-color: #c88a36;
+            color: #0b1912;
+            font-weight: bold;
+            border: none;
+        }
+
+        .btn-adventure:hover {
+            background-color: #e0a34c;
+            color: #0b1912;
+        }
+    </style>
+</head>
+
+<body class="body img-fluid">
+    <header id="js-navbar">
+    </header>
+    <div class="header">
+        <h1></h1>
+    </div>
+
+    <h1 class="text-center mt-5 cim">Kattints a játék képére a kaland elkezdéséhez!</h1>
+    <main>
+        <div class="container szoveg">
+            <p>Indulj el az ismeretlenbe a kalandjátékok titokzatos világában! Legyen szó elfeledett ősi romok
+                felfedezéséről, logikai fejtörők megoldásáról vagy varázslatos erdők bejárásáról, itt minden a
+                kíváncsiságról, a felfedezésről és a történetekről szól! Gyűjts tárgyakat, fejtsd meg a rejtélyeket, és
+                írd meg a saját legendádat! A kalandok világa csak arra vár, hogy felfedezd!</p>
+        </div>
+        <div class="container">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5">
+                                <a href="kalandjatek1.html" target="_blank"><img src="img/kalandjatek1.png"
+                                        class="card-img-top" alt="Az Elveszett Templom"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">Az Elveszett Templom Titka</h5>
+                                    <p class="card-text">Lépj be egy sűrű dzsungel mélyén rejtőző ősi szentélybe, ahol minden fal véseteket és titkos kapcsolókat rejt. Kerüld el a csapdákat, illeszd helyükre a mágikus kristályokat, és juss el a kincstárba, mielőtt a templom kapui örökre bezárulnak mögötted!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5">
+                                <a href="kalandjatek2.html" target="_blank"><img src="img/kalandjatek2.jpg"
+                                        class="card-img-top" alt="Suttogó Erdő"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">Suttogó Erdő Krónikái</h5>
+                                    <p class="card-text">Kapcsolj ki egy nyugodt, varázslatos erdőben sétálva mindenféle időkorlát vagy harc nélkül. Beszélgess az erdő különös lakóival, gyűjts világító gombákat és gyógynövényeket, és fedezd fel a fák között megbújó kis kunyhók történeteit a saját tempódban.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5">
+                                <a href="kalandjatek3.html" target="_blank"><img src="img/kalandjatek3.jpg"
+                                        class="card-img-top" alt="Szigetvilág"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">Elfeledett Szigetek</h5>
+                                    <p class="card-text">Hajózz körbe egy békés trópusi szigetvilágban, és térképezd fel a lakatlan öblöket! Állíts össze ősi kőszobrokat, oldj meg egyszerű logikai feladványokat a tengerparton, és élvezd a hullámok morajlását miközben újabb és újabb szigeteket fedezel fel.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="row row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5">
+                                <a href="kalandjatek4.html" target="_blank"><img src="img/kalandjatek4.jpg"
+                                        class="card-img-top" alt="Levélhordó"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">Völgyi Futár Kalandja</h5>
+                                    <p class="card-text">Segíts egy apró hegyi falucska postásának eljuttatni a fontos leveleket a legmagasabb csúcsokon élő remetékhez is. Keress rejtett ösvényeket, javítsd meg a régi fahidakat, és ismerd meg a völgy lakóinak szívmelengető mindennapjait!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container">
+            <div class="row mb-5">
+                <div class="col-md-3">
+                    <div class="row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5">
+                                <a href="kalandjatek5.html" target="_blank"><img src="img/kalandjatek5.png"
+                                        class="card-img-top img-fluid" alt="Esős Világítótorony"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">Éjféli Világítótorony</h5>
+                                    <p class="card-text">Tölts el egy viharos éjszakát egy magányos sziklaszirten álló világítótoronyban. Vizsgáld át a régi naplókat, javítsd meg a forgó lámpást, és fejtsd meg, ki küld titokzatos fényjeleket a sötét tenger felől miközben az eső veri az ablakot.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5">
+                                <a href="kalandjatek6.html" target="_blank"><img src="img/kalandjatek6.png"
+                                        class="card-img-top img-fluid" alt="Árnyékvadász"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">Árnyak Városa: Menekülés</h5>
+                                    <p class="card-text">Lopózz végig egy sötét, középkori város háztetőin és sikátoraiban, miközben az őrség minden sarkon téged keres! Használd a csáklyádat, oltsd el a fáklyákat, és juss ki a városfalakon kívülre a megszerzett titkos iratokkal, mielőtt lebuknál!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5 container">
+                                <a href="kalandjatek7.html" target="_blank"><img src="img/kalandjatek7.png"
+                                        class="card-img-top img-fluid" alt="Felhőváros"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">Felhők Feletti Ugrás</h5>
+                                    <p class="card-text">Indulj el a lebegő szigetek világába, ahol csak a gyors reflexeidre és a pontos ugrásaidra számíthatsz! Szökellj át az omladozó romokon, használd a széllökéseket a magasabb platformok eléréséhez, és gyűjtsd össze az összes égi rúnát!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="row row-cols-1 row-cols-md-2 g-4">
+                        <div class="col">
+                            <div class="card mt-5">
+                                <a href="kalandjatek8.html" target="_blank"><img src="img/kalandjatek8.png"
+                                        class="card-img-top img-fluid" alt="Katakombák"></a>
+                                <div class="card-body">
+                                    <h5 class="card-title">A Kazamata Próbája</h5>
+                                    <p class="card-text">Merészkedj le a mélybe, ahol minden egyes terem újabb kihívást és ősi őrzőket rejt! Használd okosan a fáklyádat és a talált varázstárgyakat, kerüld ki a tüskés csapdákat, és találd meg a kiutat a sötét labirintusból, mielőtt kialszik a fényed!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container szoveg text-center mb-5">
+            <p>
+                Nem tudod eldönteni, melyik kalandba vágj bele? Kattints a gombra, és hagyd, hogy az iránytű válasszon
+                helyetted egy játékot! Ha nem tetszik a választás, kattints újra, és új küldetést kapsz!
+            </p>
+            <button class="btn btn-adventure mb-3" onclick="randomjatek()">Véletlenszerű kaland választása</button>
+            <br>
+            <button class="btn btn-adventure mb-3" id="kiiras" target="_blank"></button>
+        </div>
+
+    </main>
+    <footer id="js-footer"></footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

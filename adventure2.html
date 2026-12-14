@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suttogó Erdő Krónikái</title>
+    <!-- Betűtípusok betöltése a mesés, kalandos hangulathoz -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Alap stílusok: sötétzöld (#0b1912, #2c4c3b), arany (#c88a36, #e6d5b8) és lágy türkiz akcentusok */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #183627 0%, #0b1912 100%);
+            color: #e6d5b8;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Felső fejléc és gombok */
+        .top-bar {
+            width: 100%;
+            max-width: 860px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .game-title {
+            font-size: clamp(1.3rem, 3vw, 1.95rem);
+            color: #e6d5b8;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+            letter-spacing: 0.8px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-gold {
+            background-color: #c88a36;
+            color: #0b1912;
+            font-weight: 700;
+            border: 2px solid #f0be6d;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-gold:hover {
+            background-color: #e0a34c;
+            transform: translateY(-2px);
+        }
+
+        .btn-gold:active {
+            transform: translateY(0);
+        }
+
+        .btn-forest {
+            background-color: #2c4c3b;
+            color: #e6d5b8;
+            font-weight: 600;
+            border: 2px solid #c88a36;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-forest:hover {
+            background-color: #38614b;
+            border-color: #f0be6d;
+        }
+
+        /* Nyugodt állapotsáv (HUD) - Időkorlát és életerő nélkül! */
+        .hud {
+            width: 100%;
+            max-width: 860px;
+            background-color: rgba(11, 25, 18, 0.88);
+            border: 2px solid #c88a36;
+            border-radius: 10px;
+            padding: 9px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .hud-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            background: rgba(44, 76, 59, 0.55);
+            border: 1px solid rgba(200, 138, 54, 0.5);
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .turquoise-glow {
+            color: #5eead4;
+            text-shadow: 0 0 8px rgba(94, 234, 212, 0.5);
+        }
+
+        /* Játéktér keret */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            border: 3px solid #c88a36;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.8);
+            background-color: #09150f;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 11;
+            cursor: pointer;
+        }
+
+        /* Díszes Krónika és Párbeszéd felugró ablak */
+        .chronicle-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 15, 10, 0.78);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 20;
+            opacity: 1;
+            transition: opacity 0.25s ease;
+        }
+
+        .chronicle-modal.hidden {
+            display: none;
+            opacity: 0;
+        }
+
+        .chronicle-card {
+            background: linear-gradient(180deg, #1b3628 0%, #0e2017 100%);
+            border: 3px solid #c88a36;
+            border-radius: 14px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 88%;
+            overflow-y: auto;
+            padding: 22px 26px;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.9), inset 0 0 24px rgba(94, 234, 212, 0.08);
+            text-align: center;
+            position: relative;
+        }
+
+        .chronicle-icon {
+            font-size: 2.6rem;
+            margin-bottom: 6px;
+            display: block;
+            filter: drop-shadow(0 0 10px rgba(94, 234, 212, 0.4));
+        }
+
+        .chronicle-subtitle {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #5eead4;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .chronicle-title {
+            font-size: 1.5rem;
+            color: #f0be6d;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(200, 138, 54, 0.4);
+            padding-bottom: 8px;
+        }
+
+        .chronicle-body {
+            font-size: 0.98rem;
+            line-height: 1.65;
+            color: #f4ece1;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        .quest-note {
+            background: rgba(94, 234, 212, 0.1);
+            border-left: 3px solid #5eead4;
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9rem;
+            color: #ccfbf1;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+
+        /* Napló / Kosár lista a krónika ablakban */
+        .journal-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            text-align: left;
+            margin-bottom: 18px;
+        }
+
+        .journal-section-title {
+            font-family: 'Cinzel', serif;
+            color: #f0be6d;
+            font-size: 1.05rem;
+            margin-top: 6px;
+            margin-bottom: 4px;
+            border-bottom: 1px dashed rgba(200, 138, 54, 0.4);
+            padding-bottom: 3px;
+        }
+
+        .journal-item {
+            background: rgba(11, 25, 18, 0.75);
+            border: 1px solid rgba(200, 138, 54, 0.45);
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.88rem;
+        }
+
+        .journal-item.locked {
+            opacity: 0.5;
+            border-style: dashed;
+        }
+
+        .journal-item-icon {
+            font-size: 1.35rem;
+            line-height: 1.2;
+        }
+
+        /* Rövid lebegő értesítés alul */
+        .toast-banner {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 88%;
+            max-width: 640px;
+            background: rgba(11, 25, 18, 0.92);
+            border: 2px solid #c88a36;
+            border-radius: 10px;
+            padding: 9px 16px;
+            text-align: center;
+            color: #f4ece1;
+            font-size: 0.92rem;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+        }
+
+        .toast-banner.visible {
+            opacity: 1;
+        }
+
+        /* Mobil / Érintőképernyős vezérlők */
+        .mobile-controls {
+            display: none;
+            margin-top: 12px;
+            gap: 18px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(3, 46px);
+            gap: 4px;
+        }
+
+        .ctrl-btn {
+            background: #2c4c3b;
+            border: 2px solid #c88a36;
+            color: #e6d5b8;
+            border-radius: 8px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .ctrl-btn:active {
+            background: #c88a36;
+            color: #0b1912;
+        }
+
+        .action-btn {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+        }
+
+        .controls-hint {
+            margin-top: 9px;
+            font-size: 0.84rem;
+            color: #a8b8ae;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Felső fejléc és visszalépés -->
+    <div class="top-bar">
+        <h1 class="game-title">🌿 Suttogó Erdő Krónikái</h1>
+        <div class="top-actions">
+            <button class="btn-forest" id="sound-toggle-btn" onclick="toggleSound()">
+                🔇 Hangok: Ki
+            </button>
+            <button class="btn-gold" onclick="openJournal()">
+                📖 Krónika és Kosár
+            </button>
+            <a href="index.html" onclick="returnToMain(event)" class="btn-gold">
+                ⬅ Vissza a főoldalra
+            </a>
+        </div>
+    </div>
+
+    <!-- Stresszmentes állapotsáv -->
+    <div class="hud">
+        <div class="hud-group">
+            <div class="hud-badge" title="Összegyűjtött világító gombák és gyógynövények">
+                <span>🍄 Kosár:</span>
+                <span class="turquoise-glow" id="hud-items">0 / 8</span>
+            </div>
+            <div class="hud-badge" title="Felfedezett erdei kunyhók történetei">
+                <span>🏡 Kunyhók:</span>
+                <span style="color: #f0be6d;" id="hud-cabins">0 / 4</span>
+            </div>
+            <div class="hud-badge" title="Megismert különös erdei lakók">
+                <span>🦉 Lakók:</span>
+                <span style="color: #f0be6d;" id="hud-npcs">0 / 4</span>
+            </div>
+        </div>
+        <div style="font-size: 0.85rem; color: #5eead4; font-style: italic;">
+            ✨ Nincs időkorlát • Sétálj a saját tempódban
+        </div>
+    </div>
+
+    <!-- Játéktér -->
+    <div class="canvas-wrapper">
+        <canvas id="gameCanvas" width="800" height="550"></canvas>
+
+        <!-- Rövid üzenetsáv alul -->
+        <div id="toast-banner" class="toast-banner"></div>
+
+        <!-- Kezdő üdvözlő ablak -->
+        <div id="welcome-modal" class="chronicle-modal">
+            <div class="chronicle-card">
+                <span class="chronicle-icon">🌲✨</span>
+                <div class="chronicle-subtitle">Nyugodt Erdei Felfedezés</div>
+                <h2 class="chronicle-title">Suttogó Erdő Krónikái</h2>
+                <div class="chronicle-body" style="text-align: center;">
+                    Kapcsolj ki egy varázslatos, szentjánosbogarakkal teli erdőben sétálva! Itt nincsenek ellenségek, csapdák vagy ketyegő órák.<br><br>
+                    Beszélgess az erdő kedves, különös lakóival, gyűjts <strong>világító gombákat és ritka gyógynövényeket</strong>, és olvasd el a fák között megbújó <strong>4 kis kunyhó</strong> mesés történeteit!
+                </div>
+                <button class="btn-gold" style="font-size: 1.05rem; padding: 11px 26px;" onclick="startExploration()">
+                    🌿 Séta megkezdése
+                </button>
+            </div>
+        </div>
+
+        <!-- Kunyhó történet / Lakó párbeszéd / Krónika ablak -->
+        <div id="chronicle-modal" class="chronicle-modal hidden" onclick="if(event.target === this) closeModal()">
+            <div class="chronicle-card" id="chronicle-card-content">
+                <!-- Dinamikusan töltődik fel JS-ből -->
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-hint">
+        Irányítás: <strong>WASD</strong> vagy <strong>Nyilak</strong> (vagy kattints a térképre) • Beszélgetés / Kunyhó megnyitása: <strong>E</strong> vagy <strong>Szóköz</strong>
+    </div>
+
+    <!-- Érintőképernyős vezérlők mobilra -->
+    <div class="mobile-controls">
+        <div class="dpad">
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowUp', true)" onpointerup="setTouchKey('ArrowUp', false)" onpointerleave="setTouchKey('ArrowUp', false)">▲</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowLeft', true)" onpointerup="setTouchKey('ArrowLeft', false)" onpointerleave="setTouchKey('ArrowLeft', false)">◀</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowRight', true)" onpointerup="setTouchKey('ArrowRight', false)" onpointerleave="setTouchKey('ArrowRight', false)">▶</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowDown', true)" onpointerup="setTouchKey('ArrowDown', false)" onpointerleave="setTouchKey('ArrowDown', false)">▼</button>
+            <div></div>
+        </div>
+        <button class="ctrl-btn action-btn" onpointerdown="triggerInteract()">E / Megnéz</button>
+    </div>
+
+    <script>
+        // ============================================================
+        // SUTTOGÓ ERDŐ KRÓNIKÁI - BÉKÉS FELFEDEZŐS JÁTÉK
+        // ============================================================
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Térkép méretei: 16 oszlop x 11 sor (50x50 px csempék -> 800x550 px)
+        const TILE_SIZE = 50;
+        const COLS = 16;
+        const ROWS = 11;
+
+        // Csempe típusok:
+        // 0 = Puha erdei moha/fű
+        // 1 = Sűrű ősfák (határoló és ligetek)
+        // 2 = Erdei ösvény (homokos-aranybarna)
+        // 3 = Csillogó erdei patak (víz)
+        // 4 = Hangulatos fahíd a patak felett
+        // 5 = Mohos szikla
+        const FOREST_MAP = [
+            [1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 2, 2, 0, 0, 3, 0, 0, 0, 2, 2, 0, 0, 1],
+            [1, 0, 2, 2, 0, 0, 5, 3, 0, 1, 0, 2, 0, 0, 0, 1],
+            [1, 0, 2, 0, 0, 1, 0, 3, 0, 0, 0, 2, 2, 2, 0, 1],
+            [1, 2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 0, 2, 0, 1],
+            [1, 0, 0, 0, 1, 0, 0, 3, 0, 0, 5, 0, 0, 2, 0, 1],
+            [1, 0, 5, 0, 0, 0, 0, 3, 0, 1, 0, 0, 2, 2, 0, 1],
+            [1, 0, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 0, 0, 1],
+            [1, 0, 2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 2, 0, 5, 1],
+            [1, 0, 0, 0, 1, 0, 0, 3, 0, 5, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1]
+        ];
+
+        // Játékos (Erdei Vándor)
+        const player = {
+            x: 2.5 * TILE_SIZE,
+            y: 4.5 * TILE_SIZE,
+            radius: 13,
+            speed: 145, // Nyugodt séta sebesség
+            facing: 'right',
+            walkCycle: 0,
+            targetX: null, // Egérkattintásos sétához
+            targetY: null
+        };
+
+        let isStarted = false;
+        let isModalOpen = false;
+        let toastTimeout = null;
+        const keys = {};
+
+        // ============================================================
+        // 1. HANGULATOS KUNYHÓK ÉS TÖRTÉNETEIK (4 db)
+        // ============================================================
+        const cabins = [
+            {
+                id: 'cabin_herbalist',
+                col: 3, row: 1,
+                icon: '🏡',
+                name: 'A Gyógyfüves Kunyhó',
+                subtitle: 'Mohával fedett fakunyhó',
+                discovered: false,
+                story: `A gerendák közül szárított kamilla, levendula és édes erdei méz illata szűrődik ki. A küszöbön egy rézmozsár pihen, mellette nyitott recepteskönyv hever.<br><br><em>„Aki türelemmel hallgatja a fák suttogását, annak az erdő minden bajára megmutatja a gyógyírt”</em> – áll a megsárgult lapon gyöngybetűkkel.`
+            },
+            {
+                id: 'cabin_stargazer',
+                col: 12, row: 1,
+                icon: '🔭',
+                name: 'Csillagleső Kuckó',
+                subtitle: 'Réztávcsöves erdei toronyház',
+                discovered: false,
+                story: `A kunyhó tetején egy apró rézkupola nyílik az éjszakai égbolt felé. A falakon kézzel rajzolt csillagtérképek lógnak, amelyek a Suttogó Erdő felett táncoló északi fényt ábrázolják.<br><br>A lakója szerint a szentjánosbogarak valójában lehullott csillagszikrák, amelyek itt pihennek meg hajnalig.`
+            },
+            {
+                id: 'cabin_weaver',
+                col: 2, row: 8,
+                icon: '🧶',
+                name: 'Pókselyem Szövőműhely',
+                subtitle: 'Függőhidakkal övezett házikó',
+                discovered: false,
+                story: `Az ablakpárkányon harmatcseppekkel kirakott, ezüstösen csillogó kendők száradnak. Ebben a takaros kis házban az erdei manók és a bölcs keresztespókok közösen szövik az őszi ködfátylat.<br><br>Minden egyes szálba beleszőnek egy-egy szép emléket az erdő vándorairól.`
+            },
+            {
+                id: 'cabin_lantern',
+                col: 13, row: 7,
+                icon: '🏮',
+                name: 'A Lámpásőrző Menedéke',
+                subtitle: 'Türkiz fényű faház a patakparton',
+                discovered: false,
+                story: `A tornácon tucatnyi apró üveglámpás ringatózik a lágy szellőben, mindegyikben egy-egy türkizkék fénymag pislákol.<br><br>A krónika szerint a Lámpásőrző minden este végigsétál a patak mentén, hogy egyetlen eltévedt sün vagy vándor se maradjon fény nélkül a sötétben.`
+            }
+        ];
+
+        // ============================================================
+        // 2. KÜLÖNÖS, KEDVES ERDEI LAKÓK (4 db)
+        // ============================================================
+        const npcs = [
+            {
+                id: 'npc_owl',
+                col: 5, row: 2,
+                icon: '🦉',
+                name: 'Arkhimédész, a Bagoly Könyvtáros',
+                role: 'Az ősi fatörzs tudósa',
+                color: '#d4a373',
+                talked: false,
+                questItem: 'moon_mushroom',
+                greeting: `„Hú-hú! Üdvözöllek a Suttogó Erdőben, kedves vándor! Épp a világító gombák ragyogását jegyzetelem a krónikámba. Ha találsz egy <strong>Holdfény Gombát</strong>, mindenképp mutasd meg nekem!”`,
+                completedText: `„Ó, csodálatos! A Holdfény Gomba türkiz ragyogása pont elég fényt ad az éjszakai olvasáshoz. Köszönöm, hogy megosztottad velem ezt a felfedezést!”`
+            },
+            {
+                id: 'npc_gnome',
+                col: 4, row: 6,
+                icon: '🧙‍♂️',
+                name: 'Bóbita, a Moha Manó',
+                role: 'A páfrányok kertésze',
+                color: '#4ade80',
+                talked: false,
+                questItem: 'silver_fern',
+                greeting: `„Halkabban lépkedj, nehogy felébreszd a mohapárnákat! Egy különleges teát főzök az erdei lakóknak, de még hiányzik belőle egy szál <strong>Ezüst Páfrány</strong>. A patakon túl láttam belőle egyet!”`,
+                completedText: `„Megtaláltad az Ezüst Páfrányt! Máris sokkal illatosabb a teám. Igyál belőle egy kortyot gondolatban, és élvezd az erdő nyugalmát!”`
+            },
+            {
+                id: 'npc_fox',
+                col: 10, row: 4,
+                icon: '🦊',
+                name: 'Parázs, a Lámpás Róka',
+                role: 'A keleti ösvények kalauza',
+                color: '#fb923c',
+                talked: false,
+                questItem: 'sun_berry',
+                greeting: `„Szia! A farkam hegyén hordom az erdő melegét, hogy megmutassam az utat a kunyhókhoz. Tudtad, hogy a sziklák tövében édes <strong>Napfény Bogyó</strong> terem? Az a kedvenc csemegém!”`,
+                completedText: `„Mmmm, Napfény Bogyó! Olyan édes, mint a nyári délutánok! Cserébe elárulom: a délkeleti patakparton bújik meg a Lámpásőrző kunyhója.”`
+            },
+            {
+                id: 'npc_frog',
+                col: 9, row: 8,
+                icon: '🐸',
+                name: 'Breki Báró, a Harmatgyűjtő',
+                role: 'A patakparti tavirózsák őre',
+                color: '#2dd4bf',
+                talked: false,
+                questItem: 'star_dew',
+                greeting: `„Brekeke! Milyen csodás, csendes este ez a mai! A tavirózsák kelyhéből gyűjtöm a <strong>Csillagharmat Virágot</strong>, mert abból készül a legjobb altatódal a tücsköknek.”`,
+                completedText: `„Csodás Csillagharmat Virág! Hallod, milyen szépen ciripelnek tőle a tücskök? Köszönöm, kedves barátom!”`
+            }
+        ];
+
+        // ============================================================
+        // 3. GYŰJTHETŐ VILÁGÍTÓ GOMBÁK ÉS GYÓGYNÖVÉNYEK (8 db)
+        // ============================================================
+        const collectibles = [
+            {
+                id: 'moon_mushroom',
+                col: 1, row: 2,
+                icon: '🍄',
+                name: 'Holdfény Gomba',
+                type: 'Világító gomba',
+                color: '#2dd4bf',
+                collected: false,
+                desc: 'Türkizkék fénnyel derengő kalapos gomba, amely sötétedés után lágyan világít a moha között.'
+            },
+            {
+                id: 'silver_fern',
+                col: 11, row: 2,
+                icon: '🌿',
+                name: 'Ezüst Páfrány',
+                type: 'Ritka gyógynövény',
+                color: '#a7f3d0',
+                collected: false,
+                desc: 'Finom ezüstös erezetű levél, amelyből a Moha Manó nyugtató erdei teát főz.'
+            },
+            {
+                id: 'sun_berry',
+                col: 14, row: 5,
+                icon: '🍒',
+                name: 'Napfény Bogyó',
+                type: 'Ritka gyógynövény',
+                color: '#fbbf24',
+                collected: false,
+                desc: 'Aranyló bogyó, amely magába zárja a délutáni napsugarak melegét.'
+            },
+            {
+                id: 'star_dew',
+                col: 11, row: 9,
+                icon: '🌸',
+                name: 'Csillagharmat Virág',
+                type: 'Ritka gyógynövény',
+                color: '#f472b6',
+                collected: false,
+                desc: 'Csak a tiszta erdei patakok közelében nyíló, édes illatú kis virág.'
+            },
+            {
+                id: 'amber_cap',
+                col: 6, row: 1,
+                icon: '🍄',
+                name: 'Borostyán Pereszke',
+                type: 'Világító gomba',
+                color: '#f59e0b',
+                collected: false,
+                desc: 'Meleg arany fénnyel pislákoló gomba, amely a régi tölgyek gyökereinél nő.'
+            },
+            {
+                id: 'whisper_mint',
+                col: 1, row: 6,
+                icon: '🌱',
+                name: 'Suttogó Menta',
+                type: 'Ritka gyógynövény',
+                color: '#34d399',
+                collected: false,
+                desc: 'Ha megérinted a levelét, halk, szélcsengőre emlékeztető hangot ad.'
+            },
+            {
+                id: 'emerald_bolete',
+                col: 5, row: 9,
+                icon: '🍄',
+                name: 'Smaragd Vargánya',
+                type: 'Világító gomba',
+                color: '#10b981',
+                collected: false,
+                desc: 'Mélyzöld kalapja alatt apró fényspórák táncolnak a levegőben.'
+            },
+            {
+                id: 'dream_lavender',
+                col: 14, row: 9,
+                icon: '🪻',
+                name: 'Álomhozó Levendula',
+                type: 'Ritka gyógynövény',
+                color: '#c084fc',
+                collected: false,
+                desc: 'Bársonyos illata azonnal elűzi a fáradtságot és a rohanást.'
+            }
+        ];
+
+        // Dekoratív erdei virágok és fák pozíciói a gazdagabb látványért
+        const flowers = [];
+        const fireflies = [];
+        const particles = [];
+
+        function initDecorations() {
+            const flowerColors = ['#5eead4', '#f0be6d', '#f472b6', '#a7f3d0', '#fef08a'];
+            for (let i = 0; i < 45; i++) {
+                const c = Math.floor(Math.random() * (COLS - 2)) + 1;
+                const r = Math.floor(Math.random() * (ROWS - 2)) + 1;
+                if (FOREST_MAP[r][c] === 0) {
+                    flowers.push({
+                        x: c * TILE_SIZE + 10 + Math.random() * 30,
+                        y: r * TILE_SIZE + 10 + Math.random() * 30,
+                        color: flowerColors[i % flowerColors.length],
+                        size: 2.5 + Math.random() * 2
+                    });
+                }
+            }
+
+            // Lebegő szentjánosbogarak
+            for (let i = 0; i < 32; i++) {
+                fireflies.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 18,
+                    vy: (Math.random() - 0.5) * 18,
+                    phase: Math.random() * Math.PI * 2,
+                    color: i % 3 === 0 ? '#5eead4' : '#fde047'
+                });
+            }
+        }
+
+        // ============================================================
+        // 4. NYUGTATÓ WEB AUDIO API HÁTTÉR-HANGOK ÉS EFFEKTEK
+        // ============================================================
+        let audioCtx = null;
+        let soundEnabled = false;
+        let ambientInterval = null;
+
+        function toggleSound() {
+            const btn = document.getElementById('sound-toggle-btn');
+            if (!soundEnabled) {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                soundEnabled = true;
+                btn.textContent = '🔊 Hangok: Be';
+                startAmbientChimes();
+                playChime('collect');
+            } else {
+                soundEnabled = false;
+                btn.textContent = '🔇 Hangok: Ki';
+                if (ambientInterval) clearInterval(ambientInterval);
+            }
+        }
+
+        // Lágy, meditatív pentatonikus erdei harangjáték a háttérben
+        function startAmbientChimes() {
+            if (ambientInterval) clearInterval(ambientInterval);
+            const pentatonic = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25]; // C4, D4, E4, G4, A4, C5
+            ambientInterval = setInterval(() => {
+                if (!soundEnabled || !audioCtx) return;
+                const freq = pentatonic[Math.floor(Math.random() * pentatonic.length)];
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.035, now + 0.4);
+                gain.gain.exponentialRampToValueAtTime(0.0005, now + 3.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 3.3);
+            }, 3400);
+        }
+
+        function playChime(type) {
+            if (!soundEnabled || !audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'collect') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.1);
+                osc.frequency.setValueAtTime(783.99, now + 0.2);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            } else if (type === 'open') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(392.00, now);
+                osc.frequency.setValueAtTime(493.88, now + 0.12);
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                osc.start(now);
+                osc.stop(now + 0.45);
+            }
+        }
+
+        // ============================================================
+        // 5. JÁTÉKMENET, INTERAKCIÓK ÉS KRÓNIKA NAPLÓ
+        // ============================================================
+        function startExploration() {
+            document.getElementById('welcome-modal').classList.add('hidden');
+            isStarted = true;
+            showToast("🌿 Üdv a Suttogó Erdőben! Sétálj kedvedre, beszélgess a lakókkal és fedezd fel a kunyhókat!");
+        }
+
+        function returnToMain(e) {
+            if (window.opener && !window.opener.closed) {
+                e.preventDefault();
+                window.close();
+            } else if (window.history.length > 1) {
+                e.preventDefault();
+                window.history.back();
+            }
+        }
+
+        function showToast(msg, duration = 3800) {
+            const banner = document.getElementById('toast-banner');
+            banner.textContent = msg;
+            banner.classList.add('visible');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.remove('visible');
+            }, duration);
+        }
+
+        function updateHUD() {
+            const collectedCount = collectibles.filter(c => c.collected).length;
+            const discoveredCabins = cabins.filter(c => c.discovered).length;
+            const talkedNpcs = npcs.filter(n => n.talked).length;
+
+            document.getElementById('hud-items').textContent = `${collectedCount} / ${collectibles.length}`;
+            document.getElementById('hud-cabins').textContent = `${discoveredCabins} / ${cabins.length}`;
+            document.getElementById('hud-npcs').textContent = `${talkedNpcs} / ${npcs.length}`;
+        }
+
+        function openChronicleModal(htmlContent) {
+            isModalOpen = true;
+            player.targetX = null;
+            player.targetY = null;
+            const modal = document.getElementById('chronicle-modal');
+            document.getElementById('chronicle-card-content').innerHTML = htmlContent;
+            modal.classList.remove('hidden');
+            playChime('open');
+        }
+
+        function closeModal() {
+            isModalOpen = false;
+            document.getElementById('chronicle-modal').classList.add('hidden');
+        }
+
+        // Kunyhó történetének megnyitása
+        function openCabinStory(cabin) {
+            if (!cabin.discovered) {
+                cabin.discovered = true;
+                updateHUD();
+                spawnSparkles((cabin.col + 0.5) * TILE_SIZE, (cabin.row + 0.5) * TILE_SIZE, '#f0be6d', 16);
+            }
+            openChronicleModal(`
+                <span class="chronicle-icon">${cabin.icon}</span>
+                <div class="chronicle-subtitle">${cabin.subtitle}</div>
+                <h2 class="chronicle-title">${cabin.name}</h2>
+                <div class="chronicle-body">${cabin.story}</div>
+                <button class="btn-gold" onclick="closeModal()">✨ Tovább sétálok</button>
+            `);
+        }
+
+        // Erdei lakóval való beszélgetés megnyitása
+        function openNpcDialogue(npc) {
+            if (!npc.talked) {
+                npc.talked = true;
+                updateHUD();
+            }
+            const itemObj = collectibles.find(c => c.id === npc.questItem);
+            const hasItem = itemObj && itemObj.collected;
+
+            const dialogueHtml = hasItem
+                ? `<div class="chronicle-body">${npc.completedText}</div>
+                   <div class="quest-note">✅ Megmutattad neki: <strong>${itemObj.icon} ${itemObj.name}</strong></div>`
+                : `<div class="chronicle-body">${npc.greeting}</div>
+                   <div class="quest-note">🔍 Apró kérés: Keresd meg az erdőben a következőt: <strong>${itemObj.icon} ${itemObj.name}</strong></div>`;
+
+            openChronicleModal(`
+                <span class="chronicle-icon">${npc.icon}</span>
+                <div class="chronicle-subtitle">${npc.role}</div>
+                <h2 class="chronicle-title">${npc.name}</h2>
+                ${dialogueHtml}
+                <button class="btn-gold" onclick="closeModal()">🌿 Viszlát!</button>
+            `);
+        }
+
+        // Krónika és Kosár napló megnyitása
+        function openJournal() {
+            if (!isStarted) return;
+            let itemsHtml = '';
+            collectibles.forEach(item => {
+                if (item.collected) {
+                    itemsHtml += `
+                        <div class="journal-item">
+                            <div class="journal-item-icon">${item.icon}</div>
+                            <div>
+                                <strong style="color: #5eead4;">${item.name}</strong> <span style="font-size:0.78rem; color:#a8b8ae;">(${item.type})</span><br>
+                                <span style="color: #e6d5b8;">${item.desc}</span>
+                            </div>
+                        </div>`;
+                } else {
+                    itemsHtml += `
+                        <div class="journal-item locked">
+                            <div class="journal-item-icon">❓</div>
+                            <div>
+                                <strong>Még felfedezésre vár...</strong><br>
+                                <span style="font-size: 0.8rem;">Sétálj tovább a fák és sziklák között!</span>
+                            </div>
+                        </div>`;
+                }
+            });
+
+            let cabinsHtml = '';
+            cabins.forEach(cabin => {
+                if (cabin.discovered) {
+                    cabinsHtml += `
+                        <div class="journal-item">
+                            <div class="journal-item-icon">${cabin.icon}</div>
+                            <div>
+                                <strong style="color: #f0be6d;">${cabin.name}</strong><br>
+                                <span style="font-size: 0.82rem; color: #cbd5e1;">${cabin.subtitle} – Történet feljegyezve</span>
+                            </div>
+                        </div>`;
+                } else {
+                    cabinsHtml += `
+                        <div class="journal-item locked">
+                            <div class="journal-item-icon">🏡</div>
+                            <div><strong>Ismeretlen kunyhó</strong> – Még nem jártál erre.</div>
+                        </div>`;
+                }
+            });
+
+            openChronicleModal(`
+                <span class="chronicle-icon">📖</span>
+                <div class="chronicle-subtitle">Vándor Naplója</div>
+                <h2 class="chronicle-title">Krónika és Erdei Kosár</h2>
+                <div class="journal-grid">
+                    <div class="journal-section-title">🍄 Gyűjtött Gombák és Gyógynövények</div>
+                    ${itemsHtml}
+                    <div class="journal-section-title">🏡 Felfedezett Kunyhók</div>
+                    ${cabinsHtml}
+                </div>
+                <button class="btn-gold" onclick="closeModal()">✨ Napló bezárása</button>
+            `);
+        }
+
+        // Interakció indítása (E / Szóköz / Mobil gomb)
+        function triggerInteract() {
+            if (!isStarted) return;
+            if (isModalOpen) {
+                closeModal();
+                return;
+            }
+
+            const interactRadius = 68;
+
+            // 1. Közeli erdei lakók ellenőrzése
+            for (const npc of npcs) {
+                const nx = (npc.col + 0.5) * TILE_SIZE;
+                const ny = (npc.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(player.x - nx, player.y - ny) <= interactRadius) {
+                    openNpcDialogue(npc);
+                    return;
+                }
+            }
+
+            // 2. Közeli kunyhók ellenőrzése
+            for (const cabin of cabins) {
+                const cx = (cabin.col + 0.5) * TILE_SIZE;
+                const cy = (cabin.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(player.x - cx, player.y - cy) <= interactRadius + 8) {
+                    openCabinStory(cabin);
+                    return;
+                }
+            }
+        }
+
+        // ============================================================
+        // 6. IRÁNYÍTÁS (BILLENTYŰZET, ÉRINTŐGOMB ÉS KATTINTÁS)
+        // ============================================================
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            // Billentyűs mozgás törli az egérkattintásos célpontot
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+                player.targetX = null;
+                player.targetY = null;
+            }
+            if (e.code === 'KeyE' || e.code === 'Space') {
+                triggerInteract();
+            } else if (e.code === 'Escape' && isModalOpen) {
+                closeModal();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        function setTouchKey(code, isDown) {
+            keys[code] = isDown;
+            if (isDown) {
+                player.targetX = null;
+                player.targetY = null;
+            }
+        }
+
+        // Kattintás a vászonra: séta a kattintott pontra vagy közvetlen interakció
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!isStarted || isModalOpen) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            // Ha közvetlenül egy közeli kunyhóra vagy lakóra kattintott a játékos
+            for (const npc of npcs) {
+                const nx = (npc.col + 0.5) * TILE_SIZE;
+                const ny = (npc.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(clickX - nx, clickY - ny) < 32 && Math.hypot(player.x - nx, player.y - ny) < 75) {
+                    openNpcDialogue(npc);
+                    return;
+                }
+            }
+            for (const cabin of cabins) {
+                const cx = (cabin.col + 0.5) * TILE_SIZE;
+                const cy = (cabin.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(clickX - cx, clickY - cy) < 38 && Math.hypot(player.x - cx, player.y - cy) < 82) {
+                    openCabinStory(cabin);
+                    return;
+                }
+            }
+
+            player.targetX = clickX;
+            player.targetY = clickY;
+        });
+
+        // ============================================================
+        // 7. ÜTKÖZÉS, FRISSÍTÉS ÉS RAJZOLÁS
+        // ============================================================
+        function isWalkable(px, py) {
+            const margin = 10;
+            const points = [
+                { x: px - margin, y: py - margin },
+                { x: px + margin, y: py - margin },
+                { x: px - margin, y: py + margin },
+                { x: px + margin, y: py + margin }
+            ];
+            for (const pt of points) {
+                const c = Math.floor(pt.x / TILE_SIZE);
+                const r = Math.floor(pt.y / TILE_SIZE);
+                if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+                const tile = FOREST_MAP[r][c];
+                // 1 = sűrű fák, 3 = mély patak (a fahíd = 4 járható!), 5 = mohos szikla
+                if (tile === 1 || tile === 3 || tile === 5) return false;
+            }
+            return true;
+        }
+
+        function spawnSparkles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 20 + Math.random() * 55;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 10,
+                    life: 0.7 + Math.random() * 0.5,
+                    maxLife: 1.2,
+                    color
+                });
+            }
+        }
+
+        function update(dt) {
+            // Szentjánosbogarak lágy lebegése mindig fut
+            for (const ff of fireflies) {
+                ff.x += ff.vx * dt;
+                ff.y += ff.vy * dt;
+                ff.phase += dt * 2.5;
+                if (ff.x < 0) ff.x = canvas.width;
+                if (ff.x > canvas.width) ff.x = 0;
+                if (ff.y < 0) ff.y = canvas.height;
+                if (ff.y > canvas.height) ff.y = 0;
+            }
+
+            // Csillámok frissítése
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            if (!isStarted || isModalOpen) return;
+
+            // Játékos mozgása billentyűkkel vagy kattintásos célpont felé
+            let dx = 0;
+            let dy = 0;
+            if (keys['ArrowUp'] || keys['KeyW']) { dy -= 1; player.facing = 'up'; }
+            if (keys['ArrowDown'] || keys['KeyS']) { dy += 1; player.facing = 'down'; }
+            if (keys['ArrowLeft'] || keys['KeyA']) { dx -= 1; player.facing = 'left'; }
+            if (keys['ArrowRight'] || keys['KeyD']) { dx += 1; player.facing = 'right'; }
+
+            if (dx === 0 && dy === 0 && player.targetX !== null && player.targetY !== null) {
+                const diffX = player.targetX - player.x;
+                const diffY = player.targetY - player.y;
+                const dist = Math.hypot(diffX, diffY);
+                if (dist > 6) {
+                    dx = diffX / dist;
+                    dy = diffY / dist;
+                    player.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+                } else {
+                    player.targetX = null;
+                    player.targetY = null;
+                }
+            }
+
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+
+                const nextX = player.x + dx * player.speed * dt;
+                const nextY = player.y + dy * player.speed * dt;
+                let moved = false;
+
+                if (isWalkable(nextX, player.y)) {
+                    player.x = nextX;
+                    moved = true;
+                }
+                if (isWalkable(player.x, nextY)) {
+                    player.y = nextY;
+                    moved = true;
+                }
+
+                if (moved) {
+                    player.walkCycle += dt * 8;
+                } else {
+                    player.targetX = null;
+                    player.targetY = null;
+                }
+            }
+
+            // Világító gombák és gyógynövények összegyűjtése
+            for (const item of collectibles) {
+                if (!item.collected) {
+                    const ix = (item.col + 0.5) * TILE_SIZE;
+                    const iy = (item.row + 0.5) * TILE_SIZE;
+                    if (Math.hypot(player.x - ix, player.y - iy) < 28) {
+                        item.collected = true;
+                        playChime('collect');
+                        spawnSparkles(ix, iy, item.color, 18);
+                        updateHUD();
+                        showToast(`✨ Bekerült a kosaradba: ${item.icon} ${item.name} (${item.type})!`);
+                    }
+                }
+            }
+        }
+
+        function draw(now) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Térkép csempék kirajzolása
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = c * TILE_SIZE;
+                    const y = r * TILE_SIZE;
+                    const tile = FOREST_MAP[r][c];
+
+                    // Alap puha erdei moha
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#142b1f' : '#11251b';
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                    if (tile === 2) {
+                        // Meleg aranybarna erdei ösvény
+                        ctx.fillStyle = '#3b3326';
+                        ctx.fillRect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+                        ctx.fillStyle = '#4a3f2f';
+                        ctx.beginPath();
+                        ctx.arc(x + 25, y + 25, 16, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (tile === 3 || tile === 4) {
+                        // Csillogó türkiz erdei patak
+                        const wave = Math.sin(now / 500 + r) * 12;
+                        ctx.fillStyle = '#134e4a';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = 'rgba(94, 234, 212, 0.25)';
+                        ctx.fillRect(x + 8 + wave * 0.2, y + 10, 6, 18);
+                        ctx.fillRect(x + 30 - wave * 0.2, y + 26, 5, 16);
+
+                        // Ha fahíd (tile === 4)
+                        if (tile === 4) {
+                            ctx.fillStyle = '#784b24';
+                            ctx.fillRect(x - 2, y + 6, TILE_SIZE + 4, TILE_SIZE - 12);
+                            ctx.strokeStyle = '#c88a36';
+                            ctx.lineWidth = 2;
+                            ctx.strokeRect(x - 2, y + 6, TILE_SIZE + 4, TILE_SIZE - 12);
+                            // Híd deszkák
+                            ctx.beginPath();
+                            for (let bx = 8; bx < TILE_SIZE; bx += 10) {
+                                ctx.moveTo(x + bx, y + 6);
+                                ctx.lineTo(x + bx, y + TILE_SIZE - 6);
+                            }
+                            ctx.stroke();
+                            ctx.lineWidth = 1;
+                        }
+                    } else if (tile === 5) {
+                        // Mohos erdei szikla
+                        ctx.fillStyle = '#334155';
+                        ctx.beginPath();
+                        ctx.ellipse(x + 25, y + 28, 19, 14, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#22c55e';
+                        ctx.beginPath();
+                        ctx.ellipse(x + 23, y + 22, 13, 7, -0.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // 2. Apró erdei virágok
+            for (const fl of flowers) {
+                ctx.fillStyle = fl.color;
+                ctx.beginPath();
+                ctx.arc(fl.x, fl.y, fl.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 3. Ősi lombok és fák kirajzolása (tile === 1)
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (FOREST_MAP[r][c] === 1) {
+                        const cx = (c + 0.5) * TILE_SIZE;
+                        const cy = (r + 0.5) * TILE_SIZE;
+                        // Fa árnyéka
+                        ctx.fillStyle = 'rgba(4, 12, 8, 0.5)';
+                        ctx.beginPath();
+                        ctx.arc(cx + 3, cy + 6, 22, 0, Math.PI * 2);
+                        ctx.fill();
+                        // Külső lombkorona
+                        ctx.fillStyle = '#1b4332';
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+                        ctx.fill();
+                        // Belső világosabb lomb
+                        ctx.fillStyle = '#2d6a4f';
+                        ctx.beginPath();
+                        ctx.arc(cx - 4, cy - 4, 14, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // 4. Kis kunyhók kirajzolása a fák között
+            for (const cabin of cabins) {
+                const cx = (cabin.col + 0.5) * TILE_SIZE;
+                const cy = (cabin.row + 0.5) * TILE_SIZE;
+
+                // Meleg ablakfény udvara
+                const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 42);
+                glow.addColorStop(0, 'rgba(240, 190, 109, 0.35)');
+                glow.addColorStop(1, 'rgba(240, 190, 109, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Kunyhó alap és tető
+                ctx.fillStyle = '#5c3a21';
+                ctx.fillRect(cx - 18, cy - 10, 36, 24);
+                ctx.fillStyle = cabin.discovered ? '#c88a36' : '#2c4c3b';
+                ctx.beginPath();
+                ctx.moveTo(cx - 22, cy - 8);
+                ctx.lineTo(cx, cy - 24);
+                ctx.lineTo(cx + 22, cy - 8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#f0be6d';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.lineWidth = 1;
+
+                // Világító kis ablak
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(cx - 5, cy - 3, 10, 10);
+            }
+
+            // 5. Gyűjthető világító gombák és gyógynövények
+            const bob = Math.sin(now / 320) * 2.5;
+            for (const item of collectibles) {
+                if (!item.collected) {
+                    const ix = (item.col + 0.5) * TILE_SIZE;
+                    const iy = (item.row + 0.5) * TILE_SIZE + bob;
+
+                    // Varázslatos aura
+                    const aura = ctx.createRadialGradient(ix, iy, 2, ix, iy, 20);
+                    aura.addColorStop(0, item.color + '88');
+                    aura.addColorStop(1, item.color + '00');
+                    ctx.fillStyle = aura;
+                    ctx.beginPath();
+                    ctx.arc(ix, iy, 20, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.font = '20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(item.icon, ix, iy);
+                }
+            }
+
+            // 6. Különös erdei lakók (NPC-k) kirajzolása
+            for (const npc of npcs) {
+                const nx = (npc.col + 0.5) * TILE_SIZE;
+                const ny = (npc.row + 0.5) * TILE_SIZE + Math.sin(now / 400 + npc.col) * 1.5;
+
+                // Talapzat kör
+                ctx.fillStyle = 'rgba(11, 25, 18, 0.7)';
+                ctx.beginPath();
+                ctx.arc(nx, ny + 4, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = npc.color;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.lineWidth = 1;
+
+                ctx.font = '22px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(npc.icon, nx, ny);
+            }
+
+            // 7. Kattintásos úticél jelzője (ha van)
+            if (player.targetX !== null && player.targetY !== null) {
+                ctx.strokeStyle = 'rgba(94, 234, 212, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(player.targetX, player.targetY, 7 + Math.sin(now / 150) * 2, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.lineWidth = 1;
+            }
+
+            // 8. Játékos (Erdei Vándor) kirajzolása
+            const walkBob = Math.abs(Math.sin(player.walkCycle)) * 2;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.beginPath();
+            ctx.ellipse(player.x, player.y + 11, 11, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Vándor köpeny
+            ctx.fillStyle = '#2c4c3b';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y - walkBob, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f0be6d';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.lineWidth = 1;
+
+            // Vándor kapucni / arc
+            ctx.fillStyle = '#e6d5b8';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y - 2 - walkBob, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Lágy türkiz lámpásfény a vándor mellett
+            const lanternGlow = ctx.createRadialGradient(player.x, player.y, 5, player.x, player.y, 85);
+            lanternGlow.addColorStop(0, 'rgba(94, 234, 212, 0.18)');
+            lanternGlow.addColorStop(1, 'rgba(94, 234, 212, 0)');
+            ctx.fillStyle = lanternGlow;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, 85, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 9. Lebegő szentjánosbogarak
+            for (const ff of fireflies) {
+                const alpha = 0.35 + 0.65 * Math.abs(Math.sin(ff.phase));
+                ctx.fillStyle = ff.color;
+                ctx.globalAlpha = alpha;
+                ctx.beginPath();
+                ctx.arc(ff.x, ff.y, 2.3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+
+            // 10. Csillám részecskék
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+
+            // 11. Interakciós buborék ha lakó vagy kunyhó közelében vagyunk
+            drawPrompt();
+        }
+
+        function drawPrompt() {
+            if (!isStarted || isModalOpen) return;
+            const interactRadius = 68;
+            let prompt = null;
+
+            for (const npc of npcs) {
+                const nx = (npc.col + 0.5) * TILE_SIZE;
+                const ny = (npc.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(player.x - nx, player.y - ny) <= interactRadius) {
+                    prompt = { x: nx, y: ny - 26, text: `[E] Beszélgetés` };
+                    break;
+                }
+            }
+
+            if (!prompt) {
+                for (const cabin of cabins) {
+                    const cx = (cabin.col + 0.5) * TILE_SIZE;
+                    const cy = (cabin.row + 0.5) * TILE_SIZE;
+                    if (Math.hypot(player.x - cx, player.y - cy) <= interactRadius + 8) {
+                        prompt = { x: cx, y: cy - 32, text: `[E] Kunyhó története` };
+                        break;
+                    }
+                }
+            }
+
+            if (prompt) {
+                const width = prompt.text.length * 7 + 18;
+                ctx.fillStyle = 'rgba(11, 25, 18, 0.92)';
+                ctx.strokeStyle = '#c88a36';
+                ctx.beginPath();
+                ctx.roundRect(prompt.x - width / 2, prompt.y - 12, width, 24, 7);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#f0be6d';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(prompt.text, prompt.x, prompt.y);
+            }
+        }
+
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            update(dt);
+            draw(now);
+
+            requestAnimationFrame(loop);
+        }
+
+        // Indítás
+        initDecorations();
+        updateHUD();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+
+</html>
