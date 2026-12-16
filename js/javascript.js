@@ -138,18 +138,26 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 });
+function ora(){
+ const clock = document.getElementById("ora")
 
-function ora() 
-{
-    const most = new Date();
-    const oraElem = document.getElementById("ora");
-    if (oraElem) {
-        oraElem.textContent = most.toLocaleTimeString("hu-HU");
+    if(clock){
+        clock.innerText = getTime();
+        setInterval(() => {
+            clock.innerText = getTime();
+        }, 1000)
     }
-}
 
-ora();
+
+    function getTime() {
+        let now = new Date();
+        return String(now.getHours()).padStart(2,'0') + ":" +
+               String(now.getMinutes()).padStart(2,'0') + ":" +
+               String(now.getSeconds()).padStart(2,'0')
+    }
 setInterval(idojaras, 60 * 1000);
+}
+ora();
 
 function randomjatek3() {
     let szam = Math.floor(Math.random() * 8) + 1;
