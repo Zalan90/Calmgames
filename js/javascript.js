@@ -238,6 +238,13 @@ function randomjatek4() {
 
 randomjatek4();
 
+const reklamok = [
+    ["img/reklam1.1.png", "img/reklam2.png"],
+    ["img/reklam3.png", "img/reklam4.png"],
+    ["img/reklam5.png", "img/reklam6.png"],
+    ["img/reklam7.png", "img/reklam8.png"]
+];
+
 document.addEventListener("DOMContentLoaded", function () {
 
     const reklamBal = document.getElementById("reklamBal");
