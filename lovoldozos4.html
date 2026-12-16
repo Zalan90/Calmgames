@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaland Gyűjtemény – Teljes Játékközpont</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: #0b0e14;
+      color: #f1f5f9;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    /* Felső játéksáv */
+    #launcher-bar {
+      width: 960px;
+      max-width: 98vw;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #151b26;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .launcher-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: #fbbf24;
+      letter-spacing: 0.5px;
+      margin-right: 6px;
+    }
+
+    .game-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: #1e293b;
+      border: 1.5px solid #475569;
+      color: #cbd5e1;
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: #fbbf24;
+      color: #fff;
+    }
+
+    .tab-btn.active {
+      background: #78350f;
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+
+    /* Központi játéktér */
+    #stage-frame {
+      position: relative;
+      width: 960px;
+      max-width: 98vw;
+      aspect-ratio: 16 / 9;
+      border: 3px solid #92400e;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #111827;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+    }
+
+    .game-panel {
+      display: none;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .game-panel.active {
+      display: block;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1.5px solid #d97706;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .gold { color: #fbbf24; }
+    .green { color: #4ade80; }
+    .blue { color: #38bdf8; }
+    .red { color: #f87171; }
+    .purple { color: #c084fc; }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid #d97706;
+      padding: 7px 12px;
+      border-radius: 10px;
+      z-index: 5;
+    }
+
+    .action-btn {
+      background: #1e293b;
+      border: 1.5px solid #64748b;
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn.active {
+      background: #78350f;
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+
+    .action-btn.locked {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      font-size: 30px;
+      color: #fbbf24;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .overlay p {
+      max-width: 580px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+      white-space: pre-line;
+    }
+
+    .btn-main {
+      background: linear-gradient(180deg, #f59e0b, #b45309);
+      border: 2px solid #fde68a;
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 10px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .btn-main:hover {
+      filter: brightness(1.1);
+    }
+
+    .heart {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      background: #ef4444;
+      border-radius: 3px;
+      margin-left: 3px;
+    }
+
+    .heart.lost {
+      opacity: 0.2;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Játékválasztó sáv -->
+  <div id="launcher-bar">
+    <span class="launcher-title">KALAND GYŰJTEMÉNY</span>
+    <div class="game-tabs">
+      <button class="tab-btn active" data-game="g1">1. Kiképzőpálya</button>
+      <button class="tab-btn" data-game="g2">2. Túlélő Aréna</button>
+      <button class="tab-btn" data-game="g3">3. Csapatos Küldetés</button>
+      <button class="tab-btn" data-game="g4">4. Éjszakai Őrjárat</button>
+      <button class="tab-btn" data-game="g5">5. Pontossági Kihívás</button>
+      <button class="tab-btn" data-game="g6">6. Gyors Reflexek</button>
+      <button class="tab-btn" data-game="g7">7. Katakombák</button>
+    </div>
+  </div>
+
+  <div id="stage-frame">
+
+    <!-- 1. CÉLKERESZT: KIKÉPZŐPÁLYA -->
+    <div id="panel-g1" class="game-panel active">
+      <canvas id="c1" width="960" height="540" style="cursor: crosshair;"></canvas>
+      <div class="hud-top">
+        <div class="hud-pill">Szakasz: <span id="g1-stage" class="gold">1 / 4</span></div>
+        <div class="hud-pill" id="g1-obj">Cél: Semmisíts meg minden célpontot!</div>
+        <div class="hud-pill">Szél: <span id="g1-wind" class="gold">Szélcsend</span></div>
+        <div class="hud-pill">Idő: <span id="g1-time" class="gold">∞</span></div>
+        <div class="hud-pill">Pont: <span id="g1-score" class="gold">0</span></div>
+      </div>
+      <div class="hud-bottom">
+        <button class="action-btn active" id="g1-b-crossbow">[1] Számszeríj</button>
+        <button class="action-btn locked" id="g1-b-fire">[2] Tűzvető</button>
+        <button class="action-btn locked" id="g1-b-grapple">[3] Csáklya</button>
+        <button class="action-btn" id="g1-b-restart">[R] Újra</button>
+      </div>
+      <div class="overlay" id="g1-ov">
+        <h2 id="g1-ov-t">Célkereszt: Kiképzőpálya</h2>
+        <p id="g1-ov-d">Ismerkedj meg a felszereléssel, célozz pontosan, gyújtsd meg a fáklyákat, és aktiváld a kőgyűrűket! Egér = célzás és lövés, 1-3 = eszköz, R = újraindítás.</p>
+        <button class="btn-main" id="g1-ov-btn">Kiképzés Indítása</button>
+      </div>
+    </div>
+
+    <!-- 2. TÚLÉLŐ ARÉNA -->
+    <div id="panel-g2" class="game-panel">
+      <canvas id="c2" width="960" height="540" style="cursor: crosshair;"></canvas>
+      <div class="hud-top">
+        <div class="hud-pill">Hullám: <span id="g2-wave" class="gold">1</span></div>
+        <div class="hud-pill">Pont: <span id="g2-score" class="gold">0</span></div>
+        <div class="hud-pill">Kombó: <span id="g2-combo" class="gold">x1</span></div>
+        <div class="hud-pill">Rekord: <span id="g2-best" class="green">0</span></div>
+        <div class="hud-pill">Élet:
+          <span class="heart" id="g2-h1"></span><span class="heart" id="g2-h2"></span>
+          <span class="heart" id="g2-h3"></span><span class="heart" id="g2-h4"></span>
+          <span class="heart" id="g2-h5"></span>
+        </div>
+      </div>
+      <div class="overlay" id="g2-ov">
+        <h2 id="g2-ov-t">Túlélő Aréna</h2>
+        <p id="g2-ov-d">Kattints a felbukkanó és mozgó célpontokra! Arany = +100, Kék (gyors) = +250, Zöld = +1 élet, Piros bomba = kerüld el!</p>
+        <button class="btn-main" id="g2-ov-btn">Belépés az Arénába</button>
+      </div>
+    </div>
+
+    <!-- 3. CSAPATOS KÜLDETÉS -->
+    <div id="panel-g3" class="game-panel">
+      <canvas id="c3" width="960" height="540"></canvas>
+      <div class="hud-top">
+        <div class="hud-pill">Aktív: <span id="g3-role" class="blue">Felderítő</span></div>
+        <div class="hud-pill">Cél: 3 feladat + mindenki a célzónába</div>
+        <div class="hud-pill">Idő: <span id="g3-time" class="gold">60 mp</span></div>
+      </div>
+      <div class="hud-bottom">
+        <button class="action-btn active" id="g3-m0">[1] Felderítő</button>
+        <button class="action-btn" id="g3-m1">[2] Mérnök</button>
+        <button class="action-btn" id="g3-m2">[3] Lövész</button>
+        <button class="action-btn" id="g3-act">[SPACE / Katt] Akció</button>
+      </div>
+      <div class="overlay" id="g3-ov">
+        <h2 id="g3-ov-t">Csapatos Küldetés</h2>
+        <p id="g3-ov-d">Mozogj WASD / Nyilakkal, válts csapattagot (1, 2, 3), és használd az akciót (SPACE / klikk) a megfelelő zónánál, majd vidd mindhárom tagot a jobb oldali célzónába!</p>
+        <button class="btn-main" id="g3-ov-btn">Küldetés Indítása</button>
+      </div>
+    </div>
+
+    <!-- 4. ESŐS VILÁGÍTÓTORONY: ÉJSZAKAI ŐRJÁRAT -->
+    <div id="panel-g4" class="game-panel">
+      <canvas id="c4" width="960" height="540" style="cursor: none;"></canvas>
+      <div class="hud-top">
+        <div class="hud-pill">Jelzőfények: <span id="g4-found" class="gold">0 / 6</span></div>
+        <div class="hud-pill">Idő: <span id="g4-time" class="blue">45 mp</span></div>
+      </div>
+      <div class="overlay" id="g4-ov">
+        <h2 id="g4-ov-t">Éjszakai Őrjárat</h2>
+        <p id="g4-ov-d">Viharos éjszaka van. Világítsd meg a partvidéket a lámpáddal, keresd meg a 6 jelzőbóját, és kattints rájuk!</p>
+        <button class="btn-main" id="g4-ov-btn">Őrjárat Indítása</button>
+      </div>
+    </div>
+
+    <!-- 5. ÁRNYÉKVADÁSZ: PONTOSSÁGI KIHÍVÁS -->
+    <div id="panel-g5" class="game-panel">
+      <canvas id="c5" width="960" height="540" style="cursor: crosshair;"></canvas>
+      <div class="hud-top">
+        <div class="hud-pill">Pont: <span id="g5-score" class="purple">0</span></div>
+        <div class="hud-pill">Pontosság: <span id="g5-acc" class="green">100%</span></div>
+        <div class="hud-pill">Idő: <span id="g5-time" class="gold">40 mp</span></div>
+      </div>
+      <div class="overlay" id="g5-ov">
+        <h2 id="g5-ov-t">Árnyékvadász: Pontossági Kihívás</h2>
+        <p id="g5-ov-d">Találd el a felbukkanó célpontokat! A kisebb (távolabbi) célpontok több pontot érnek, az idő előrehaladtával pedig egyre gyorsul a tempó.</p>
+        <button class="btn-main" id="g5-ov-btn">Kihívás Indítása</button>
+      </div>
+    </div>
+
+    <!-- 6. FELHŐVÁROS: GYORS REFLEXEK -->
+    <div id="panel-g6" class="game-panel">
+      <canvas id="c6" width="960" height="540" style="cursor: pointer;"></canvas>
+      <div class="hud-top">
+        <div class="hud-pill">Pont: <span id="g6-score" class="gold">0</span></div>
+        <div class="hud-pill">JELZÉS: <span id="g6-signal">---</span></div>
+        <div class="hud-pill">Reakció: <span id="g6-react" class="green">-- ms</span></div>
+      </div>
+      <div class="overlay" id="g6-ov">
+        <h2 id="g6-ov-t">Felhőváros: Gyors Reflexek</h2>
+        <p id="g6-ov-d">Kövesd a felső színjelzést, és kattints minél gyorsabban a megfelelő színű égi célpontra!</p>
+        <button class="btn-main" id="g6-ov-btn">Játék Indítása</button>
+      </div>
+    </div>
+
+    <!-- 7. KATAKOMBÁK -->
+    <div id="panel-g7" class="game-panel">
+      <canvas id="c7" width="960" height="540"></canvas>
+      <div class="hud-top">
+        <div class="hud-pill">Rúnakövek: <span id="g7-relics" class="blue">0 / 4</span></div>
+        <div class="hud-pill">Élet: <span id="g7-hp" class="red">3</span></div>
+        <div class="hud-pill">Kijárat: <span id="g7-exit" class="gold">ZÁRVA</span></div>
+      </div>
+      <div class="overlay" id="g7-ov">
+        <h2 id="g7-ov-t">Katakombák</h2>
+        <p id="g7-ov-d">Mozogj WASD / Nyilakkal a sötét katakombákban, gyűjtsd össze mind a 4 rúnakövet a kijárat megnyitásához, és kerüld el a villogó csapdákat!</p>
+        <button class="btn-main" id="g7-ov-btn">Belépés a Katakombába</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // FŐ MENÜ ÉS JÁTÉKVÁLTÓ
+    // =========================================================================
+    let activeGameId = 'g1';
+    const keys = {};
+
+    function pauseAllGames() {
+      g1.running = false;
+      g2.running = false;
+      g3.running = false;
+      g4.running = false;
+      g5.running = false;
+      g6.running = false;
+      g7.running = false;
+    }
+
+    function switchGame(gameId) {
+      pauseAllGames();
+      activeGameId = gameId;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.game === gameId);
+      });
+      document.querySelectorAll('.game-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === 'panel-' + gameId);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchGame(btn.dataset.game));
+    });
+
+    // =========================================================================
+    // 1. CÉLKERESZT: KIKÉPZŐPÁLYA
+    // =========================================================================
+    const g1 = (() => {
+      const canvas = document.getElementById('c1');
+      const ctx = canvas.getContext('2d');
+      const ov = document.getElementById('g1-ov');
+      const player = { x: 110, y: 435 };
+
+      const STAGES = [
+        {
+          title: '1. Szakasz: Alapvető Célzás',
+          desc: 'Használd a Számszeríjat [1]! Találd el a céltáblákat és agyagedényeket.',
+          obj: 'Semmisíts meg minden célpontot!',
+          unlocks: ['crossbow'], wind: 0, timeLimit: null,
+          targets: [
+            { type: 'target', x: 420, y: 360, r: 30, vx: 0, vy: 0, active: true },
+            { type: 'pot', x: 580, y: 410, r: 22, vx: 0, vy: 0, active: true },
+            { type: 'target', x: 740, y: 260, r: 28, vx: 0, vy: 0, active: true },
+            { type: 'pot', x: 840, y: 390, r: 22, vx: 0, vy: 0, active: true }
+          ]
+        },
+        {
+          title: '2. Szakasz: Felszerelés Használata',
+          desc: 'Megnyílt a Tűzvető [2] és a Csáklya [3]! Gyújtsd meg a fáklyákat, és aktiváld a kőgyűrűt!',
+          obj: 'Használd a megfelelő eszközt!',
+          unlocks: ['crossbow', 'fire', 'grapple'], wind: 0, timeLimit: null,
+          targets: [
+            { type: 'brazier', x: 380, y: 390, r: 26, vx: 0, vy: 0, active: true },
+            { type: 'ring', x: 560, y: 170, r: 30, vx: 0, vy: 0, active: true },
+            { type: 'brazier', x: 730, y: 370, r: 26, vx: 0, vy: 0, active: true },
+            { type: 'target', x: 840, y: 240, r: 28, vx: 0, vy: 0, active: true }
+          ]
+        },
+        {
+          title: '3. Szakasz: Mozgó Célpontok',
+          desc: 'A célpontok mozognak! Számíts a pályájukra és időzítsd a lövéseket.',
+          obj: 'Találd el a mozgó célpontokat!',
+          unlocks: ['crossbow', 'fire', 'grapple'], wind: 0, timeLimit: null,
+          targets: [
+            { type: 'target', x: 450, y: 220, r: 28, vx: 0, vy: 110, minY: 140, maxY: 380, active: true },
+            { type: 'brazier', x: 630, y: 350, r: 26, vx: 95, vy: 0, minX: 520, maxX: 760, active: true },
+            { type: 'ring', x: 780, y: 160, r: 30, vx: -90, vy: 0, minX: 650, maxX: 860, active: true },
+            { type: 'pot', x: 860, y: 310, r: 24, vx: 0, vy: -130, minY: 180, maxY: 420, active: true }
+          ]
+        },
+        {
+          title: '4. Szakasz: Mestervizsga (Szél + Idő)',
+          desc: 'Erős oldalszél fúj! Kompenzáld a szélhatást, és teljesítsd 45 mp alatt!',
+          obj: 'Teljesítsd a vizsgát időben!',
+          unlocks: ['crossbow', 'fire', 'grapple'], wind: -120, timeLimit: 45,
+          targets: [
+            { type: 'target', x: 430, y: 270, r: 26, vx: 0, vy: 120, minY: 150, maxY: 390, active: true },
+            { type: 'brazier', x: 590, y: 380, r: 25, vx: 0, vy: 0, active: true },
+            { type: 'ring', x: 710, y: 150, r: 28, vx: 100, vy: 0, minX: 620, maxX: 840, active: true },
+            { type: 'target', x: 850, y: 290, r: 26, vx: 0, vy: -140, minY: 150, maxY: 410, active: true },
+            { type: 'brazier', x: 870, y: 420, r: 25, vx: 0, vy: 0, active: true }
+          ]
+        }
+      ];
+
+      const api = {
+        running: false, stageIdx: 0, score: 0, tool: 'crossbow',
+        unlocked: ['crossbow'], mx: 480, my: 270, wind: 0, timeLeft: null,
+        targets: [], projectiles: [], texts: []
+      };
+
+      const btns = {
+        crossbow: document.getElementById('g1-b-crossbow'),
+        fire: document.getElementById('g1-b-fire'),
+        grapple: document.getElementById('g1-b-grapple')
+      };
+
+      function selectTool(t) {
+        if (!api.unlocked.includes(t)) return;
+        api.tool = t;
+        Object.keys(btns).forEach(k => btns[k].classList.toggle('active', k === t));
+      }
+
+      function loadStage(idx) {
+        const st = STAGES[idx];
+        api.stageIdx = idx;
+        api.unlocked = [...st.unlocks];
+        if (!api.unlocked.includes(api.tool)) api.tool = 'crossbow';
+        api.wind = st.wind;
+        api.timeLeft = st.timeLimit;
+        api.targets = st.targets.map(x => ({ ...x }));
+        api.projectiles = [];
+        api.texts = [];
+
+        Object.keys(btns).forEach(k => btns[k].classList.toggle('locked', !api.unlocked.includes(k)));
+        selectTool(api.tool);
+        document.getElementById('g1-stage').textContent = `${idx + 1} / 4`;
+        document.getElementById('g1-obj').textContent = st.obj;
+        document.getElementById('g1-wind').textContent = api.wind === 0 ? 'Szélcsend' : `${Math.abs(api.wind / 6)} km/h ◄`;
+        document.getElementById('g1-time').textContent = api.timeLeft !== null ? `${api.timeLeft} mp` : '∞';
+      }
+
+      function showOv(t, d, b, cb) {
+        document.getElementById('g1-ov-t').textContent = t;
+        document.getElementById('g1-ov-d').textContent = d;
+        const btn = document.getElementById('g1-ov-btn');
+        btn.textContent = b;
+        ov.classList.remove('hidden');
+        btn.onclick = () => { ov.classList.add('hidden'); cb(); };
+      }
+
+      function shoot() {
+        if (!api.running || activeGameId !== 'g1') return;
+        const ang = Math.atan2(api.my - (player.y - 35), api.mx - player.x);
+        const spd = api.tool === 'fire' ? 680 : api.tool === 'grapple' ? 920 : 820;
+        const grav = api.tool === 'fire' ? 190 : api.tool === 'grapple' ? 140 : 280;
+        api.projectiles.push({ type: api.tool, x: player.x + 20, y: player.y - 35, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, grav, active: true });
+      }
+
+      function update(dt) {
+        if (!api.running) return;
+        if (api.timeLeft !== null) {
+          api.timeLeft -= dt;
+          document.getElementById('g1-time').textContent = `${Math.max(0, Math.ceil(api.timeLeft))} mp`;
+          if (api.timeLeft <= 0) {
+            api.running = false;
+            showOv('Lejárt az idő!', 'Próbáld újra a mestervizsgát!', 'Újra', () => { loadStage(api.stageIdx); api.running = true; });
+            return;
+          }
+        }
+
+        for (const t of api.targets) {
+          if (!t.active) continue;
+          if (t.vx) { t.x += t.vx * dt; if (t.x < t.minX || t.x > t.maxX) t.vx *= -1; }
+          if (t.vy) { t.y += t.vy * dt; if (t.y < t.minY || t.y > t.maxY) t.vy *= -1; }
+        }
+
+        for (const p of api.projectiles) {
+          if (!p.active) continue;
+          p.vx += api.wind * dt;
+          p.vy += p.grav * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+
+          for (const t of api.targets) {
+            if (!t.active) continue;
+            const d = Math.hypot(p.x - t.x, p.y - t.y);
+            if (d <= t.r + 8) {
+              p.active = false;
+              const ok = (p.type === 'crossbow' && (t.type === 'target' || t.type === 'pot')) ||
+                         (p.type === 'fire' && t.type === 'brazier') ||
+                         (p.type === 'grapple' && t.type === 'ring');
+              if (ok) {
+                t.active = false;
+                const pts = (t.type === 'target' && d < t.r * 0.38) ? 200 : 120;
+                api.score += pts;
+                document.getElementById('g1-score').textContent = api.score;
+                api.texts.push({ x: t.x, y: t.y - 18, text: `+${pts}`, color: '#4ade80', alpha: 1 });
+              } else {
+                api.texts.push({ x: t.x, y: t.y - 18, text: 'Rossz eszköz!', color: '#f87171', alpha: 1 });
+              }
+              break;
+            }
+          }
+          if (p.x > 1010 || p.y > 590 || p.x < -50) p.active = false;
+        }
+        api.projectiles = api.projectiles.filter(p => p.active);
+        api.texts.forEach(x => { x.y -= 35 * dt; x.alpha -= dt; });
+        api.texts = api.texts.filter(x => x.alpha > 0);
+
+        if (api.targets.every(t => !t.active)) {
+          api.running = false;
+          if (api.stageIdx + 1 < STAGES.length) {
+            const nxt = STAGES[api.stageIdx + 1];
+            showOv('Szakasz Teljesítve!', `${nxt.title}\n${nxt.desc}`, 'Tovább', () => { loadStage(api.stageIdx + 1); api.running = true; });
+          } else {
+            showOv('Kiképzés Teljesítve!', `Végső pontszám: ${api.score}`, 'Újra az elejéről', () => { api.score = 0; document.getElementById('g1-score').textContent = '0'; loadStage(0); api.running = true; });
+          }
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = '#1e2c2a';
+        ctx.fillRect(0, 0, 960, 540);
+        ctx.fillStyle = '#29231b';
+        ctx.fillRect(0, 465, 960, 75);
+        ctx.fillStyle = '#473c2e';
+        ctx.fillRect(30, 445, 165, 30);
+
+        for (const t of api.targets) {
+          ctx.save();
+          ctx.translate(t.x, t.y);
+          if (!t.active && t.type !== 'brazier' && t.type !== 'ring') ctx.globalAlpha = 0.25;
+          if (t.type === 'target') {
+            ctx.fillStyle = '#d9cbb8'; ctx.beginPath(); ctx.arc(0, 0, t.r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#b8332a'; ctx.beginPath(); ctx.arc(0, 0, t.r * 0.65, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f5b942'; ctx.beginPath(); ctx.arc(0, 0, t.r * 0.35, 0, Math.PI * 2); ctx.fill();
+          } else if (t.type === 'pot') {
+            if (t.active) { ctx.fillStyle = '#b5653b'; ctx.beginPath(); ctx.arc(0, 0, t.r, 0, Math.PI * 2); ctx.fill(); }
+          } else if (t.type === 'brazier') {
+            ctx.fillStyle = '#4a4742'; ctx.fillRect(-16, -6, 32, 16);
+            ctx.fillStyle = t.active ? '#ff9d3b' : '#4ade80';
+            ctx.beginPath(); ctx.arc(0, -12, 10, 0, Math.PI * 2); ctx.fill();
+          } else if (t.type === 'ring') {
+            ctx.strokeStyle = t.active ? '#38bdf8' : '#4ade80';
+            ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, t.r * 0.75, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Játékos
+        ctx.fillStyle = '#c48f45';
+        ctx.fillRect(player.x - 10, player.y - 42, 20, 42);
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(player.x, player.y - 52, 10, 0, Math.PI * 2); ctx.fill();
+
+        for (const p of api.projectiles) {
+          ctx.fillStyle = p.type === 'fire' ? '#ff6a1a' : p.type === 'grapple' ? '#38bdf8' : '#fde047';
+          ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill();
+        }
+
+        for (const x of api.texts) {
+          ctx.save(); ctx.globalAlpha = Math.max(0, x.alpha); ctx.fillStyle = x.color;
+          ctx.font = 'bold 15px sans-serif'; ctx.fillText(x.text, x.x, x.y); ctx.restore();
+        }
+      }
+
+      canvas.addEventListener('mousemove', e => {
+        const r = canvas.getBoundingClientRect();
+        api.mx = ((e.clientX - r.left) / r.width) * 960;
+        api.my = ((e.clientY - r.top) / r.height) * 540;
+      });
+      canvas.addEventListener('mousedown', e => { if (e.button === 0) shoot(); });
+      btns.crossbow.onclick = () => selectTool('crossbow');
+      btns.fire.onclick = () => selectTool('fire');
+      btns.grapple.onclick = () => selectTool('grapple');
+      document.getElementById('g1-b-restart').onclick = () => { if (api.running) loadStage(api.stageIdx); };
+      document.getElementById('g1-ov-btn').onclick = () => { ov.classList.add('hidden'); api.running = true; };
+      loadStage(0);
+
+      return { api, update, draw, selectTool, loadStage };
+    })();
+
+    // =========================================================================
+    // 2. TÚLÉLŐ ARÉNA
+    // =========================================================================
+    const g2 = (() => {
+      const canvas = document.getElementById('c2');
+      const ctx = canvas.getContext('2d');
+      const ov = document.getElementById('g2-ov');
+      let best = parseInt(localStorage.getItem('tulelo_arena_best') || '0', 10);
+      document.getElementById('g2-best').textContent = best;
+
+      const api = { running: false, score: 0, combo: 1, wave: 1, lives: 5, elapsed: 0, spawnTimer: 0, targets: [], texts: [] };
+      const hearts = [1, 2, 3, 4, 5].map(i => document.getElementById('g2-h' + i));
+
+      function hud() {
+        document.getElementById('g2-wave').textContent = api.wave;
+        document.getElementById('g2-score').textContent = api.score;
+        document.getElementById('g2-combo').textContent = 'x' + api.combo;
+        document.getElementById('g2-best').textContent = best;
+        hearts.forEach((h, i) => h.classList.toggle('lost', i >= api.lives));
+      }
+
+      function start() {
+        api.running = true; api.score = 0; api.combo = 1; api.wave = 1; api.lives = 5;
+        api.elapsed = 0; api.spawnTimer = 0.2; api.targets = []; api.texts = [];
+        hud(); ov.classList.add('hidden');
+      }
+
+      function hitLife(x, y, txt) {
+        api.lives = Math.max(0, api.lives - 1);
+        api.combo = 1;
+        api.texts.push({ x, y, text: txt, color: '#f87171', alpha: 1 });
+        hud();
+        if (api.lives <= 0) {
+          api.running = false;
+          document.getElementById('g2-ov-t').textContent = 'Vége a Menetnek!';
+          document.getElementById('g2-ov-d').textContent = `Pontszámod: ${api.score} | Rekord: ${best}`;
+          document.getElementById('g2-ov-btn').textContent = 'Újra';
+          ov.classList.remove('hidden');
+        }
+      }
+
+      function spawn() {
+        const roll = Math.random();
+        let type = 'normal', r = 28, life = Math.max(1.3, 2.6 - api.wave * 0.12);
+        let vx = (Math.random() - 0.5) * (70 + api.wave * 18);
+        let vy = (Math.random() - 0.5) * (70 + api.wave * 18);
+        if (roll < 0.16 && api.wave >= 2) { type = 'bomb'; r = 25; life = 2.1; }
+        else if (roll < 0.25 && api.lives < 5) { type = 'heal'; r = 22; life = 1.8; }
+        else if (roll < 0.52) { type = 'fast'; r = 23; vx = (Math.random() < 0.5 ? -1 : 1) * (150 + api.wave * 22); }
+        api.targets.push({ type, x: 90 + Math.random() * 780, y: 95 + Math.random() * 360, r, vx, vy, life, maxLife: life });
+      }
+
+      function update(dt) {
+        if (!api.running) return;
+        api.elapsed += dt;
+        api.wave = 1 + Math.floor(api.elapsed / 15);
+        api.spawnTimer -= dt;
+        if (api.spawnTimer <= 0) { spawn(); api.spawnTimer = Math.max(0.42, 1.1 - api.wave * 0.08); }
+
+        for (const t of api.targets) {
+          t.x += t.vx * dt; t.y += t.vy * dt;
+          if (t.x - t.r < 40 || t.x + t.r > 920) t.vx *= -1;
+          if (t.y - t.r < 70 || t.y + t.r > 495) t.vy *= -1;
+          t.life -= dt;
+          if (t.life <= 0) { t.dead = true; if (t.type !== 'bomb' && t.type !== 'heal') hitLife(t.x, t.y, 'KICSÚSZOTT!'); }
+        }
+        api.targets = api.targets.filter(t => !t.dead);
+        api.texts.forEach(x => { x.y -= 40 * dt; x.alpha -= dt; });
+        api.texts = api.texts.filter(x => x.alpha > 0);
+      }
+
+      function draw() {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 960, 540);
+        for (const t of api.targets) {
+          ctx.save(); ctx.translate(t.x, t.y);
+          ctx.fillStyle = t.type === 'bomb' ? '#dc2626' : t.type === 'heal' ? '#16a34a' : t.type === 'fast' ? '#0284c7' : '#f59e0b';
+          ctx.beginPath(); ctx.arc(0, 0, t.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, t.r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (t.life / t.maxLife)); ctx.stroke();
+          ctx.restore();
+        }
+        for (const x of api.texts) {
+          ctx.save(); ctx.globalAlpha = Math.max(0, x.alpha); ctx.fillStyle = x.color;
+          ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(x.text, x.x, x.y); ctx.restore();
+        }
+      }
+
+      canvas.addEventListener('mousedown', e => {
+        if (!api.running) return;
+        const r = canvas.getBoundingClientRect();
+        const mx = ((e.clientX - r.left) / r.width) * 960;
+        const my = ((e.clientY - r.top) / r.height) * 540;
+        for (let i = api.targets.length - 1; i >= 0; i--) {
+          const t = api.targets[i];
+          if (Math.hypot(mx - t.x, my - t.y) <= t.r + 4) {
+            api.targets.splice(i, 1);
+            if (t.type === 'bomb') hitLife(t.x, t.y, 'CSAPDA!');
+            else if (t.type === 'heal') { api.lives = Math.min(5, api.lives + 1); api.score += 150 * api.combo; api.texts.push({ x: t.x, y: t.y, text: '+1 ÉLET', color: '#4ade80', alpha: 1 }); }
+            else {
+              const pts = (t.type === 'fast' ? 250 : 100) * api.combo;
+              api.score += pts; api.combo = Math.min(10, api.combo + 1);
+              api.texts.push({ x: t.x, y: t.y, text: `+${pts}`, color: '#fde047', alpha: 1 });
+            }
+            if (api.score > best) { best = api.score; localStorage.setItem('tulelo_arena_best', best); }
+            hud(); break;
+          }
+        }
+      });
+      document.getElementById('g2-ov-btn').onclick = start;
+      return { api, update, draw };
+    })();
+
+    // =========================================================================
+    // 3. CSAPATOS KÜLDETÉS
+    // =========================================================================
+    const g3 = (() => {
+      const canvas = document.getElementById('c3');
+      const ctx = canvas.getContext('2d');
+      const ov = document.getElementById('g3-ov');
+      const members = [
+        { name: 'Felderítő', color: '#38bdf8', x: 100, y: 150, speed: 220, type: 'scout' },
+        { name: 'Mérnök', color: '#fbbf24', x: 100, y: 270, speed: 175, type: 'engineer' },
+        { name: 'Lövész', color: '#f87171', x: 100, y: 390, speed: 190, type: 'sniper' }
+      ];
+      const api = { running: false, timeLeft: 60, activeIdx: 0, tasks: [], texts: [] };
+
+      function sel(i) {
+        api.activeIdx = i;
+        document.getElementById('g3-role').textContent = members[i].name;
+        [0, 1, 2].forEach(idx => document.getElementById('g3-m' + idx).classList.toggle('active', idx === i));
+      }
+
+      function reset() {
+        api.timeLeft = 60; members[0].x = 100; members[0].y = 150; members[1].x = 100; members[1].y = 270; members[2].x = 100; members[2].y = 390;
+        api.tasks = [
+          { type: 'scout', x: 340, y: 140, r: 30, done: false, label: 'Felderítő [1]' },
+          { type: 'engineer', x: 520, y: 270, r: 30, done: false, label: 'Mérnök [2]' },
+          { type: 'sniper', x: 420, y: 410, r: 30, done: false, label: 'Lövész [3]' }
+        ];
+        api.texts = []; sel(0);
+      }
+
+      function act() {
+        if (!api.running || activeGameId !== 'g3') return;
+        const m = members[api.activeIdx];
+        for (const t of api.tasks) {
+          if (!t.done && Math.hypot(m.x - t.x, m.y - t.y) <= (m.type === 'sniper' ? 220 : 65)) {
+            if (t.type === m.type) { t.done = true; api.texts.push({ x: t.x, y: t.y - 16, text: 'KÉSZ!', color: '#4ade80', alpha: 1 }); }
+            else api.texts.push({ x: m.x, y: m.y - 20, text: 'Másik tag kell!', color: '#f87171', alpha: 1 });
+            return;
+          }
+        }
+      }
+
+      function update(dt) {
+        if (!api.running) return;
+        api.timeLeft -= dt;
+        document.getElementById('g3-time').textContent = Math.max(0, Math.ceil(api.timeLeft)) + ' mp';
+        if (api.timeLeft <= 0) { api.running = false; document.getElementById('g3-ov-t').textContent = 'Lejárt az idő!'; document.getElementById('g3-ov-d').textContent = 'Próbáld újra!'; ov.classList.remove('hidden'); return; }
+
+        const m = members[api.activeIdx];
+        let dx = 0, dy = 0;
+        if (keys['w'] || keys['arrowup']) dy -= 1;
+        if (keys['s'] || keys['arrowdown']) dy += 1;
+        if (keys['a'] || keys['arrowleft']) dx -= 1;
+        if (keys['d'] || keys['arrowright']) dx += 1;
+        if (dx || dy) { const l = Math.hypot(dx, dy); m.x = Math.max(35, Math.min(925, m.x + (dx / l) * m.speed * dt)); m.y = Math.max(65, Math.min(475, m.y + (dy / l) * m.speed * dt)); }
+
+        api.texts.forEach(x => { x.y -= 35 * dt; x.alpha -= dt; });
+        api.texts = api.texts.filter(x => x.alpha > 0);
+        if (api.tasks.every(t => t.done) && members.every(mem => mem.x >= 800)) {
+          api.running = false;
+          document.getElementById('g3-ov-t').textContent = 'Küldetés Sikeres!';
+          document.getElementById('g3-ov-d').textContent = `Hátralévő idő: ${Math.ceil(api.timeLeft)} mp`;
+          ov.classList.remove('hidden');
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = '#16202c'; ctx.fillRect(0, 0, 960, 540);
+        const open = api.tasks.every(t => t.done);
+        ctx.fillStyle = open ? 'rgba(74,222,128,0.2)' : 'rgba(148,163,184,0.1)';
+        ctx.fillRect(800, 60, 140, 420);
+        ctx.strokeStyle = open ? '#4ade80' : '#64748b'; ctx.lineWidth = 3; ctx.strokeRect(800, 60, 140, 420);
+
+        for (const t of api.tasks) {
+          ctx.fillStyle = t.done ? '#22c55e' : '#334155';
+          ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(t.done ? 'KÉSZ' : t.label, t.x, t.y - t.r - 6);
+        }
+        members.forEach((m, i) => {
+          ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(m.x, m.y, 16, 0, Math.PI * 2); ctx.fill();
+          if (i === api.activeIdx) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(m.x, m.y, 22, 0, Math.PI * 2); ctx.stroke(); }
+        });
+        for (const x of api.texts) { ctx.save(); ctx.globalAlpha = Math.max(0, x.alpha); ctx.fillStyle = x.color; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(x.text, x.x, x.y); ctx.restore(); }
+      }
+
+      [0, 1, 2].forEach(i => document.getElementById('g3-m' + i).onclick = () => sel(i));
+      document.getElementById('g3-act').onclick = act;
+      canvas.addEventListener('mousedown', act);
+      document.getElementById('g3-ov-btn').onclick = () => { reset(); ov.classList.add('hidden'); api.running = true; };
+      return { api, update, draw, sel, act };
+    })();
+
+    // =========================================================================
+    // 4. ESŐS VILÁGÍTÓTORONY: ÉJSZAKAI ŐRJÁRAT
+    // =========================================================================
+    const g4 = (() => {
+      const canvas = document.getElementById('c4');
+      const ctx = canvas.getContext('2d');
+      const ov = document.getElementById('g4-ov');
+      const api = { running: false, timeLeft: 45, mx: 480, my: 270, beacons: [] };
+      const rain = Array.from({ length: 100 }, () => ({ x: Math.random() * 960, y: Math.random() * 540, s: 450 + Math.random() * 200 }));
+
+      function init() {
+        api.timeLeft = 45;
+        api.beacons = Array.from({ length: 6 }, () => ({ x: 110 + Math.random() * 740, y: 110 + Math.random() * 340, found: false }));
+        document.getElementById('g4-found').textContent = '0 / 6';
+      }
+
+      function update(dt) {
+        if (!api.running) return;
+        api.timeLeft -= dt;
+        document.getElementById('g4-time').textContent = Math.max(0, Math.ceil(api.timeLeft)) + ' mp';
+        rain.forEach(r => { r.x -= 80 * dt; r.y += r.s * dt; if (r.y > 540) { r.y = -15; r.x = Math.random() * 1040; } });
+        if (api.timeLeft <= 0) { api.running = false; document.getElementById('g4-ov-t').textContent = 'Lejárt az idő!'; document.getElementById('g4-ov-d').textContent = 'Próbáld újra!'; ov.classList.remove('hidden'); }
+      }
+
+      function draw() {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 960, 540);
+        api.beacons.forEach(b => {
+          ctx.fillStyle = b.found ? '#4ade80' : '#facc15';
+          ctx.beginPath(); ctx.arc(b.x, b.y, 14, 0, Math.PI * 2); ctx.fill();
+        });
+        const grad = ctx.createRadialGradient(api.mx, api.my, 25, api.mx, api.my, 135);
+        grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(2,4,9,0.96)');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 960, 540);
+        ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.beginPath();
+        rain.forEach(r => { ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 4, r.y + 12); });
+        ctx.stroke();
+      }
+
+      canvas.addEventListener('mousemove', e => { const r = canvas.getBoundingClientRect(); api.mx = ((e.clientX - r.left) / r.width) * 960; api.my = ((e.clientY - r.top) / r.height) * 540; });
+      canvas.addEventListener('mousedown', () => {
+        if (!api.running) return;
+        api.beacons.forEach(b => {
+          if (!b.found && Math.hypot(api.mx - b.x, api.my - b.y) <= 32) {
+            b.found = true;
+            const c = api.beacons.filter(x => x.found).length;
+            document.getElementById('g4-found').textContent = `${c} / 6`;
+            if (c === 6) { api.running = false; document.getElementById('g4-ov-t').textContent = 'Őrjárat Teljesítve!'; document.getElementById('g4-ov-d').textContent = `Hátralévő idő: ${Math.ceil(api.timeLeft)} mp`; ov.classList.remove('hidden'); }
+          }
+        });
+      });
+      document.getElementById('g4-ov-btn').onclick = () => { init(); ov.classList.add('hidden'); api.running = true; };
+      return { api, update, draw };
+    })();
+
+    // =========================================================================
+    // 5. ÁRNYÉKVADÁSZ: PONTOSSÁGI KIHÍVÁS
+    // =========================================================================
+    const g5 = (() => {
+      const canvas = document.getElementById('c5');
+      const ctx = canvas.getContext('2d');
+      const ov = document.getElementById('g5-ov');
+      const api = { running: false, score: 0, shots: 0, hits: 0, timeLeft: 40, spawnTimer: 0, targets: [], texts: [] };
+
+      function hud() {
+        document.getElementById('g5-score').textContent = api.score;
+        document.getElementById('g5-acc').textContent = (api.shots === 0 ? 100 : Math.round((api.hits / api.shots) * 100)) + '%';
+        document.getElementById('g5-time').textContent = Math.max(0, Math.ceil(api.timeLeft)) + ' mp';
+      }
+
+      function spawn() {
+        const tiers = [{ r: 34, pts: 100, color: '#a855f7' }, { r: 22, pts: 200, color: '#ec4899' }, { r: 14, pts: 350, color: '#38bdf8' }];
+        const t = tiers[Math.floor(Math.random() * tiers.length)];
+        const life = Math.max(0.85, 2.1 * (1 - (40 - api.timeLeft) / 65));
+        api.targets.push({ ...t, x: 80 + Math.random() * 800, y: 90 + Math.random() * 380, life, maxLife: life });
+      }
+
+      function update(dt) {
+        if (!api.running) return;
+        api.timeLeft -= dt; hud();
+        if (api.timeLeft <= 0) { api.running = false; document.getElementById('g5-ov-t').textContent = 'Kihívás Vége!'; document.getElementById('g5-ov-d').textContent = `Pontszám: ${api.score}`; ov.classList.remove('hidden'); return; }
+        api.spawnTimer -= dt;
+        if (api.spawnTimer <= 0) { spawn(); api.spawnTimer = Math.max(0.45, 0.9 - (40 - api.timeLeft) * 0.01); }
+        api.targets.forEach(t => t.life -= dt);
+        api.targets = api.targets.filter(t => t.life > 0);
+        api.texts.forEach(x => { x.y -= 35 * dt; x.alpha -= dt; });
+        api.texts = api.texts.filter(x => x.alpha > 0);
+      }
+
+      function draw() {
+        ctx.fillStyle = '#141020'; ctx.fillRect(0, 0, 960, 540);
+        api.targets.forEach(t => {
+          ctx.fillStyle = t.color; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (t.life / t.maxLife)); ctx.stroke();
+        });
+        for (const x of api.texts) { ctx.save(); ctx.globalAlpha = Math.max(0, x.alpha); ctx.fillStyle = x.color; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(x.text, x.x, x.y); ctx.restore(); }
+      }
+
+      canvas.addEventListener('mousedown', e => {
+        if (!api.running) return;
+        api.shots++;
+        const r = canvas.getBoundingClientRect();
+        const mx = ((e.clientX - r.left) / r.width) * 960;
+        const my = ((e.clientY - r.top) / r.height) * 540;
+        for (let i = api.targets.length - 1; i >= 0; i--) {
+          const t = api.targets[i];
+          if (Math.hypot(mx - t.x, my - t.y) <= t.r + 4) {
+            api.hits++; api.score += t.pts;
+            api.texts.push({ x: t.x, y: t.y, text: `+${t.pts}`, color: t.color, alpha: 1 });
+            api.targets.splice(i, 1); break;
+          }
+        }
+        hud();
+      });
+      document.getElementById('g5-ov-btn').onclick = () => {
+        api.score = 0; api.shots = 0; api.hits = 0; api.timeLeft = 40; api.targets = []; api.texts = [];
+        hud(); ov.classList.add('hidden'); api.running = true;
+      };
+      return { api, update, draw };
+    })();
+
+    // =========================================================================
+    // 6. FELHŐVÁROS: GYORS REFLEXEK
+    // =========================================================================
+    const g6 = (() => {
+      const canvas = document.getElementById('c6');
+      const ctx = canvas.getContext('2d');
+      const ov = document.getElementById('g6-ov');
+      const COLORS = [{ id: 'blue', name: 'KÉK', hex: '#2563eb' }, { id: 'gold', name: 'ARANY', hex: '#eab308' }, { id: 'green', name: 'ZÖLD', hex: '#16a34a' }, { id: 'red', name: 'PIROS', hex: '#dc2626' }];
+      const api = { running: false, score: 0, timer: 2.4, maxTimer: 2.4, startTs: 0, target: null, nodes: [] };
+
+      function nextRound() {
+        api.maxTimer = Math.max(0.85, 2.3 - api.score * 0.05);
+        api.timer = api.maxTimer; api.startTs = performance.now();
+        const shuf = [...COLORS].sort(() => Math.random() - 0.5);
+        const pos = [{ x: 240, y: 200 }, { x: 720, y: 200 }, { x: 240, y: 390 }, { x: 720, y: 390 }];
+        api.nodes = pos.map((p, i) => ({ ...p, r: 42, color: shuf[i] }));
+        api.target = COLORS[Math.floor(Math.random() * COLORS.length)];
+        const el = document.getElementById('g6-signal');
+        el.textContent = api.target.name; el.style.color = api.target.hex;
+      }
+
+      function over(msg) {
+        api.running = false;
+        document.getElementById('g6-ov-t').textContent = 'Vége a Menetnek!';
+        document.getElementById('g6-ov-d').textContent = `${msg} Pontszám: ${api.score}`;
+        ov.classList.remove('hidden');
+      }
+
+      function update(dt) {
+        if (!api.running) return;
+        api.timer -= dt;
+        if (api.timer <= 0) over('Kifutottál az időből!');
+      }
+
+      function draw() {
+        const g = ctx.createLinearGradient(0, 0, 0, 540);
+        g.addColorStop(0, '#0369a1'); g.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 960, 540);
+        if (api.running) {
+          ctx.fillStyle = 'rgba(15,23,42,0.4)'; ctx.fillRect(300, 72, 360, 10);
+          ctx.fillStyle = '#fde047'; ctx.fillRect(300, 72, 360 * Math.max(0, api.timer / api.maxTimer), 10);
+        }
+        api.nodes.forEach(n => {
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(n.x, n.y + 24, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = n.color.hex; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(n.x, n.y - 10, n.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+      }
+
+      canvas.addEventListener('mousedown', e => {
+        if (!api.running) return;
+        const r = canvas.getBoundingClientRect();
+        const mx = ((e.clientX - r.left) / r.width) * 960;
+        const my = ((e.clientY - r.top) / r.height) * 540;
+        for (const n of api.nodes) {
+          if (Math.hypot(mx - n.x, my - (n.y - 10)) <= n.r + 6) {
+            if (n.color.id === api.target.id) {
+              document.getElementById('g6-react').textContent = Math.round(performance.now() - api.startTs) + ' ms';
+              api.score++; document.getElementById('g6-score').textContent = api.score; nextRound();
+            } else over('Rossz színre kattintottál!');
+            return;
+          }
+        }
+      });
+      document.getElementById('g6-ov-btn').onclick = () => { api.score = 0; document.getElementById('g6-score').textContent = '0'; nextRound(); ov.classList.add('hidden'); api.running = true; };
+      return { api, update, draw };
+    })();
+
+    // =========================================================================
+    // 7. KATAKOMBÁK
+    // =========================================================================
+    const g7 = (() => {
+      const canvas = document.getElementById('c7');
+      const ctx = canvas.getContext('2d');
+      const ov = document.getElementById('g7-ov');
+      const player = { x: 80, y: 80, r: 14, speed: 200, hp: 3, invuln: 0 };
+      const walls = [
+        { x: 0, y: 0, w: 960, h: 20 }, { x: 0, y: 520, w: 960, h: 20 }, { x: 0, y: 0, w: 20, h: 540 }, { x: 940, y: 0, w: 20, h: 540 },
+        { x: 160, y: 20, w: 24, h: 320 }, { x: 340, y: 180, w: 24, h: 340 }, { x: 520, y: 20, w: 24, h: 300 }, { x: 700, y: 200, w: 24, h: 320 }
+      ];
+      const traps = [{ x: 250, y: 270, r: 24 }, { x: 430, y: 240, r: 24 }, { x: 610, y: 360, r: 24 }, { x: 820, y: 220, r: 24 }];
+      const exitDoor = { x: 860, y: 440, r: 28 };
+      const api = { running: false, trapTimer: 0, relics: [] };
+
+      function hud() {
+        const g = api.relics.filter(r => r.collected).length;
+        document.getElementById('g7-relics').textContent = `${g} / 4`;
+        document.getElementById('g7-hp').textContent = player.hp;
+        const ex = document.getElementById('g7-exit');
+        ex.textContent = g === 4 ? 'NYITVA!' : 'ZÁRVA'; ex.style.color = g === 4 ? '#4ade80' : '#fbbf24';
+      }
+
+      function init() {
+        player.x = 80; player.y = 80; player.hp = 3; player.invuln = 0; api.trapTimer = 0;
+        api.relics = [{ x: 85, y: 450, collected: false }, { x: 250, y: 90, collected: false }, { x: 430, y: 450, collected: false }, { x: 610, y: 90, collected: false }];
+        hud();
+      }
+
+      function hitWall(cx, cy, cr, rect) {
+        const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+        const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+        return Math.hypot(cx - nx, cy - ny) < cr;
+      }
+
+      function update(dt) {
+        if (!api.running) return;
+        api.trapTimer += dt;
+        if (player.invuln > 0) player.invuln -= dt;
+
+        let dx = 0, dy = 0;
+        if (keys['w'] || keys['arrowup']) dy -= 1;
+        if (keys['s'] || keys['arrowdown']) dy += 1;
+        if (keys['a'] || keys['arrowleft']) dx -= 1;
+        if (keys['d'] || keys['arrowright']) dx += 1;
+        if (dx || dy) {
+          const l = Math.hypot(dx, dy);
+          const nx = player.x + (dx / l) * player.speed * dt;
+          const ny = player.y + (dy / l) * player.speed * dt;
+          if (!walls.some(w => hitWall(nx, player.y, player.r, w))) player.x = nx;
+          if (!walls.some(w => hitWall(player.x, ny, player.r, w))) player.y = ny;
+        }
+
+        api.relics.forEach(r => { if (!r.collected && Math.hypot(player.x - r.x, player.y - r.y) < player.r + 16) { r.collected = true; hud(); } });
+
+        if (Math.sin(api.trapTimer * 3.2) > 0 && player.invuln <= 0) {
+          for (const t of traps) {
+            if (Math.hypot(player.x - t.x, player.y - t.y) < player.r + t.r - 4) {
+              player.hp--; player.invuln = 1.2; hud();
+              if (player.hp <= 0) { api.running = false; document.getElementById('g7-ov-t').textContent = 'Odavesztél!'; document.getElementById('g7-ov-d').textContent = 'A csapdák legyőztek.'; ov.classList.remove('hidden'); return; }
+            }
+          }
+        }
+
+        if (api.relics.every(r => r.collected) && Math.hypot(player.x - exitDoor.x, player.y - exitDoor.y) < player.r + exitDoor.r) {
+          api.running = false;
+          document.getElementById('g7-ov-t').textContent = 'Kijutottál!';
+          document.getElementById('g7-ov-d').textContent = 'Mind a 4 rúnakövet megszerezted!';
+          ov.classList.remove('hidden');
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = '#1c1814'; ctx.fillRect(0, 0, 960, 540);
+        ctx.fillStyle = '#443b32'; walls.forEach(w => ctx.fillRect(w.x, w.y, w.w, w.h));
+        const activeTrap = Math.sin(api.trapTimer * 3.2) > 0;
+        traps.forEach(t => { ctx.fillStyle = activeTrap ? '#ef4444' : '#451a1a'; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill(); });
+        api.relics.forEach(r => { if (!r.collected) { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(r.x, r.y, 13, 0, Math.PI * 2); ctx.fill(); } });
+        ctx.fillStyle = api.relics.every(r => r.collected) ? '#22c55e' : '#713f12';
+        ctx.beginPath(); ctx.arc(exitDoor.x, exitDoor.y, exitDoor.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = player.invuln > 0 ? '#fca5a5' : '#fbbf24';
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+
+        const grad = ctx.createRadialGradient(player.x, player.y, 60, player.x, player.y, 240);
+        grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(5,4,3,0.94)');
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, 960, 540);
+      }
+
+      document.getElementById('g7-ov-btn').onclick = () => { init(); ov.classList.add('hidden'); api.running = true; };
+      return { api, update, draw };
+    })();
+
+    // =========================================================================
+    // GLOBÁLIS BILLENTYŰZET ÉS ANIMÁCIÓS CIKLUS
+    // =========================================================================
+    window.addEventListener('keydown', e => {
+      keys[e.key.toLowerCase()] = true;
+      if (activeGameId === 'g1') {
+        if (e.key === '1') g1.selectTool('crossbow');
+        if (e.key === '2') g1.selectTool('fire');
+        if (e.key === '3') g1.selectTool('grapple');
+        if (e.key.toLowerCase() === 'r' && g1.api.running) g1.loadStage(g1.api.stageIdx);
+      } else if (activeGameId === 'g3') {
+        if (e.key === '1') g3.sel(0);
+        if (e.key === '2') g3.sel(1);
+        if (e.key === '3') g3.sel(2);
+        if (e.code === 'Space') g3.act();
+      }
+    });
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+    let lastTs = 0;
+    function mainLoop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+      lastTs = ts;
+
+      if (activeGameId === 'g1') { g1.update(dt); g1.draw(); }
+      else if (activeGameId === 'g2') { g2.update(dt); g2.draw(); }
+      else if (activeGameId === 'g3') { g3.update(dt); g3.draw(); }
+      else if (activeGameId === 'g4') { g4.update(dt); g4.draw(); }
+      else if (activeGameId === 'g5') { g5.update(dt); g5.draw(); }
+      else if (activeGameId === 'g6') { g6.update(dt); g6.draw(); }
+      else if (activeGameId === 'g7') { g7.update(dt); g7.draw(); }
+
+      requestAnimationFrame(mainLoop);
+    }
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>

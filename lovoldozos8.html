@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Küldetés: Bázisvédelem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #050912;
+            --bg-tactical: #0b1424;
+            --amber-core: #fbbf24;
+            --cyan-link: #38bdf8;
+            --emerald-shield: #34d399;
+            --rose-threat: #fb7185;
+            --violet-tactic: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-void);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #f8fafc;
+            touch-action: none;
+        }
+
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        #defense-root {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .tactical-card {
+            background: rgba(8, 16, 30, 0.84);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .squad-slot {
+            transition: all 0.15s ease;
+        }
+
+        .squad-slot.active {
+            background: linear-gradient(180deg, rgba(251, 191, 36, 0.22), rgba(14, 165, 233, 0.12));
+            border-color: #fbbf24;
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.24);
+            transform: translateY(-2px);
+        }
+
+        .btn-gold {
+            background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+            color: #07111f;
+            border: 1px solid #fef08a;
+            box-shadow: 0 10px 26px rgba(245, 158, 11, 0.35);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 34px rgba(245, 158, 11, 0.5);
+            filter: brightness(1.05);
+        }
+
+        .btn-gold:active {
+            transform: translateY(1px);
+        }
+
+        .btn-slate {
+            background: rgba(15, 23, 42, 0.82);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.32);
+            transition: all 0.14s ease;
+        }
+
+        .btn-slate:hover {
+            border-color: rgba(251, 191, 36, 0.65);
+            color: #fde68a;
+        }
+    </style>
+</head>
+<body>
+    <div id="defense-root">
+        <canvas id="battleCanvas"></canvas>
+
+        <!-- Felső Taktikai HUD -->
+        <header id="hud-top" class="hidden fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 pointer-events-none">
+            <div class="max-w-7xl mx-auto flex flex-col gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- Bal: Hullám, Bázis életerő, Pajzs, Készlet -->
+                    <div class="tactical-card rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-3 pointer-events-auto">
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Hullám</div>
+                            <div id="hud-wave" class="font-display text-sm sm:text-base font-bold text-amber-300">1 / 5</div>
+                        </div>
+
+                        <div class="w-24 sm:w-32">
+                            <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider">
+                                <span class="text-emerald-300">Bázis</span>
+                                <span id="hud-hp-text" class="text-emerald-200">100%</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden mt-1">
+                                <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-150" style="width: 100%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="w-24 sm:w-28">
+                            <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider">
+                                <span class="text-cyan-300">Pajzs</span>
+                                <span id="hud-shield-text" class="text-cyan-200">100%</span>
+                            </div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden mt-1">
+                                <div id="hud-shield-bar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width: 100%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="border-l border-slate-700/80 pl-3">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Készlet</div>
+                            <div id="hud-supply" class="font-display text-sm sm:text-base font-bold text-amber-200">120</div>
+                        </div>
+                    </div>
+
+                    <!-- Közép: Aktív Küldetésfeladat + Koordinációs Bónusz -->
+                    <div id="hud-mission-box" class="tactical-card rounded-2xl px-4 py-2 border border-amber-400/40 max-w-md w-full lg:w-auto pointer-events-auto">
+                        <div class="flex items-center justify-between gap-3">
+                            <span id="hud-mission-tag" class="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/35">
+                                KÜLDETÉSCÉL
+                            </span>
+                            <span id="hud-coord-badge" class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                                EGYÜTTMŰKÖDÉS: x1.0
+                            </span>
+                        </div>
+                        <div id="hud-mission-title" class="text-xs sm:text-sm font-bold text-white mt-1">
+                            Elsődleges célpontok semlegesítése
+                        </div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <div class="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                <div id="hud-mission-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+                            </div>
+                            <span id="hud-mission-prog" class="text-[11px] font-bold text-amber-200">0 / 4</span>
+                        </div>
+                    </div>
+
+                    <!-- Jobb: Pont, Rekord, Hang, Szünet, Újra -->
+                    <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                        <div class="tactical-card rounded-2xl px-3 py-1.5 text-center">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Pont</div>
+                            <div id="hud-score" class="font-display text-sm sm:text-base font-bold text-amber-300">0</div>
+                        </div>
+
+                        <div class="tactical-card rounded-2xl px-3 py-1.5 text-center hidden sm:block">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Rekord</div>
+                            <div id="hud-best" class="font-display text-sm sm:text-base font-bold text-cyan-300">0</div>
+                        </div>
+
+                        <button id="btn-sound" title="Hang ki/be" class="tactical-card w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                            <svg id="icon-snd-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                            </svg>
+                            <svg id="icon-snd-off" class="hidden text-rose-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <line x1="23" y1="9" x2="17" y2="15"></line>
+                                <line x1="17" y1="9" x2="23" y2="15"></line>
+                            </svg>
+                        </button>
+
+                        <button id="btn-pause" title="Szünet (P)" class="tactical-card w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="6" y="4" width="4" height="16"></rect>
+                                <rect x="14" y="4" width="4" height="16"></rect>
+                            </svg>
+                        </button>
+
+                        <button id="btn-restart" title="Újrakezdés" class="tactical-card w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hullámközi felkészülési / megerősítési sáv -->
+                <div id="prep-banner" class="hidden mx-auto tactical-card rounded-2xl px-4 py-2 border border-emerald-400/50 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                        MEGERŐSÍTÉSI SZAKASZ: <span id="prep-timer" class="text-white">8.0s</span>
+                    </span>
+                    <button id="btn-fortify-shield" class="btn-slate text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">
+                        Pajzs és Bázis Javítás (-35 Készlet)
+                    </button>
+                    <button id="btn-deploy-turret" class="btn-slate text-[11px] font-bold px-3 py-1 rounded-lg cursor-pointer">
+                        Őrtorony Telepítés (-45 Készlet)
+                    </button>
+                    <button id="btn-skip-prep" class="btn-gold text-[11px] font-extrabold px-3 py-1 rounded-lg cursor-pointer">
+                        Következő Hullám Azonnal
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Alsó Csapat- és Képességsáv -->
+        <footer id="hud-bottom" class="hidden fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[97vw] w-full sm:w-auto">
+            <div class="tactical-card rounded-2xl sm:rounded-full px-2.5 py-2 sm:px-4 flex flex-wrap items-center justify-center gap-2">
+                <!-- 3 Csapattag -->
+                <button type="button" data-unit="0" class="squad-slot active rounded-xl sm:rounded-full px-3 py-1.5 bg-slate-900/80 border border-slate-700/80 text-left flex items-center gap-2 cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <div>
+                        <div class="text-[11px] font-extrabold text-amber-200 leading-none">[1] Őrszem</div>
+                        <div class="text-[9px] text-slate-400 mt-0.5">Lövész • <span id="cd-0" class="text-amber-300">Q/Space: Sortűz</span></div>
+                    </div>
+                </button>
+
+                <button type="button" data-unit="1" class="squad-slot rounded-xl sm:rounded-full px-3 py-1.5 bg-slate-900/80 border border-slate-700/80 text-left flex items-center gap-2 cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                    <div>
+                        <div class="text-[11px] font-extrabold text-cyan-200 leading-none">[2] Mérnök</div>
+                        <div class="text-[9px] text-slate-400 mt-0.5">Javító/Akna • <span id="cd-1" class="text-cyan-300">Q/Space: Akna+Javít</span></div>
+                    </div>
+                </button>
+
+                <button type="button" data-unit="2" class="squad-slot rounded-xl sm:rounded-full px-3 py-1.5 bg-slate-900/80 border border-slate-700/80 text-left flex items-center gap-2 cursor-pointer">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                    <div>
+                        <div class="text-[11px] font-extrabold text-purple-200 leading-none">[3] Parancsnok</div>
+                        <div class="text-[9px] text-slate-400 mt-0.5">Taktika • <span id="cd-2" class="text-purple-300">Q/Space: Impulzus</span></div>
+                    </div>
+                </button>
+
+                <!-- Közvetlen képesség gombok -->
+                <button type="button" id="btn-skill-q" class="btn-slate text-[11px] font-extrabold px-3 py-1.5 rounded-xl sm:rounded-full cursor-pointer">
+                    [Q / Space] Képesség
+                </button>
+                <button type="button" id="btn-skill-e" class="btn-slate text-[11px] font-extrabold px-3 py-1.5 rounded-xl sm:rounded-full cursor-pointer">
+                    [E] Csapat-Roham
+                </button>
+            </div>
+        </footer>
+
+        <!-- Kezdőképernyő -->
+        <div id="start-modal" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#040913]/80 via-[#081529]/88 to-[#03070e]/95 backdrop-blur-sm overflow-y-auto">
+            <div class="tactical-card rounded-3xl max-w-2xl w-full p-6 sm:p-8 text-center border border-amber-400/35 my-auto">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-200 text-xs font-semibold uppercase tracking-widest mb-2.5">
+                    <span>◈</span> Védőövezeti Parancsnokság • 5 Hullám <span>◈</span>
+                </div>
+
+                <h1 class="font-display text-3xl sm:text-5xl font-black tracking-wide bg-gradient-to-b from-amber-100 via-amber-300 to-amber-500 bg-clip-text text-transparent mb-2.5">
+                    Küldetés: Bázisvédelem
+                </h1>
+
+                <p class="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl mx-auto mb-5">
+                    Védd meg a központi bázist és annak védőövezetét az 5 hullámban érkező behatolók ellen! Koordináld a háromfős csapatodat (<strong class="text-amber-200">Őrszem</strong>, <strong class="text-cyan-200">Mérnök</strong>, <strong class="text-purple-200">Parancsnok</strong>), teljesítsd az aktuális küldetésfeladatokat, és használd ki az összehangolt csapatbónuszt.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left mb-5">
+                    <div class="rounded-2xl bg-slate-900/75 border border-amber-400/25 p-3">
+                        <div class="font-display font-bold text-xs text-amber-300">[1] Őrszem (Lövész)</div>
+                        <p class="text-[11px] text-slate-400 mt-1">Gyors célzott lövések. <strong class="text-amber-200">Q/Space:</strong> Körkörös precíziós sortűz.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/75 border border-cyan-400/25 p-3">
+                        <div class="font-display font-bold text-xs text-cyan-300">[2] Mérnök (Javító/Akna)</div>
+                        <p class="text-[11px] text-slate-400 mt-1">Bázist és pajzsot javít. <strong class="text-cyan-200">Q/Space:</strong> Akna és pajzserősítés.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/75 border border-purple-400/25 p-3">
+                        <div class="font-display font-bold text-xs text-purple-300">[3] Parancsnok (Taktika)</div>
+                        <p class="text-[11px] text-slate-400 mt-1">Csapaterőt növel. <strong class="text-purple-200">Q/Space:</strong> Bénító/sebző EMP-impulzus.</p>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl bg-slate-900/70 border border-slate-800 px-4 py-2.5 text-[11px] sm:text-xs text-slate-300 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mb-5">
+                    <span><strong class="text-amber-300">Egér</strong>: Célzás/lövés &amp; mozgásparancs</span>
+                    <span><strong class="text-cyan-300">WASD / Nyilak</strong>: Kiválasztott egység</span>
+                    <span><strong class="text-purple-300">1–3</strong>: Egységváltás • <strong class="text-emerald-300">E</strong>: Csapat-Roham • <strong class="text-slate-200">P</strong>: Szünet</span>
+                    <span class="text-slate-600">|</span>
+                    <span>Rekord: <strong id="menu-best" class="text-amber-300 font-display">0</strong></span>
+                </div>
+
+                <button id="btn-start" class="btn-gold font-display font-black text-base sm:text-lg px-8 py-3.5 rounded-2xl cursor-pointer">
+                    KÜLDETÉS INDÍTÁSA
+                </button>
+            </div>
+        </div>
+
+        <!-- Szünet Képernyő -->
+        <div id="pause-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+            <div class="tactical-card rounded-3xl max-w-md w-full p-6 sm:p-7 text-center border border-amber-400/35">
+                <h2 class="font-display text-2xl sm:text-3xl font-black text-amber-200 mb-2">Szünet</h2>
+                <p class="text-xs sm:text-sm text-slate-300 mb-6">A védőövezet taktikai szimulációja szünetel.</p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-resume" class="btn-gold font-display font-bold text-xs sm:text-sm px-6 py-3 rounded-xl cursor-pointer">
+                        FOLYTATÁS (P)
+                    </button>
+                    <button id="btn-pause-restart" class="btn-slate font-display font-bold text-xs sm:text-sm px-5 py-3 rounded-xl cursor-pointer">
+                        ÚJRAKEZDÉS
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vége / Győzelem / Vereség Képernyő -->
+        <div id="end-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#040913]/80 via-[#081529]/88 to-[#03070e]/95 backdrop-blur-sm">
+            <div class="tactical-card rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center border border-amber-400/35">
+                <div id="end-record-pill" class="hidden inline-block text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 mb-2">
+                    ★ ÚJ BÁZISVÉDELMI REKORD ★
+                </div>
+                <h2 id="end-title" class="font-display text-2xl sm:text-4xl font-black text-amber-200 mb-1.5">
+                    Küldetés Teljesítve
+                </h2>
+                <p id="end-subtitle" class="text-slate-300 text-xs sm:text-sm mb-5">
+                    A védőövezet biztonságban van.
+                </p>
+
+                <div class="grid grid-cols-3 gap-2.5 mb-6">
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Pontszám</div>
+                        <div id="end-score" class="font-display text-lg font-bold text-amber-300">0</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Elért hullám</div>
+                        <div id="end-wave" class="font-display text-lg font-bold text-emerald-300">1 / 5</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Rekord</div>
+                        <div id="end-best" class="font-display text-lg font-bold text-cyan-300">0</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-end-menu" class="btn-slate font-display font-bold text-xs sm:text-sm px-5 py-3 rounded-xl cursor-pointer">
+                        FŐMENÜ
+                    </button>
+                    <button id="btn-play-again" class="btn-gold font-display font-bold text-xs sm:text-sm px-6 py-3 rounded-xl cursor-pointer">
+                        ÚJRAINDÍTÁS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * KÜLDETÉS: BÁZISVÉDELEM
+         * Önálló taktikai-kaland HTML5 Canvas játék csapatkoordinációval, hullámokkal és küldetésfeladatokkal.
+         */
+
+        const STORAGE_KEY = 'kuldetes_bazisvedelem_rekord_v1';
+        const TOTAL_WAVES = 5;
+
+        // --- WEB AUDIO SZINTETIZÁTOR ---
+        class DefenseAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            play(f0, f1, dur, type = 'triangle', vol = 0.11, delay = 0) {
+                if (this.muted) return;
+                this.unlock();
+                if (!this.ctx) return;
+
+                const t = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(f0, t);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+
+                gain.gain.setValueAtTime(vol, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            }
+
+            shot() { this.play(740, 260, 0.07, 'triangle', 0.07); }
+            hit() { this.play(320, 140, 0.08, 'square', 0.07); }
+            skill() { this.play(440, 920, 0.18, 'sine', 0.12); }
+            baseHit() { this.play(150, 55, 0.22, 'sawtooth', 0.14); }
+            missionDone() {
+                this.play(523.25, 659.25, 0.12, 'triangle', 0.12, 0);
+                this.play(659.25, 783.99, 0.16, 'triangle', 0.12, 0.1);
+            }
+        }
+
+        const audio = new DefenseAudio();
+
+        // --- VÁSZON ÉS ÁLLAPOT ---
+        const canvas = document.getElementById('battleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+
+        function loadBest() {
+            try {
+                return parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+            } catch (_) {
+                return 0;
+            }
+        }
+
+        function saveBest(val) {
+            try {
+                localStorage.setItem(STORAGE_KEY, String(Math.round(val)));
+            } catch (_) {}
+        }
+
+        const state = {
+            phase: 'menu', // 'menu' | 'playing' | 'paused' | 'ended'
+            wave: 1,
+            prepTimer: 0,
+            isPrep: false,
+            score: 0,
+            bestScore: loadBest(),
+            isNewRecord: false,
+            supply: 120,
+            baseHp: 100,
+            baseMaxHp: 100,
+            shieldHp: 100,
+            shieldMaxHp: 100,
+            selectedUnit: 0,
+            pointer: { x: viewW * 0.5, y: viewH * 0.5, down: false, rightDown: false },
+            keys: {},
+            units: [],
+            enemies: [],
+            projectiles: [],
+            mines: [],
+            turrets: [],
+            particles: [],
+            popups: [],
+            mission: null,
+            spawnQueue: [],
+            spawnCooldown: 0,
+            shake: 0,
+            rallyTimer: 0,
+            coordMult: 1.0
+        };
+
+        function getBaseCenter() {
+            return { x: viewW * 0.5, y: viewH * 0.54 };
+        }
+
+        function getPerimeterRadius() {
+            return Math.max(150, Math.min(viewW, viewH) * 0.38);
+        }
+
+        function createSquad() {
+            const c = getBaseCenter();
+            const offsets = [
+                { dx: -52, dy: -22 },
+                { dx: 52, dy: -22 },
+                { dx: 0, dy: 52 }
+            ];
+            const specs = [
+                { role: 'Őrszem', color: '#fbbf24', hp: 100, speed: 225, dmg: 22, fireRate: 0.24, skillCdMax: 4.5, labelQ: 'Q/Space: Sortűz' },
+                { role: 'Mérnök', color: '#38bdf8', hp: 115, speed: 195, dmg: 14, fireRate: 0.36, skillCdMax: 5.5, labelQ: 'Q/Space: Akna+Javít' },
+                { role: 'Parancsnok', color: '#c084fc', hp: 125, speed: 205, dmg: 16, fireRate: 0.32, skillCdMax: 6.5, labelQ: 'Q/Space: EMP' }
+            ];
+
+            state.units = specs.map((sp, i) => ({
+                id: i,
+                ...sp,
+                x: c.x + offsets[i].dx,
+                y: c.y + offsets[i].dy,
+                targetX: c.x + offsets[i].dx,
+                targetY: c.y + offsets[i].dy,
+                fireCd: 0,
+                skillCd: 0,
+                pulse: 0
+            }));
+        }
+
+        function handleResize() {
+            const prevW = Math.max(1, viewW);
+            const prevH = Math.max(1, viewH);
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            canvas.width = viewW;
+            canvas.height = viewH;
+
+            const sx = viewW / prevW;
+            const sy = viewH / prevH;
+            for (const u of state.units) {
+                u.x *= sx;
+                u.y *= sy;
+                u.targetX *= sx;
+                u.targetY *= sy;
+            }
+        }
+
+        window.addEventListener('resize', handleResize);
+        handleResize();
+
+        // --- KÜLDETÉSFELADATOK HULLÁMONKÉNT ---
+        function buildMissionForWave(waveNum) {
+            if (waveNum === 1) {
+                return {
+                    tag: '1. KÜLDETÉS',
+                    title: 'Elsődleges felderítő drónok semlegesítése',
+                    type: 'eliminate',
+                    current: 0,
+                    target: 5,
+                    completed: false,
+                    rewardSupply: 45,
+                    rewardScore: 300
+                };
+            }
+            if (waveNum === 2) {
+                return {
+                    tag: '2. KÜLDETÉS',
+                    title: 'Védőpajzs stabilizálása & támadók elhárítása',
+                    type: 'shield_stabilize',
+                    current: 0,
+                    target: 6,
+                    completed: false,
+                    rewardSupply: 55,
+                    rewardScore: 450
+                };
+            }
+            if (waveNum === 3) {
+                return {
+                    tag: '3. KÜLDETÉS',
+                    title: 'Zavaró és robbanó egységek hatástalanítása',
+                    type: 'disruptors',
+                    current: 0,
+                    target: 5,
+                    completed: false,
+                    rewardSupply: 65,
+                    rewardScore: 600
+                };
+            }
+            if (waveNum === 4) {
+                return {
+                    tag: '4. KÜLDETÉS',
+                    title: 'Páncélozott áttörők és rajok megállítása',
+                    type: 'armored',
+                    current: 0,
+                    target: 6,
+                    completed: false,
+                    rewardSupply: 75,
+                    rewardScore: 800
+                };
+            }
+            return {
+                tag: 'VÉGSŐ KÜLDETÉS',
+                title: 'Ostromhullám visszaverése a bázis körül',
+                type: 'final_defense',
+                current: 0,
+                target: 8,
+                completed: false,
+                rewardSupply: 100,
+                rewardScore: 1200
+            };
+        }
+
+        function buildWaveQueue(waveNum) {
+            const list = [];
+            const total = 6 + waveNum * 3;
+            for (let i = 0; i < total; i++) {
+                const r = Math.random();
+                let kind = 'drone';
+                if (waveNum >= 2 && r < 0.24) kind = 'disruptor';
+                else if (waveNum >= 3 && r < 0.48) kind = 'armored';
+                else if (r < 0.66) kind = 'bomber';
+                list.push(kind);
+            }
+            return list;
+        }
+
+        function spawnEnemy(kind) {
+            const c = getBaseCenter();
+            const rad = getPerimeterRadius() + 70;
+            const ang = Math.random() * Math.PI * 2;
+            const x = c.x + Math.cos(ang) * rad;
+            const y = c.y + Math.sin(ang) * rad;
+
+            const scale = 1 + (state.wave - 1) * 0.18;
+            if (kind === 'armored') {
+                state.enemies.push({
+                    kind, x, y, r: 20, hp: Math.round(95 * scale), maxHp: Math.round(95 * scale),
+                    speed: 58 + state.wave * 4, dmg: 14, pts: 140, color: '#f97316', stunned: 0
+                });
+            } else if (kind === 'disruptor') {
+                state.enemies.push({
+                    kind, x, y, r: 15, hp: Math.round(45 * scale), maxHp: Math.round(45 * scale),
+                    speed: 96 + state.wave * 6, dmg: 8, pts: 120, color: '#e879f9', stunned: 0
+                });
+            } else if (kind === 'bomber') {
+                state.enemies.push({
+                    kind, x, y, r: 14, hp: Math.round(35 * scale), maxHp: Math.round(35 * scale),
+                    speed: 112 + state.wave * 7, dmg: 18, pts: 110, color: '#fb7185', stunned: 0
+                });
+            } else {
+                state.enemies.push({
+                    kind: 'drone', x, y, r: 13, hp: Math.round(38 * scale), maxHp: Math.round(38 * scale),
+                    speed: 86 + state.wave * 6, dmg: 9, pts: 85, color: '#f43f5e', stunned: 0
+                });
+            }
+        }
+
+        function startWave(waveNum) {
+            state.wave = waveNum;
+            state.isPrep = false;
+            state.prepTimer = 0;
+            state.mission = buildMissionForWave(waveNum);
+            state.spawnQueue = buildWaveQueue(waveNum);
+            state.spawnCooldown = 0.35;
+            document.getElementById('prep-banner').classList.add('hidden');
+            addPopup(getBaseCenter().x, getBaseCenter().y - 65, `${waveNum}. HULLÁM KEZDŐDIK!`, '#fbbf24');
+            updateHud();
+        }
+
+        function startPrepPhase() {
+            if (state.wave >= TOTAL_WAVES) {
+                endGame(true, 'Mind az 5 hullámot sikeresen visszavertétek!');
+                return;
+            }
+            state.isPrep = true;
+            state.prepTimer = 8.0;
+            state.supply += 35;
+            document.getElementById('prep-banner').classList.remove('hidden');
+            addPopup(getBaseCenter().x, getBaseCenter().y - 55, 'HULLÁM TELJESÍTVE! +35 KÉSZLET', '#34d399');
+            updateHud();
+        }
+
+        // --- EFFEKT ÉS PONTSZÁM SEGÉDFÜGGVÉNYEK ---
+        function addParticles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const spd = 45 + Math.random() * 165;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    r: 2 + Math.random() * 3,
+                    color,
+                    life: 1,
+                    decay: 1.7 + Math.random() * 0.8
+                });
+            }
+        }
+
+        function addPopup(x, y, text, color) {
+            state.popups.push({ x, y, text, color, life: 1, vy: -42 });
+        }
+
+        function addScore(pts) {
+            const total = Math.round(pts * state.coordMult);
+            state.score += total;
+            if (state.score > state.bestScore) {
+                state.bestScore = state.score;
+                state.isNewRecord = true;
+                saveBest(state.bestScore);
+            }
+        }
+
+        function advanceMission(enemyKind) {
+            const m = state.mission;
+            if (!m || m.completed) return;
+
+            let matched = false;
+            if (m.type === 'eliminate' || m.type === 'final_defense') matched = true;
+            else if (m.type === 'shield_stabilize') {
+                matched = true;
+                state.shieldHp = Math.min(state.shieldMaxHp, state.shieldHp + 6);
+            } else if (m.type === 'disruptors') {
+                matched = (enemyKind === 'disruptor' || enemyKind === 'bomber');
+            } else if (m.type === 'armored') {
+                matched = (enemyKind === 'armored' || enemyKind === 'drone');
+            }
+
+            if (matched) {
+                m.current = Math.min(m.target, m.current + 1);
+                if (m.current >= m.target) {
+                    m.completed = true;
+                    state.supply += m.rewardSupply;
+                    addScore(m.rewardScore);
+                    audio.missionDone();
+                    addPopup(getBaseCenter().x, getBaseCenter().y - 85, `KÜLDETÉS KÉSZ! +${m.rewardSupply} KÉSZLET`, '#34d399');
+                }
+            }
+        }
+
+        function computeCoordinationBonus() {
+            if (state.units.length < 3) return 1.0;
+            const d01 = Math.hypot(state.units[0].x - state.units[1].x, state.units[0].y - state.units[1].y);
+            const d12 = Math.hypot(state.units[1].x - state.units[2].x, state.units[1].y - state.units[2].y);
+            const d02 = Math.hypot(state.units[0].x - state.units[2].x, state.units[0].y - state.units[2].y);
+            const maxSpread = Math.max(d01, d12, d02);
+            const mult = maxSpread < 260 ? 1.35 : (maxSpread < 420 ? 1.15 : 1.0);
+            state.coordMult = mult;
+            return mult;
+        }
+
+        // --- CSAPATKÉPESSÉGEK ---
+        function triggerSelectedSkill() {
+            if (state.phase !== 'playing') return;
+            const u = state.units[state.selectedUnit];
+            if (!u || u.skillCd > 0) return;
+
+            u.skillCd = u.skillCdMax;
+            audio.skill();
+
+            if (u.id === 0) {
+                // Őrszem: 12 irányú körkörös sortűz
+                for (let i = 0; i < 12; i++) {
+                    const ang = (Math.PI * 2 * i) / 12;
+                    state.projectiles.push({
+                        x: u.x, y: u.y,
+                        vx: Math.cos(ang) * 540, vy: Math.sin(ang) * 540,
+                        dmg: u.dmg * 1.4, color: '#fbbf24', life: 1.1
+                    });
+                }
+                addParticles(u.x, u.y, '#fbbf24', 14);
+                addPopup(u.x, u.y - 22, 'PRECÍZIÓS SORTŰZ!', '#fde047');
+            } else if (u.id === 1) {
+                // Mérnök: bázis- és pajzsjavítás + védőakna lerakása
+                state.baseHp = Math.min(state.baseMaxHp, state.baseHp + 14);
+                state.shieldHp = Math.min(state.shieldMaxHp, state.shieldHp + 20);
+                state.mines.push({ x: u.x, y: u.y, r: 14, armed: true });
+                addParticles(u.x, u.y, '#38bdf8', 16);
+                addPopup(u.x, u.y - 22, 'AKNA + JAVÍTÁS!', '#38bdf8');
+            } else {
+                // Parancsnok: EMP impulzus a közeli behatolókra
+                const radius = 175;
+                state.particles.push({ x: u.x, y: u.y, vx: 0, vy: 0, r: 8, maxR: radius, isRing: true, color: '#c084fc', life: 1, decay: 2.2 });
+                for (const e of state.enemies) {
+                    if (Math.hypot(e.x - u.x, e.y - u.y) <= radius + e.r) {
+                        e.hp -= 28;
+                        e.stunned = 1.6;
+                        addParticles(e.x, e.y, '#c084fc', 8);
+                    }
+                }
+                addPopup(u.x, u.y - 22, 'EMP IMPULZUS!', '#e9d5ff');
+            }
+            updateHud();
+        }
+
+        function triggerSquadRally() {
+            if (state.phase !== 'playing') return;
+            const c = getBaseCenter();
+            const target = (Math.hypot(state.pointer.x - c.x, state.pointer.y - c.y) <= getPerimeterRadius() + 40)
+                ? { x: state.pointer.x, y: state.pointer.y }
+                : c;
+
+            const offsets = [{ dx: -36, dy: -16 }, { dx: 36, dy: -16 }, { dx: 0, dy: 34 }];
+            state.units.forEach((u, idx) => {
+                u.targetX = target.x + offsets[idx].dx;
+                u.targetY = target.y + offsets[idx].dy;
+                u.pulse = 1.0;
+            });
+            state.rallyTimer = 3.0;
+            audio.skill();
+            addPopup(target.x, target.y - 26, 'CSAPAT-ROHAM!', '#34d399');
+        }
+
+        function selectUnit(idx) {
+            state.selectedUnit = idx;
+            document.querySelectorAll('.squad-slot').forEach((el, i) => {
+                el.classList.toggle('active', i === idx);
+            });
+        }
+
+        // --- HUD FRISSÍTÉS ---
+        function updateHud() {
+            document.getElementById('hud-wave').textContent = `${state.wave} / ${TOTAL_WAVES}`;
+            const hpPct = Math.max(0, Math.min(100, (state.baseHp / state.baseMaxHp) * 100));
+            const shPct = Math.max(0, Math.min(100, (state.shieldHp / state.shieldMaxHp) * 100));
+            document.getElementById('hud-hp-text').textContent = `${Math.round(hpPct)}%`;
+            document.getElementById('hud-hp-bar').style.width = `${hpPct}%`;
+            document.getElementById('hud-shield-text').textContent = `${Math.round(shPct)}%`;
+            document.getElementById('hud-shield-bar').style.width = `${shPct}%`;
+            document.getElementById('hud-supply').textContent = `${state.supply}`;
+
+            document.getElementById('hud-score').textContent = `${state.score}`;
+            document.getElementById('hud-best').textContent = `${state.bestScore}`;
+            document.getElementById('hud-coord-badge').textContent = `EGYÜTTMŰKÖDÉS: x${state.coordMult.toFixed(2)}`;
+
+            if (state.mission) {
+                document.getElementById('hud-mission-tag').textContent = state.mission.tag;
+                document.getElementById('hud-mission-title').textContent = state.mission.title;
+                const mPct = Math.min(100, (state.mission.current / state.mission.target) * 100);
+                document.getElementById('hud-mission-bar').style.width = `${mPct}%`;
+                document.getElementById('hud-mission-prog').textContent = `${state.mission.current} / ${state.mission.target}`;
+            }
+
+            if (state.isPrep) {
+                document.getElementById('prep-timer').textContent = `${Math.max(0, state.prepTimer).toFixed(1)}s`;
+            }
+
+            state.units.forEach((u, i) => {
+                const cdEl = document.getElementById('cd-' + i);
+                if (cdEl) {
+                    cdEl.textContent = u.skillCd > 0 ? `${u.skillCd.toFixed(1)}s` : u.labelQ;
+                }
+            });
+        }
+
+        // --- MENET VEZÉRLÉS ---
+        function startGame() {
+            state.phase = 'playing';
+            state.score = 0;
+            state.bestScore = loadBest();
+            state.isNewRecord = false;
+            state.supply = 120;
+            state.baseHp = 100;
+            state.baseMaxHp = 100;
+            state.shieldHp = 100;
+            state.shieldMaxHp = 100;
+            state.enemies = [];
+            state.projectiles = [];
+            state.mines = [];
+            state.turrets = [];
+            state.particles = [];
+            state.popups = [];
+            state.shake = 0;
+            state.rallyTimer = 0;
+            state.coordMult = 1.0;
+
+            createSquad();
+            selectUnit(0);
+            startWave(1);
+
+            document.getElementById('start-modal').classList.add('hidden');
+            document.getElementById('pause-modal').classList.add('hidden');
+            document.getElementById('end-modal').classList.add('hidden');
+            document.getElementById('hud-top').classList.remove('hidden');
+            document.getElementById('hud-bottom').classList.remove('hidden');
+        }
+
+        function togglePause() {
+            if (state.phase === 'playing') {
+                state.phase = 'paused';
+                document.getElementById('pause-modal').classList.remove('hidden');
+            } else if (state.phase === 'paused') {
+                state.phase = 'playing';
+                document.getElementById('pause-modal').classList.add('hidden');
+            }
+        }
+
+        function endGame(victory, subtitle) {
+            if (state.phase === 'ended') return;
+            state.phase = 'ended';
+            document.getElementById('hud-top').classList.add('hidden');
+            document.getElementById('hud-bottom').classList.add('hidden');
+            document.getElementById('pause-modal').classList.add('hidden');
+
+            document.getElementById('end-record-pill').classList.toggle('hidden', !state.isNewRecord);
+            document.getElementById('end-title').textContent = victory ? 'Bázis Megvédve!' : 'Bázis Elesett!';
+            document.getElementById('end-subtitle').textContent = subtitle;
+            document.getElementById('end-score').textContent = `${state.score}`;
+            document.getElementById('end-wave').textContent = `${state.wave} / ${TOTAL_WAVES}`;
+            document.getElementById('end-best').textContent = `${state.bestScore}`;
+            document.getElementById('end-modal').classList.remove('hidden');
+        }
+
+        // --- FRISSÍTÉS ---
+        function update(dt) {
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                if (p.isRing) {
+                    p.r += (p.maxR - p.r) * Math.min(1, dt * 8);
+                } else {
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                }
+                p.life -= p.decay * dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                const pop = state.popups[i];
+                pop.y += pop.vy * dt;
+                pop.life -= dt * 1.15;
+                if (pop.life <= 0) state.popups.splice(i, 1);
+            }
+
+            if (state.shake > 0) {
+                state.shake = Math.max(0, state.shake - dt * 32);
+            }
+
+            if (state.phase !== 'playing') return;
+
+            computeCoordinationBonus();
+
+            // Pajzs passzív regenerálódása
+            if (state.shieldHp < state.shieldMaxHp) {
+                state.shieldHp = Math.min(state.shieldMaxHp, state.shieldHp + dt * 1.8);
+            }
+
+            if (state.isPrep) {
+                state.prepTimer -= dt;
+                if (state.prepTimer <= 0) {
+                    startWave(state.wave + 1);
+                }
+                updateHud();
+                return;
+            }
+
+            // Ellenségek hullámbeli küldése
+            if (state.spawnQueue.length > 0) {
+                state.spawnCooldown -= dt;
+                if (state.spawnCooldown <= 0) {
+                    const nextKind = state.spawnQueue.shift();
+                    spawnEnemy(nextKind);
+                    state.spawnCooldown = Math.max(0.45, 1.35 - state.wave * 0.14);
+                }
+            }
+
+            const c = getBaseCenter();
+            const maxRad = getPerimeterRadius() + 45;
+            let moveX = 0, moveY = 0;
+            if (state.keys['keyw'] || state.keys['arrowup']) moveY -= 1;
+            if (state.keys['keys'] || state.keys['arrowdown']) moveY += 1;
+            if (state.keys['keya'] || state.keys['arrowleft']) moveX -= 1;
+            if (state.keys['keyd'] || state.keys['arrowright']) moveX += 1;
+
+            // Csapattagok mozgása és támadása
+            state.units.forEach((u, idx) => {
+                if (u.fireCd > 0) u.fireCd -= dt;
+                if (u.skillCd > 0) u.skillCd -= dt;
+                if (u.pulse > 0) u.pulse = Math.max(0, u.pulse - dt * 2.5);
+
+                if (idx === state.selectedUnit && (moveX !== 0 || moveY !== 0)) {
+                    const len = Math.hypot(moveX, moveY);
+                    u.targetX = u.x + (moveX / len) * u.speed * dt * 1.4;
+                    u.targetY = u.y + (moveY / len) * u.speed * dt * 1.4;
+                }
+
+                // Határ a védőövezeten belül
+                const distFromCenter = Math.hypot(u.targetX - c.x, u.targetY - c.y);
+                if (distFromCenter > maxRad) {
+                    const a = Math.atan2(u.targetY - c.y, u.targetX - c.x);
+                    u.targetX = c.x + Math.cos(a) * maxRad;
+                    u.targetY = c.y + Math.sin(a) * maxRad;
+                }
+
+                const dx = u.targetX - u.x;
+                const dy = u.targetY - u.y;
+                const d = Math.hypot(dx, dy);
+                if (d > 2) {
+                    const step = Math.min(d, u.speed * dt);
+                    u.x += (dx / d) * step;
+                    u.y += (dy / d) * step;
+                }
+
+                // Lövés célpont felé (kiválasztott egység egérre vagy legközelebbi ellenségre)
+                if (u.fireCd <= 0 && state.enemies.length > 0) {
+                    let aimX = state.pointer.x;
+                    let aimY = state.pointer.y;
+
+                    if (idx !== state.selectedUnit || !state.pointer.down) {
+                        let nearest = null;
+                        let bestDist = 310;
+                        for (const e of state.enemies) {
+                            const ed = Math.hypot(e.x - u.x, e.y - u.y);
+                            if (ed < bestDist) {
+                                bestDist = ed;
+                                nearest = e;
+                            }
+                        }
+                        if (nearest) {
+                            aimX = nearest.x;
+                            aimY = nearest.y;
+                        } else if (idx !== state.selectedUnit) {
+                            return;
+                        }
+                    }
+
+                    const ang = Math.atan2(aimY - u.y, aimX - u.x);
+                    u.fireCd = u.fireRate;
+                    state.projectiles.push({
+                        x: u.x + Math.cos(ang) * 14,
+                        y: u.y + Math.sin(ang) * 14,
+                        vx: Math.cos(ang) * 580,
+                        vy: Math.sin(ang) * 580,
+                        dmg: u.dmg * state.coordMult,
+                        color: u.color,
+                        life: 1.0
+                    });
+                    if (idx === state.selectedUnit) audio.shot();
+                }
+            });
+
+            // Telepített őrtornyok
+            for (const t of state.turrets) {
+                t.cd -= dt;
+                if (t.cd <= 0 && state.enemies.length > 0) {
+                    let target = null;
+                    let bestD = 270;
+                    for (const e of state.enemies) {
+                        const dist = Math.hypot(e.x - t.x, e.y - t.y);
+                        if (dist < bestD) { bestD = dist; target = e; }
+                    }
+                    if (target) {
+                        t.cd = 0.55;
+                        const ang = Math.atan2(target.y - t.y, target.x - t.x);
+                        state.projectiles.push({
+                            x: t.x, y: t.y,
+                            vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
+                            dmg: 18, color: '#34d399', life: 0.9
+                        });
+                    }
+                }
+            }
+
+            // Lövedékek
+            for (let i = state.projectiles.length - 1; i >= 0; i--) {
+                const pr = state.projectiles[i];
+                pr.x += pr.vx * dt;
+                pr.y += pr.vy * dt;
+                pr.life -= dt;
+                if (pr.life <= 0) {
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                let hit = false;
+                for (let j = state.enemies.length - 1; j >= 0; j--) {
+                    const e = state.enemies[j];
+                    if (Math.hypot(pr.x - e.x, pr.y - e.y) <= e.r + 6) {
+                        e.hp -= pr.dmg;
+                        hit = true;
+                        addParticles(pr.x, pr.y, pr.color, 5);
+                        if (e.hp <= 0) {
+                            audio.hit();
+                            addParticles(e.x, e.y, e.color, 15);
+                            addPopup(e.x, e.y - 12, `+${Math.round(e.pts * state.coordMult)}`, '#fde047');
+                            addScore(e.pts);
+                            state.supply += 12;
+                            advanceMission(e.kind);
+                            state.enemies.splice(j, 1);
+                        }
+                        break;
+                    }
+                }
+                if (hit) state.projectiles.splice(i, 1);
+            }
+
+            // Aknák
+            for (let i = state.mines.length - 1; i >= 0; i--) {
+                const m = state.mines[i];
+                for (let j = state.enemies.length - 1; j >= 0; j--) {
+                    const e = state.enemies[j];
+                    if (Math.hypot(e.x - m.x, e.y - m.y) <= e.r + m.r + 12) {
+                        audio.hit();
+                        state.shake = 7;
+                        addParticles(m.x, m.y, '#38bdf8', 20);
+                        for (const other of state.enemies) {
+                            if (Math.hypot(other.x - m.x, other.y - m.y) <= 95) {
+                                other.hp -= 55;
+                            }
+                        }
+                        state.enemies = state.enemies.filter(en => {
+                            if (en.hp <= 0) {
+                                addScore(en.pts);
+                                advanceMission(en.kind);
+                                return false;
+                            }
+                            return true;
+                        });
+                        state.mines.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+
+            // Ellenségek mozgása a bázis felé
+            for (let i = state.enemies.length - 1; i >= 0; i--) {
+                const e = state.enemies[i];
+                if (e.stunned > 0) {
+                    e.stunned -= dt;
+                    continue;
+                }
+                const ang = Math.atan2(c.y - e.y, c.x - e.x);
+                e.x += Math.cos(ang) * e.speed * dt;
+                e.y += Math.sin(ang) * e.speed * dt;
+
+                // Bázis vagy pajzs elérése
+                if (Math.hypot(e.x - c.x, e.y - c.y) <= e.r + 36) {
+                    audio.baseHit();
+                    state.shake = 11;
+                    addParticles(e.x, e.y, '#fb7185', 18);
+
+                    let dmgToBase = e.dmg;
+                    if (state.shieldHp > 0) {
+                        const absorbed = Math.min(state.shieldHp, dmgToBase * 0.7);
+                        state.shieldHp -= absorbed;
+                        dmgToBase = Math.max(2, dmgToBase - absorbed);
+                    }
+                    state.baseHp = Math.max(0, state.baseHp - dmgToBase);
+                    addPopup(c.x, c.y - 38, `-${Math.round(dmgToBase)} BÁZIS`, '#fb7185');
+                    state.enemies.splice(i, 1);
+
+                    if (state.baseHp <= 0) {
+                        updateHud();
+                        endGame(false, `A központi bázis elesett a(z) ${state.wave}. hullámban.`);
+                        return;
+                    }
+                }
+            }
+
+            // Hullám vége ellenőrzés
+            if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
+                startPrepPhase();
+            }
+
+            updateHud();
+        }
+
+        // --- RAJZOLÁS ---
+        function draw() {
+            const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.54, 40, viewW * 0.5, viewH * 0.54, Math.max(viewW, viewH) * 0.72);
+            grad.addColorStop(0, '#102238');
+            grad.addColorStop(0.55, '#091322');
+            grad.addColorStop(1, '#040811');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            // Finom taktikai rács
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+            ctx.lineWidth = 1;
+            const step = 48;
+            for (let x = 0; x < viewW; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, viewH); ctx.stroke();
+            }
+            for (let y = 0; y < viewH; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
+            }
+            ctx.restore();
+
+            const c = getBaseCenter();
+            const perimR = getPerimeterRadius();
+
+            // Védőövezet határköre
+            ctx.save();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+            ctx.setLineDash([10, 8]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, perimR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Aktív védőpajzs gyűrű
+            if (state.shieldHp > 0) {
+                ctx.save();
+                ctx.globalAlpha = 0.18 + (state.shieldHp / state.shieldMaxHp) * 0.25;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 58, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Központi bázis magja
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.fillStyle = '#0f2942';
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('BÁZIS', 0, 0);
+            ctx.restore();
+
+            // Aknák
+            for (const m of state.mines) {
+                ctx.save();
+                ctx.fillStyle = '#0284c7';
+                ctx.strokeStyle = '#bae6fd';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Őrtornyok
+            for (const t of state.turrets) {
+                ctx.save();
+                ctx.translate(t.x, t.y);
+                ctx.fillStyle = '#064e3b';
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Csapattagok
+            state.units.forEach((u, idx) => {
+                ctx.save();
+                if (idx === state.selectedUnit) {
+                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(u.x, u.y, 23 + u.pulse * 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#0b172a';
+                ctx.strokeStyle = u.color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(u.x, u.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(idx + 1), u.x, u.y);
+                ctx.restore();
+            });
+
+            // Ellenségek
+            for (const e of state.enemies) {
+                ctx.save();
+                ctx.translate(e.x, e.y);
+                ctx.fillStyle = e.stunned > 0 ? '#64748b' : e.color;
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Életerőcsík
+                const bw = e.r * 2;
+                const hpRatio = Math.max(0, e.hp / e.maxHp);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+                ctx.fillRect(-e.r, -e.r - 8, bw, 4);
+                ctx.fillStyle = '#fb7185';
+                ctx.fillRect(-e.r, -e.r - 8, bw * hpRatio, 4);
+                ctx.restore();
+            }
+
+            // Lövedékek
+            for (const pr of state.projectiles) {
+                ctx.fillStyle = pr.color;
+                ctx.beginPath();
+                ctx.arc(pr.x, pr.y, 4.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Részecskék és gyűrűk
+            for (const p of state.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                if (p.isRing) {
+                    ctx.strokeStyle = p.color;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // Lebegő feliratok
+            for (const pop of state.popups) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pop.life);
+                ctx.fillStyle = pop.color;
+                ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(pop.text, pop.x, pop.y);
+                ctx.restore();
+            }
+        }
+
+        // --- FŐ CIKLUS ---
+        let lastTs = performance.now();
+        function loop(now) {
+            const dt = Math.min(0.05, (now - lastTs) / 1000);
+            lastTs = now;
+
+            update(dt);
+
+            ctx.save();
+            if (state.shake > 0) {
+                const mag = state.shake * 1.2;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+            draw();
+            ctx.restore();
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- ESEMÉNYKEZELŐK ---
+        canvas.addEventListener('pointermove', (e) => {
+            state.pointer.x = e.clientX;
+            state.pointer.y = e.clientY;
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            state.pointer.x = e.clientX;
+            state.pointer.y = e.clientY;
+            if (state.phase !== 'playing') return;
+
+            if (e.button === 2) {
+                // Jobb klikk: kiválasztott egység mozgásparancsa
+                const u = state.units[state.selectedUnit];
+                if (u) {
+                    u.targetX = e.clientX;
+                    u.targetY = e.clientY;
+                    u.pulse = 1;
+                }
+                return;
+            }
+
+            // Ha játékosra kattintunk, kiválasztjuk; egyébként célzás/lövés és mozgatás
+            for (let i = 0; i < state.units.length; i++) {
+                const u = state.units[i];
+                if (Math.hypot(e.clientX - u.x, e.clientY - u.y) <= 22) {
+                    selectUnit(i);
+                    return;
+                }
+            }
+
+            state.pointer.down = true;
+            const activeU = state.units[state.selectedUnit];
+            if (activeU) {
+                activeU.targetX = e.clientX;
+                activeU.targetY = e.clientY;
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            state.pointer.down = false;
+        });
+
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        window.addEventListener('keydown', (e) => {
+            const code = e.code.toLowerCase();
+            state.keys[code] = true;
+
+            if (code === 'keyp') {
+                if (state.phase === 'playing' || state.phase === 'paused') {
+                    e.preventDefault();
+                    togglePause();
+                }
+                return;
+            }
+
+            if (state.phase !== 'playing') return;
+
+            if (code === 'digit1' || code === 'numpad1') selectUnit(0);
+            else if (code === 'digit2' || code === 'numpad2') selectUnit(1);
+            else if (code === 'digit3' || code === 'numpad3') selectUnit(2);
+            else if (code === 'keyq' || code === 'space') {
+                e.preventDefault();
+                triggerSelectedSkill();
+            } else if (code === 'keye') {
+                e.preventDefault();
+                triggerSquadRally();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.code.toLowerCase()] = false;
+        });
+
+        document.querySelectorAll('.squad-slot').forEach(btn => {
+            btn.addEventListener('click', () => selectUnit(parseInt(btn.dataset.unit, 10)));
+        });
+
+        document.getElementById('btn-skill-q').addEventListener('click', triggerSelectedSkill);
+        document.getElementById('btn-skill-e').addEventListener('click', triggerSquadRally);
+
+        document.getElementById('btn-fortify-shield').addEventListener('click', () => {
+            if (!state.isPrep || state.supply < 35) return;
+            state.supply -= 35;
+            state.baseHp = Math.min(state.baseMaxHp, state.baseHp + 20);
+            state.shieldHp = Math.min(state.shieldMaxHp, state.shieldHp + 35);
+            audio.skill();
+            addPopup(getBaseCenter().x, getBaseCenter().y - 30, 'PAJZS & BÁZIS MEGERŐSÍTVE', '#38bdf8');
+            updateHud();
+        });
+
+        document.getElementById('btn-deploy-turret').addEventListener('click', () => {
+            if (!state.isPrep || state.supply < 45) return;
+            state.supply -= 45;
+            const c = getBaseCenter();
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 95 + Math.random() * 55;
+            state.turrets.push({ x: c.x + Math.cos(ang) * rad, y: c.y + Math.sin(ang) * rad, cd: 0 });
+            audio.skill();
+            addPopup(c.x, c.y - 30, 'ÚJ ŐRTORONY TELEPÍTVE', '#34d399');
+            updateHud();
+        });
+
+        document.getElementById('btn-skip-prep').addEventListener('click', () => {
+            if (state.isPrep) startWave(state.wave + 1);
+        });
+
+        document.getElementById('btn-start').addEventListener('click', () => { audio.unlock(); startGame(); });
+        document.getElementById('btn-play-again').addEventListener('click', () => { audio.unlock(); startGame(); });
+        document.getElementById('btn-pause-restart').addEventListener('click', () => { audio.unlock(); startGame(); });
+        document.getElementById('btn-restart').addEventListener('click', () => { audio.unlock(); startGame(); });
+        document.getElementById('btn-pause').addEventListener('click', togglePause);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+
+        document.getElementById('btn-end-menu').addEventListener('click', () => {
+            state.phase = 'menu';
+            document.getElementById('menu-best').textContent = `${loadBest()}`;
+            document.getElementById('end-modal').classList.add('hidden');
+            document.getElementById('start-modal').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            const muted = audio.toggleMute();
+            document.getElementById('icon-snd-on').classList.toggle('hidden', muted);
+            document.getElementById('icon-snd-off').classList.toggle('hidden', !muted);
+        });
+
+        window.onload = () => {
+            document.getElementById('menu-best').textContent = `${loadBest()}`;
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>

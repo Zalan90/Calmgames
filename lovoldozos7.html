@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gyors Reflexek — Felhőváros Jelzőközpont</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sky-zenith: #061428;
+            --sky-mid: #0e2d4d;
+            --sky-horizon: #26597d;
+            --gold-beacon: #fbbf24;
+            --cyan-stream: #38bdf8;
+            --emerald-ok: #34d399;
+            --rose-alert: #fb7185;
+            --violet-dual: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--sky-zenith);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #f8fafc;
+            touch-action: none;
+        }
+
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        #reflex-root {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .glass-card {
+            background: rgba(7, 19, 36, 0.82);
+            border: 1px solid rgba(125, 211, 252, 0.24);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .mode-pill {
+            transition: all 0.16s ease;
+        }
+
+        .mode-pill.selected {
+            background: linear-gradient(180deg, rgba(251, 191, 36, 0.24), rgba(217, 119, 6, 0.14));
+            border-color: #fbbf24;
+            color: #fef08a;
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.22);
+        }
+
+        .btn-beacon {
+            background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+            color: #071222;
+            border: 1px solid #fef08a;
+            box-shadow: 0 10px 26px rgba(245, 158, 11, 0.36);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+        }
+
+        .btn-beacon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(245, 158, 11, 0.52);
+            filter: brightness(1.05);
+        }
+
+        .btn-beacon:active {
+            transform: translateY(1px);
+        }
+
+        .btn-sub {
+            background: rgba(15, 23, 42, 0.78);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.34);
+            transition: all 0.14s ease;
+        }
+
+        .btn-sub:hover {
+            border-color: rgba(251, 191, 36, 0.65);
+            color: #fde68a;
+        }
+    </style>
+</head>
+<body>
+    <div id="reflex-root">
+        <canvas id="skyCanvas"></canvas>
+
+        <!-- Aktív Játék HUD -->
+        <header id="hud-top" class="hidden fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 pointer-events-none">
+            <div class="max-w-7xl mx-auto flex flex-col gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- Bal: Felhőváros mód + reakcióidő mérő -->
+                    <div class="glass-card rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2.5 pointer-events-auto">
+                        <span id="hud-mode-badge" class="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">
+                            NORMÁL
+                        </span>
+                        <span id="hud-wave" class="text-xs font-bold text-amber-200">1. Hullám</span>
+                        <span class="text-slate-600">•</span>
+                        <span id="hud-react-now" class="text-xs font-bold text-emerald-300">Reakció: -- ms</span>
+                        <span class="text-slate-600 hidden sm:inline">•</span>
+                        <span id="hud-react-avg" class="text-xs font-semibold text-cyan-300 hidden sm:inline">Átlag: -- ms</span>
+                    </div>
+
+                    <!-- Közép: Pont, Kombó, Rekord, Élet/Idő -->
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5 pointer-events-auto">
+                        <div class="glass-card rounded-2xl px-3 py-1.5 text-center min-w-[78px]">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Pont</div>
+                            <div id="hud-score" class="font-display text-sm sm:text-lg font-bold text-amber-300">0</div>
+                        </div>
+
+                        <div class="glass-card rounded-2xl px-3 py-1.5 text-center min-w-[72px]">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Kombó</div>
+                            <div id="hud-combo" class="font-display text-sm sm:text-lg font-bold text-cyan-300">x1</div>
+                        </div>
+
+                        <div class="glass-card rounded-2xl px-3 py-1.5 text-center min-w-[82px]">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Rekord</div>
+                            <div id="hud-best" class="font-display text-sm sm:text-lg font-bold text-amber-200">0</div>
+                        </div>
+
+                        <div id="hud-lives-box" class="glass-card rounded-2xl px-3 py-1.5 text-center min-w-[86px]">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Élet</div>
+                            <div id="hud-lives" class="font-display text-sm sm:text-base font-bold text-rose-300 tracking-wider">♥ ♥ ♥</div>
+                        </div>
+
+                        <div class="glass-card rounded-2xl px-3 py-1.5 text-center min-w-[78px]">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400">Idő</div>
+                            <div id="hud-time" class="font-display text-sm sm:text-lg font-bold text-amber-100">45.0s</div>
+                        </div>
+                    </div>
+
+                    <!-- Jobb: Hang és Újrakezdés -->
+                    <div class="flex items-center gap-1.5 pointer-events-auto">
+                        <button id="btn-sound" title="Hang ki/be" class="glass-card w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                            <svg id="icon-snd-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                            </svg>
+                            <svg id="icon-snd-off" class="hidden text-rose-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                <line x1="23" y1="9" x2="17" y2="15"></line>
+                                <line x1="17" y1="9" x2="23" y2="15"></line>
+                            </svg>
+                        </button>
+
+                        <button id="btn-restart" title="Újrakezdés (R)" class="glass-card w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Központi Égi Parancs-Jelző -->
+                <div class="flex justify-center pointer-events-none">
+                    <div id="signal-banner" class="glass-card rounded-2xl px-5 py-2 sm:px-7 sm:py-2.5 border-2 border-amber-400/50 text-center max-w-2xl w-full sm:w-auto">
+                        <div class="flex items-center justify-center gap-2 text-[10px] sm:text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
+                            <span id="signal-kind">JELZÉS</span>
+                            <span id="signal-tag" class="hidden px-2 py-0.2 rounded bg-rose-500/25 text-rose-200 border border-rose-400/40">FIGYELEM</span>
+                        </div>
+                        <div id="signal-main" class="font-display text-base sm:text-2xl font-black tracking-wide text-amber-200 mt-0.5">
+                            FELKÉSZÜLÉS...
+                        </div>
+                        <div class="mt-1.5 w-full h-1.5 rounded-full bg-slate-800/90 overflow-hidden">
+                            <div id="signal-timer-bar" class="h-full bg-gradient-to-r from-cyan-400 via-amber-300 to-emerald-400 transition-none" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Alsó Gyorsbillentyű / Irányító Sáv -->
+        <footer id="hud-bottom" class="hidden fixed bottom-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[96vw]">
+            <div class="glass-card rounded-full px-3.5 py-1.5 text-[11px] text-slate-300 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <span><strong class="text-amber-300">Egér / Érintés</strong>: Csomópont kiválasztása</span>
+                <span class="text-slate-600">•</span>
+                <span><strong class="text-cyan-300">1–4</strong> vagy <strong class="text-cyan-300">W/A/S/D / Nyilak</strong>: Gyors választás</span>
+                <span class="text-slate-600">•</span>
+                <span><strong class="text-rose-300">CSAPDA</strong>: Ne válassz!</span>
+            </div>
+        </footer>
+
+        <!-- Kezdőképernyő -->
+        <div id="start-modal" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#040e1d]/75 via-[#08223e]/85 to-[#030914]/95 backdrop-blur-sm overflow-y-auto">
+            <div class="glass-card rounded-3xl max-w-2xl w-full p-6 sm:p-8 text-center border border-amber-400/35 my-auto">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/30 text-cyan-200 text-xs font-semibold uppercase tracking-widest mb-2.5">
+                    <span>☁</span> Felhőváros • Égi Jelzőközpont <span>☁</span>
+                </div>
+
+                <h1 class="font-display text-3xl sm:text-5xl font-black tracking-wide bg-gradient-to-b from-amber-100 via-amber-300 to-amber-500 bg-clip-text text-transparent mb-2.5">
+                    Gyors Reflexek
+                </h1>
+
+                <p class="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl mx-auto mb-5">
+                    Irányítsd a lebegő széláramlat-csomópontokat az égi jelzőközpontban! Reagálj villámgyorsan a felvillanó szín-, forma- és irányparancsokra, figyeld a <strong class="text-rose-300">CSAPDA</strong>, <strong class="text-violet-300">DUPLA</strong> és <strong class="text-amber-200">FORDÍTOTT</strong> hullámokat, és faragd le a reakcióidődet!
+                </p>
+
+                <!-- Nehézségi mód választó -->
+                <div class="mb-5">
+                    <div class="text-[11px] uppercase tracking-widest text-slate-400 font-bold mb-2">Válassz Ütemmódot</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left">
+                        <button type="button" data-mode="normal" class="mode-pill selected rounded-2xl p-3 bg-slate-900/75 border border-slate-700/80 cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-bold text-sm text-amber-200">Normál</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 font-bold">45s • 3 ♥</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Gyorsuló tempó, teljes jelzéskészlet, kombó és rekord.</p>
+                        </button>
+
+                        <button type="button" data-mode="turbo" class="mode-pill rounded-2xl p-3 bg-slate-900/75 border border-slate-700/80 cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-bold text-sm text-cyan-200">Turbó</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-400/15 text-cyan-300 font-bold">35s • 2 ♥</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Feszesebb reakcióablak, sűrűbb csapdák és dupla jelzések.</p>
+                        </button>
+
+                        <button type="button" data-mode="zen" class="mode-pill rounded-2xl p-3 bg-slate-900/75 border border-slate-700/80 cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <span class="font-display font-bold text-sm text-emerald-200">Zen / Gyakorló</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-400/15 text-emerald-300 font-bold">60s • ∞ ♥</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Nyugodtabb tempó a jelzések és billentyűk gyakorlásához.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Vezérlési áttekintés -->
+                <div class="rounded-2xl bg-slate-900/70 border border-slate-800 px-4 py-2.5 text-[11px] sm:text-xs text-slate-300 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mb-5">
+                    <span><strong class="text-cyan-300">[1]</strong> Észak (▲ / W)</span>
+                    <span><strong class="text-cyan-300">[2]</strong> Kelet (▶ / D)</span>
+                    <span><strong class="text-cyan-300">[3]</strong> Dél (▼ / S)</span>
+                    <span><strong class="text-cyan-300">[4]</strong> Nyugat (◀ / A)</span>
+                    <span class="text-slate-600">|</span>
+                    <span>Rekord (<span id="menu-mode-label" class="text-amber-300 font-bold">Normál</span>): <strong id="menu-best-val" class="text-amber-300 font-display">0</strong></span>
+                </div>
+
+                <button id="btn-start" class="btn-beacon font-display font-black text-base sm:text-lg px-8 py-3.5 rounded-2xl cursor-pointer">
+                    JELZŐKÖZPONT INDÍTÁSA
+                </button>
+            </div>
+        </div>
+
+        <!-- Összegző Képernyő -->
+        <div id="end-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#040e1d]/75 via-[#08223e]/88 to-[#030914]/95 backdrop-blur-sm">
+            <div class="glass-card rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center border border-amber-400/35">
+                <div id="end-record-pill" class="hidden inline-block text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 mb-2">
+                    ★ ÚJ MÓDREKORD ★
+                </div>
+                <h2 id="end-title" class="font-display text-2xl sm:text-4xl font-black text-amber-200 mb-1.5">
+                    Menet Lezárva
+                </h2>
+                <p id="end-subtitle" class="text-slate-300 text-xs sm:text-sm mb-5">
+                    Az égi csomópontok reakcióadatai rögzítve.
+                </p>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Pontszám</div>
+                        <div id="end-score" class="font-display text-lg font-bold text-amber-300">0</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Átl. reakció</div>
+                        <div id="end-avg" class="font-display text-lg font-bold text-cyan-300">-- ms</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Legjobb / Kombó</div>
+                        <div id="end-combo" class="font-display text-lg font-bold text-emerald-300">x1</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Módrekord</div>
+                        <div id="end-best" class="font-display text-lg font-bold text-amber-200">0</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-to-menu" class="btn-sub font-display font-bold text-xs sm:text-sm px-5 py-3 rounded-xl cursor-pointer">
+                        MÓDVÁLASZTÓ
+                    </button>
+                    <button id="btn-play-again" class="btn-beacon font-display font-bold text-xs sm:text-sm px-6 py-3 rounded-xl cursor-pointer">
+                        ÚJRAINDÍTÁS (R)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * GYORS REFLEXEK — FELHŐVÁROS JELZŐKÖZPONT
+         * Önálló ügyességi és reakcióidő-játék HTML5 Canvas + Web Audio API + localStorage támogatással.
+         */
+
+        const STORAGE_PREFIX = 'gyors_reflexek_felhovaros_v1_';
+
+        const MODES = {
+            normal: {
+                key: 'normal',
+                label: 'Normál',
+                duration: 45.0,
+                lives: 3,
+                baseWindow: 2.35,
+                minWindow: 0.92,
+                speedGain: 0.024,
+                trapChance: 0.16,
+                specialChance: 0.34,
+                scoreMult: 1.0
+            },
+            turbo: {
+                key: 'turbo',
+                label: 'Turbó',
+                duration: 35.0,
+                lives: 2,
+                baseWindow: 1.75,
+                minWindow: 0.68,
+                speedGain: 0.032,
+                trapChance: 0.22,
+                specialChance: 0.46,
+                scoreMult: 1.35
+            },
+            zen: {
+                key: 'zen',
+                label: 'Zen / Gyakorló',
+                duration: 60.0,
+                lives: Infinity,
+                baseWindow: 3.30,
+                minWindow: 1.65,
+                speedGain: 0.010,
+                trapChance: 0.08,
+                specialChance: 0.22,
+                scoreMult: 0.75
+            }
+        };
+
+        // 4 lebegő széláramlat-csomópont (1-4, W/A/S/D, Nyilak és egér/érintés)
+        const NODE_DEFS = [
+            { index: 0, slot: '1', dirLabel: 'ÉSZAK', arrow: '▲', colorName: 'ARANY', hex: '#fbbf24', glow: 'rgba(251, 191, 36, 0.45)', shape: 'diamond', keys: ['digit1', 'numpad1', 'keyw', 'arrowup'] },
+            { index: 1, slot: '2', dirLabel: 'KELET', arrow: '▶', colorName: 'CIÁN', hex: '#38bdf8', glow: 'rgba(56, 189, 248, 0.45)', shape: 'ring', keys: ['digit2', 'numpad2', 'keyd', 'arrowright'] },
+            { index: 2, slot: '3', dirLabel: 'DÉL', arrow: '▼', colorName: 'SMARAGD', hex: '#34d399', glow: 'rgba(52, 211, 153, 0.45)', shape: 'hexagon', keys: ['digit3', 'numpad3', 'keys', 'arrowdown'] },
+            { index: 3, slot: '4', dirLabel: 'NYUGAT', arrow: '◀', colorName: 'IBOLYA', hex: '#c084fc', glow: 'rgba(192, 132, 252, 0.45)', shape: 'star', keys: ['digit4', 'numpad4', 'keya', 'arrowleft'] }
+        ];
+
+        // --- WEB AUDIO SZINTETIZÁTOR ---
+        class SkySynth {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            tone(freqStart, freqEnd, dur, type = 'sine', vol = 0.13, delay = 0) {
+                if (this.muted) return;
+                this.unlock();
+                if (!this.ctx) return;
+
+                const start = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freqStart, start);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(45, freqEnd), start + dur);
+
+                gain.gain.setValueAtTime(vol, start);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(start);
+                osc.stop(start + dur + 0.02);
+            }
+
+            playCue(special) {
+                if (special) {
+                    this.tone(620, 880, 0.11, 'triangle', 0.11, 0);
+                    this.tone(880, 1040, 0.11, 'triangle', 0.11, 0.07);
+                } else {
+                    this.tone(520, 680, 0.09, 'sine', 0.10, 0);
+                }
+            }
+
+            playSuccess(combo) {
+                const pitchBoost = Math.min(340, (combo - 1) * 35);
+                this.tone(580 + pitchBoost, 960 + pitchBoost, 0.14, 'triangle', 0.15, 0);
+            }
+
+            playError() {
+                this.tone(220, 95, 0.22, 'sawtooth', 0.13, 0);
+            }
+
+            playGameOver() {
+                [440, 392, 349.23, 293.66].forEach((f, idx) => {
+                    this.tone(f, f * 0.94, 0.22, 'triangle', 0.13, idx * 0.11);
+                });
+            }
+        }
+
+        const synth = new SkySynth();
+
+        // --- VÁSZON ÉS ÁLLAPOT ---
+        const canvas = document.getElementById('skyCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+
+        function loadBest(modeKey) {
+            try {
+                return parseInt(localStorage.getItem(STORAGE_PREFIX + modeKey) || '0', 10) || 0;
+            } catch (_) {
+                return 0;
+            }
+        }
+
+        function saveBest(modeKey, val) {
+            try {
+                localStorage.setItem(STORAGE_PREFIX + modeKey, String(Math.round(val)));
+            } catch (_) {}
+        }
+
+        const state = {
+            phase: 'menu', // 'menu' | 'playing' | 'ended'
+            selectedMode: 'normal',
+            score: 0,
+            bestScore: loadBest('normal'),
+            isNewRecord: false,
+            combo: 1,
+            maxCombo: 1,
+            lives: 3,
+            timeLeft: 45,
+            elapsed: 0,
+            wave: 1,
+            lastReactionMs: null,
+            reactionSamples: [],
+            cue: null, // { kind, title, sub, tag, validIndices, windowTime, timeLeft, spawnedAtMs, resolved }
+            nodes: [],
+            clouds: [],
+            sparks: [],
+            rings: [],
+            popups: [],
+            shake: 0
+        };
+
+        function initSkyAtmosphere() {
+            state.clouds = Array.from({ length: 14 }, (_, idx) => ({
+                x: Math.random() * viewW,
+                y: viewH * (0.14 + (idx % 6) * 0.13),
+                w: 90 + Math.random() * 130,
+                h: 26 + Math.random() * 24,
+                speed: (10 + Math.random() * 22) * (idx % 2 === 0 ? 1 : -0.7),
+                alpha: 0.08 + Math.random() * 0.12
+            }));
+        }
+
+        function layoutNodes() {
+            const cx = viewW * 0.5;
+            const cy = viewH * 0.57;
+            const rx = Math.min(viewW * 0.31, 310);
+            const ry = Math.min(viewH * 0.21, 165);
+            const baseR = Math.max(36, Math.min(54, Math.min(viewW, viewH) * 0.068));
+
+            // 0: Észak (felül), 1: Kelet (jobb), 2: Dél (lent), 3: Nyugat (bal)
+            const coords = [
+                { x: cx, y: cy - ry },
+                { x: cx + rx, y: cy },
+                { x: cx, y: cy + ry },
+                { x: cx - rx, y: cy }
+            ];
+
+            state.nodes = NODE_DEFS.map((def, i) => {
+                const prevPulse = state.nodes[i] ? state.nodes[i].pulse : 0;
+                const prevFlash = state.nodes[i] ? state.nodes[i].flash : 0;
+                return {
+                    ...def,
+                    x: coords[i].x,
+                    y: coords[i].y,
+                    r: baseR,
+                    pulse: prevPulse,
+                    flash: prevFlash
+                };
+            });
+        }
+
+        function handleResize() {
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            canvas.width = viewW;
+            canvas.height = viewH;
+            layoutNodes();
+            initSkyAtmosphere();
+        }
+
+        window.addEventListener('resize', handleResize);
+        handleResize();
+
+        // --- PARANCS- ÉS JELZÉSRENDSZER (SZÍN + FORMA/IRÁNY + CSAPDA + DUPLA/FORDÍTOTT) ---
+        function generateNextCue() {
+            const cfg = MODES[state.selectedMode];
+            const progress = Math.min(1, state.elapsed / cfg.duration);
+            const windowTime = Math.max(
+                cfg.minWindow,
+                cfg.baseWindow * (1 - progress * 0.45) - (state.wave - 1) * cfg.speedGain
+            );
+
+            const roll = Math.random();
+            let cue;
+
+            if (roll < cfg.trapChance) {
+                // CSAPDA / NE KATTINTS jelzés
+                const decoyIdx = Math.floor(Math.random() * 4);
+                const decoy = NODE_DEFS[decoyIdx];
+                cue = {
+                    kind: 'trap',
+                    tag: 'CSAPDA JELZÉS',
+                    title: 'NE VÁLASSZ! VÖRÖS VÁRÁSI PARANCS',
+                    sub: `Várd meg a lejárást — a(z) ${decoy.colorName} csomópont csalétek!`,
+                    validIndices: [],
+                    highlightIndices: [decoyIdx],
+                    windowTime: Math.max(0.85, windowTime * 0.88),
+                    timeLeft: Math.max(0.85, windowTime * 0.88),
+                    spawnedAtMs: performance.now(),
+                    resolved: false
+                };
+            } else if (roll < cfg.trapChance + cfg.specialChance * 0.55) {
+                // FORDÍTOTT irány- vagy színjelzés
+                const idx = Math.floor(Math.random() * 4);
+                const oppositeMap = { 0: 2, 1: 3, 2: 0, 3: 1 };
+                const targetIdx = oppositeMap[idx];
+                const shown = NODE_DEFS[idx];
+                const expected = NODE_DEFS[targetIdx];
+
+                const invertByColor = Math.random() < 0.5;
+                if (invertByColor) {
+                    cue = {
+                        kind: 'inverted',
+                        tag: 'FORDÍTOTT PARANCS',
+                        title: `ELLENTÉTES IRÁNY: ${shown.arrow} ${shown.dirLabel}`,
+                        sub: `Válaszd a szemközti csomópontot (${expected.slot} / ${expected.arrow})!`,
+                        validIndices: [targetIdx],
+                        highlightIndices: [],
+                        windowTime,
+                        timeLeft: windowTime,
+                        spawnedAtMs: performance.now(),
+                        resolved: false
+                    };
+                } else {
+                    cue = {
+                        kind: 'inverted',
+                        tag: 'FORDÍTOTT JELZÉS',
+                        title: `NE A(Z) ${shown.colorName} CSOMÓPONTOT — HANEM A SZEMKÖZTI ${expected.colorName} JELZŐT!`,
+                        sub: `Gyors ellentétes váltás: [${expected.slot}] ${expected.arrow}`,
+                        validIndices: [targetIdx],
+                        highlightIndices: [],
+                        windowTime,
+                        timeLeft: windowTime,
+                        spawnedAtMs: performance.now(),
+                        resolved: false
+                    };
+                }
+            } else if (roll < cfg.trapChance + cfg.specialChance && state.wave >= 2) {
+                // DUPLA JELZÉS hullám: mindkét jelölt csomópontot aktiválni kell a jelzésablakon belül
+                const first = Math.floor(Math.random() * 4);
+                const second = (first + (Math.random() < 0.5 ? 1 : 2)) % 4;
+                const a = NODE_DEFS[first];
+                const b = NODE_DEFS[second];
+
+                cue = {
+                    kind: 'dual',
+                    tag: 'DUPLA HULLÁM',
+                    title: `PÁROS AKTIVÁLÁS: ${a.colorName} + ${b.colorName}`,
+                    sub: `Mindkét csomópontot válaszd ki ([${a.slot}] és [${b.slot}]) az időablak lejárta előtt!`,
+                    validIndices: [first, second],
+                    hitIndices: [],
+                    highlightIndices: [],
+                    windowTime: Math.min(3.4, windowTime * 1.38),
+                    timeLeft: Math.min(3.4, windowTime * 1.38),
+                    spawnedAtMs: performance.now(),
+                    resolved: false
+                };
+            } else {
+                // EGYSZERŰ SZÍN + FORMA / IRÁNY JELZÉS
+                const idx = Math.floor(Math.random() * 4);
+                const d = NODE_DEFS[idx];
+                const shapeHu = { diamond: 'Rombusz', ring: 'Gyűrű', hexagon: 'Hatszög', star: 'Csillag' }[d.shape];
+
+                cue = {
+                    kind: 'standard',
+                    tag: 'ÉGI PARANCS',
+                    title: `${d.colorName} • ${shapeHu.toUpperCase()} (${d.arrow} ${d.dirLabel})`,
+                    sub: `Kattints a csomópontra vagy nyomd meg a [${d.slot}] gombot!`,
+                    validIndices: [idx],
+                    highlightIndices: [],
+                    windowTime,
+                    timeLeft: windowTime,
+                    spawnedAtMs: performance.now(),
+                    resolved: false
+                };
+            }
+
+            state.cue = cue;
+            synth.playCue(cue.kind !== 'standard');
+            syncSignalBanner();
+        }
+
+        function syncSignalBanner() {
+            const cue = state.cue;
+            if (!cue) return;
+
+            const kindEl = document.getElementById('signal-kind');
+            const tagEl = document.getElementById('signal-tag');
+            const mainEl = document.getElementById('signal-main');
+            const barEl = document.getElementById('signal-timer-bar');
+            const bannerEl = document.getElementById('signal-banner');
+
+            kindEl.textContent = cue.kind === 'trap' ? 'VIGYÁZAT' : 'JELZÉS';
+            tagEl.textContent = cue.tag;
+            tagEl.classList.remove('hidden');
+            mainEl.textContent = cue.title;
+
+            if (cue.kind === 'trap') {
+                tagEl.className = 'px-2 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-400/50';
+                mainEl.className = 'font-display text-base sm:text-2xl font-black tracking-wide text-rose-300 mt-0.5';
+                bannerEl.style.borderColor = 'rgba(251, 113, 133, 0.7)';
+            } else if (cue.kind === 'dual') {
+                tagEl.className = 'px-2 py-0.5 rounded bg-purple-500/25 text-purple-200 border border-purple-400/50';
+                mainEl.className = 'font-display text-base sm:text-2xl font-black tracking-wide text-purple-200 mt-0.5';
+                bannerEl.style.borderColor = 'rgba(192, 132, 252, 0.7)';
+            } else if (cue.kind === 'inverted') {
+                tagEl.className = 'px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50';
+                mainEl.className = 'font-display text-base sm:text-2xl font-black tracking-wide text-amber-200 mt-0.5';
+                bannerEl.style.borderColor = 'rgba(251, 191, 36, 0.75)';
+            } else {
+                tagEl.className = 'px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40';
+                mainEl.className = 'font-display text-base sm:text-2xl font-black tracking-wide text-white mt-0.5';
+                bannerEl.style.borderColor = 'rgba(56, 189, 248, 0.55)';
+            }
+
+            const pct = Math.max(0, Math.min(100, (cue.timeLeft / cue.windowTime) * 100));
+            barEl.style.width = `${pct}%`;
+        }
+
+        // --- VIZUÁLIS EFFEKTEK ÉS PONTSZÁMÍTÁS ---
+        function spawnBurst(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+                const spd = 65 + Math.random() * 190;
+                state.sparks.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    r: 2 + Math.random() * 3.2,
+                    color,
+                    life: 1.0,
+                    decay: 1.8 + Math.random() * 0.9
+                });
+            }
+            state.rings.push({ x, y, r: 16, maxR: 78, color, life: 1.0 });
+        }
+
+        function spawnPopup(x, y, text, color) {
+            state.popups.push({ x, y, text, color, life: 1.0, vy: -46 });
+        }
+
+        function recordReaction(ms) {
+            const clamped = Math.max(70, Math.min(4500, ms));
+            state.lastReactionMs = clamped;
+            state.reactionSamples.push(clamped);
+        }
+
+        function getAverageReaction() {
+            if (state.reactionSamples.length === 0) return null;
+            const sum = state.reactionSamples.reduce((a, b) => a + b, 0);
+            return sum / state.reactionSamples.length;
+        }
+
+        function penalizeMistake(x, y, label) {
+            const cfg = MODES[state.selectedMode];
+            state.combo = 1;
+            state.shake = 10;
+            synth.playError();
+            spawnBurst(x, y, '#fb7185', 16);
+            spawnPopup(x, y - 16, label, '#fb7185');
+
+            if (Number.isFinite(cfg.lives)) {
+                state.lives = Math.max(0, state.lives - 1);
+                if (state.lives <= 0) {
+                    updateHud();
+                    finishRound('Az égi csomópontok túlterhelődtek!');
+                    return;
+                }
+            }
+            updateHud();
+        }
+
+        function chooseNode(nodeIdx) {
+            if (state.phase !== 'playing' || !state.cue || state.cue.resolved) return;
+            synth.unlock();
+
+            const node = state.nodes[nodeIdx];
+            if (!node) return;
+            node.flash = 1.0;
+
+            const cue = state.cue;
+            const cfg = MODES[state.selectedMode];
+
+            // 1) Csapda jelzésre való kattintás/választás hiba
+            if (cue.kind === 'trap') {
+                cue.resolved = true;
+                penalizeMistake(node.x, node.y, 'CSAPDA! -1 ÉLET');
+                generateNextCue();
+                return;
+            }
+
+            // 2) Érvénytelen csomópont választása
+            if (!cue.validIndices.includes(nodeIdx)) {
+                cue.resolved = true;
+                penalizeMistake(node.x, node.y, 'HIBÁS JELZÉS!');
+                generateNextCue();
+                return;
+            }
+
+            // 3) Dupla hullám kezelése
+            if (cue.kind === 'dual') {
+                if (cue.hitIndices.includes(nodeIdx)) {
+                    spawnPopup(node.x, node.y - 14, 'MÁR AKTÍV', '#c084fc');
+                    return;
+                }
+                cue.hitIndices.push(nodeIdx);
+                spawnBurst(node.x, node.y, node.hex, 14);
+
+                if (cue.hitIndices.length < cue.validIndices.length) {
+                    synth.playCue(false);
+                    spawnPopup(node.x, node.y - 20, '1 / 2 KÉSZ!', '#c084fc');
+                    return;
+                }
+            }
+
+            // Sikeres teljesítés
+            cue.resolved = true;
+            const reactMs = performance.now() - cue.spawnedAtMs;
+            recordReaction(reactMs);
+
+            const speedBonus = Math.max(0, Math.round((1500 - Math.min(1500, reactMs)) * 0.12));
+            const typeBonus = cue.kind === 'dual' ? 140 : (cue.kind === 'inverted' ? 110 : 80);
+            const gained = Math.round(((100 + speedBonus + typeBonus) * state.combo) * cfg.scoreMult);
+
+            state.score += gained;
+            state.combo = Math.min(15, state.combo + 1);
+            if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+            if (state.score > state.bestScore) {
+                state.bestScore = Math.round(state.score);
+                state.isNewRecord = true;
+                saveBest(state.selectedMode, state.bestScore);
+            }
+
+            synth.playSuccess(state.combo);
+            spawnBurst(node.x, node.y, node.hex, 22);
+            spawnPopup(node.x, node.y - 22, `+${gained} (${Math.round(reactMs)} ms)`, '#34d399');
+
+            updateHud();
+            generateNextCue();
+        }
+
+        // --- HUD FRISSÍTÉS ---
+        function updateHud() {
+            const cfg = MODES[state.selectedMode];
+            document.getElementById('hud-mode-badge').textContent = cfg.label.toUpperCase();
+            document.getElementById('hud-wave').textContent = `${state.wave}. Hullám`;
+            document.getElementById('hud-score').textContent = `${Math.round(state.score)}`;
+            document.getElementById('hud-combo').textContent = `x${state.combo}`;
+            document.getElementById('hud-best').textContent = `${Math.round(state.bestScore)}`;
+            document.getElementById('hud-time').textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+
+            const livesEl = document.getElementById('hud-lives');
+            if (Number.isFinite(cfg.lives)) {
+                const full = '♥ '.repeat(state.lives).trim();
+                const empty = '♡ '.repeat(Math.max(0, cfg.lives - state.lives)).trim();
+                livesEl.textContent = [full, empty].filter(Boolean).join(' ') || '0';
+            } else {
+                livesEl.textContent = '∞';
+            }
+
+            document.getElementById('hud-react-now').textContent = state.lastReactionMs !== null
+                ? `Reakció: ${Math.round(state.lastReactionMs)} ms`
+                : 'Reakció: -- ms';
+
+            const avg = getAverageReaction();
+            document.getElementById('hud-react-avg').textContent = avg !== null
+                ? `Átlag: ${Math.round(avg)} ms`
+                : 'Átlag: -- ms';
+        }
+
+        // --- MENET INDÍTÁSA ÉS BEFEJEZÉSE ---
+        function startRound() {
+            const cfg = MODES[state.selectedMode];
+            state.phase = 'playing';
+            state.score = 0;
+            state.bestScore = loadBest(state.selectedMode);
+            state.isNewRecord = false;
+            state.combo = 1;
+            state.maxCombo = 1;
+            state.lives = cfg.lives;
+            state.timeLeft = cfg.duration;
+            state.elapsed = 0;
+            state.wave = 1;
+            state.lastReactionMs = null;
+            state.reactionSamples = [];
+            state.sparks = [];
+            state.rings = [];
+            state.popups = [];
+            state.shake = 0;
+
+            updateHud();
+            generateNextCue();
+
+            document.getElementById('start-modal').classList.add('hidden');
+            document.getElementById('end-modal').classList.add('hidden');
+            document.getElementById('hud-top').classList.remove('hidden');
+            document.getElementById('hud-bottom').classList.remove('hidden');
+        }
+
+        function finishRound(reasonText) {
+            if (state.phase === 'ended') return;
+            state.phase = 'ended';
+            synth.playGameOver();
+
+            document.getElementById('hud-top').classList.add('hidden');
+            document.getElementById('hud-bottom').classList.add('hidden');
+
+            const avg = getAverageReaction();
+            document.getElementById('end-record-pill').classList.toggle('hidden', !state.isNewRecord);
+            document.getElementById('end-title').textContent = state.isNewRecord ? 'Új Rekord a Felhővárosban!' : 'Menet Lezárva';
+            document.getElementById('end-subtitle').textContent = reasonText;
+            document.getElementById('end-score').textContent = `${Math.round(state.score)}`;
+            document.getElementById('end-avg').textContent = avg !== null ? `${Math.round(avg)} ms` : '-- ms';
+            document.getElementById('end-combo').textContent = `x${state.maxCombo}`;
+            document.getElementById('end-best').textContent = `${Math.round(state.bestScore)}`;
+
+            document.getElementById('end-modal').classList.remove('hidden');
+        }
+
+        // --- FRISSÍTÉS ---
+        function update(dt, nowSec) {
+            for (const c of state.clouds) {
+                c.x += c.speed * dt;
+                if (c.x - c.w > viewW + 60) c.x = -c.w - 40;
+                if (c.x + c.w < -60) c.x = viewW + c.w + 40;
+            }
+
+            for (const n of state.nodes) {
+                n.pulse = 0.5 + 0.5 * Math.sin(nowSec * 3.4 + n.index * 1.4);
+                if (n.flash > 0) n.flash = Math.max(0, n.flash - dt * 3.6);
+            }
+
+            for (let i = state.sparks.length - 1; i >= 0; i--) {
+                const s = state.sparks[i];
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                s.life -= s.decay * dt;
+                if (s.life <= 0) state.sparks.splice(i, 1);
+            }
+
+            for (let i = state.rings.length - 1; i >= 0; i--) {
+                const rg = state.rings[i];
+                rg.r += (rg.maxR - rg.r) * Math.min(1, dt * 8);
+                rg.life -= dt * 2.5;
+                if (rg.life <= 0) state.rings.splice(i, 1);
+            }
+
+            for (let i = state.popups.length - 1; i >= 0; i--) {
+                const p = state.popups[i];
+                p.y += p.vy * dt;
+                p.life -= dt * 1.2;
+                if (p.life <= 0) state.popups.splice(i, 1);
+            }
+
+            if (state.shake > 0) {
+                state.shake = Math.max(0, state.shake - dt * 36);
+            }
+
+            if (state.phase !== 'playing') return;
+
+            state.elapsed += dt;
+            state.timeLeft -= dt;
+            state.wave = 1 + Math.floor(state.elapsed / 9);
+
+            if (state.timeLeft <= 0) {
+                state.timeLeft = 0;
+                updateHud();
+                finishRound(`Idő letelt! (${MODES[state.selectedMode].label} mód)`);
+                return;
+            }
+
+            if (state.cue && !state.cue.resolved) {
+                state.cue.timeLeft -= dt;
+                syncSignalBanner();
+
+                if (state.cue.timeLeft <= 0) {
+                    state.cue.resolved = true;
+                    if (state.cue.kind === 'trap') {
+                        // Sikeres türelem a CSAPDA jelzésnél!
+                        const cfg = MODES[state.selectedMode];
+                        const pts = Math.round(120 * state.combo * cfg.scoreMult);
+                        state.score += pts;
+                        state.combo = Math.min(15, state.combo + 1);
+                        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+                        if (state.score > state.bestScore) {
+                            state.bestScore = Math.round(state.score);
+                            state.isNewRecord = true;
+                            saveBest(state.selectedMode, state.bestScore);
+                        }
+                        synth.playSuccess(state.combo);
+                        spawnPopup(viewW * 0.5, viewH * 0.42, `CSAPDA KIKERÜLVE! +${pts}`, '#fde047');
+                        updateHud();
+                    } else {
+                        penalizeMistake(viewW * 0.5, viewH * 0.42, 'LEJÁRT A JELZÉS!');
+                        if (state.phase !== 'playing') return;
+                    }
+                    generateNextCue();
+                }
+            }
+
+            updateHud();
+        }
+
+        // --- RAJZOLÁS (FELHŐVÁROS ÉS SZÉLÁRAMLAT-CSOMÓPONTOK) ---
+        function drawNodeShape(shape, r) {
+            ctx.beginPath();
+            if (shape === 'diamond') {
+                ctx.moveTo(0, -r * 0.52);
+                ctx.lineTo(r * 0.52, 0);
+                ctx.lineTo(0, r * 0.52);
+                ctx.lineTo(-r * 0.52, 0);
+                ctx.closePath();
+            } else if (shape === 'ring') {
+                ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2);
+            } else if (shape === 'hexagon') {
+                for (let i = 0; i < 6; i++) {
+                    const a = (Math.PI / 3) * i - Math.PI / 2;
+                    const px = Math.cos(a) * r * 0.48;
+                    const py = Math.sin(a) * r * 0.48;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+            } else {
+                // Csillag / négyágú égi szimbólum
+                const spikes = 4;
+                const outer = r * 0.56;
+                const inner = r * 0.22;
+                for (let i = 0; i < spikes * 2; i++) {
+                    const rad = i % 2 === 0 ? outer : inner;
+                    const a = (Math.PI / spikes) * i - Math.PI / 2;
+                    const px = Math.cos(a) * rad;
+                    const py = Math.sin(a) * rad;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+            }
+        }
+
+        function drawSkyAndNodes(nowSec) {
+            const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+            grad.addColorStop(0, '#051226');
+            grad.addColorStop(0.55, '#0c2744');
+            grad.addColorStop(1, '#1d4968');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            // Felhőváros sziluett-tornyok a horizonton
+            const baseY = viewH * 0.78;
+            ctx.fillStyle = 'rgba(7, 20, 38, 0.55)';
+            const towers = [0.08, 0.19, 0.33, 0.67, 0.81, 0.92];
+            towers.forEach((tx, idx) => {
+                const tw = Math.max(36, viewW * 0.045);
+                const th = viewH * (0.12 + (idx % 3) * 0.05);
+                const px = tx * viewW - tw * 0.5;
+                ctx.fillRect(px, baseY - th, tw, th + viewH * 0.25);
+
+                // Fénycsík a torony tetején
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+                ctx.fillRect(px + tw * 0.35, baseY - th - 6, tw * 0.3, 3);
+                ctx.fillStyle = 'rgba(7, 20, 38, 0.55)';
+            });
+
+            // Lebegő felhőrétegek
+            for (const c of state.clouds) {
+                ctx.fillStyle = `rgba(186, 230, 253, ${c.alpha})`;
+                ctx.beginPath();
+                ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Központi széláramlat-gyűrű a csomópontok között
+            const cx = viewW * 0.5;
+            const cy = viewH * 0.57;
+            const rx = Math.min(viewW * 0.31, 310);
+            const ry = Math.min(viewH * 0.21, 165);
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)';
+            ctx.setLineDash([8, 10]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // 4 Csomópont kirajzolása
+            for (const n of state.nodes) {
+                const isDualHit = state.cue && state.cue.kind === 'dual' && state.cue.hitIndices && state.cue.hitIndices.includes(n.index);
+                const isTrapHighlight = state.cue && state.cue.kind === 'trap' && state.cue.highlightIndices && state.cue.highlightIndices.includes(n.index);
+
+                ctx.save();
+                ctx.translate(n.x, n.y);
+
+                // Energiagyűrű pulzálás
+                const auraR = n.r + 8 + n.pulse * 6 + n.flash * 14;
+                ctx.strokeStyle = isTrapHighlight ? 'rgba(251, 113, 133, 0.7)' : n.glow;
+                ctx.lineWidth = 2.5 + n.flash * 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Csomópont korong
+                ctx.fillStyle = isDualHit ? '#34d399' : '#09192e';
+                ctx.strokeStyle = isTrapHighlight ? '#fb7185' : n.hex;
+                ctx.lineWidth = 3.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, n.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Belső forma
+                ctx.strokeStyle = isTrapHighlight ? '#fda4af' : n.hex;
+                ctx.lineWidth = 2.2;
+                drawNodeShape(n.shape, n.r);
+                ctx.stroke();
+
+                // Gyorsbillentyű jelzés ([1]-[4]) és irány
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`[${n.slot}] ${n.arrow}`, 0, n.r + 16);
+
+                ctx.restore();
+            }
+
+            // Energiagyűrűk, szikrák és lebegő feliratok
+            for (const rg of state.rings) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, rg.life * 0.7);
+                ctx.strokeStyle = rg.color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            for (const s of state.sparks) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, s.life);
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            for (const p of state.popups) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.font = '800 14px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.text, p.x, p.y);
+                ctx.restore();
+            }
+        }
+
+        // --- FŐ ANIMÁCIÓS CIKLUS ---
+        let lastTime = performance.now();
+        function loop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            const nowSec = now / 1000;
+
+            update(dt, nowSec);
+
+            ctx.save();
+            if (state.shake > 0) {
+                const mag = state.shake * 1.4;
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+            drawSkyAndNodes(nowSec);
+            ctx.restore();
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- ESEMÉNYKEZELŐK (EGÉR, ÉRINTÉS, BILLENTYŰZET, MÓDVÁLASZTÓ) ---
+        function pickNodeAtPoint(px, py) {
+            for (let i = 0; i < state.nodes.length; i++) {
+                const n = state.nodes[i];
+                if (Math.hypot(px - n.x, py - n.y) <= n.r + 14) {
+                    chooseNode(i);
+                    return;
+                }
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (state.phase !== 'playing') return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            pickNodeAtPoint(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            const code = e.code.toLowerCase();
+            if (code === 'keyr' && (state.phase === 'playing' || state.phase === 'ended')) {
+                startRound();
+                return;
+            }
+            if (state.phase !== 'playing') return;
+
+            for (const n of state.nodes) {
+                if (n.keys.includes(code)) {
+                    e.preventDefault();
+                    chooseNode(n.index);
+                    return;
+                }
+            }
+        });
+
+        function refreshMenuModeUI() {
+            const cfg = MODES[state.selectedMode];
+            document.querySelectorAll('.mode-pill').forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.mode === state.selectedMode);
+            });
+            document.getElementById('menu-mode-label').textContent = cfg.label;
+            document.getElementById('menu-best-val').textContent = `${loadBest(state.selectedMode)}`;
+        }
+
+        document.querySelectorAll('.mode-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.selectedMode = btn.dataset.mode;
+                refreshMenuModeUI();
+            });
+        });
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            synth.unlock();
+            startRound();
+        });
+
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            synth.unlock();
+            startRound();
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            synth.unlock();
+            startRound();
+        });
+
+        document.getElementById('btn-to-menu').addEventListener('click', () => {
+            state.phase = 'menu';
+            refreshMenuModeUI();
+            document.getElementById('end-modal').classList.add('hidden');
+            document.getElementById('hud-top').classList.add('hidden');
+            document.getElementById('hud-bottom').classList.add('hidden');
+            document.getElementById('start-modal').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            const isMuted = synth.toggleMute();
+            document.getElementById('icon-snd-on').classList.toggle('hidden', isMuted);
+            document.getElementById('icon-snd-off').classList.toggle('hidden', !isMuted);
+        });
+
+        window.onload = () => {
+            refreshMenuModeUI();
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
