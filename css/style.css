@@ -63,14 +63,15 @@
     color: #F8FAFC;
     background-color: rgba(0, 0, 0, 0.7);
 }
-
 .reklam {
     width: 100%;
     max-width: 300px;
-    height: auto;
+    height: 430px;
+    object-fit: cover;
     display: block;
     margin-left: auto;
     margin-right: auto;
+
 }
 
 .ora {

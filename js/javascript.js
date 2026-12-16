@@ -190,4 +190,34 @@ function randomjatek3() {
 }
 
 randomjatek3();
+const reklamok = [
+    ["img/reklam1.1.png", "img/reklam2.png"],
+    ["img/reklam3.png", "img/reklam4.png"],
+    ["img/reklam5.png", "img/reklam6.png"],
+    ["img/reklam7.png", "img/reklam8.png"]
+];
 
+document.addEventListener("DOMContentLoaded", function () {
+
+    const reklamBal = document.getElementById("reklamBal");
+    const reklamJobb = document.getElementById("reklamJobb");
+
+    if (!reklamBal || !reklamJobb) {
+        console.error("A reklámképek nem találhatók!");
+        return;
+    }
+
+    let index = 0;
+
+    function reklamValtas() {
+        index = (index + 1) % reklamok.length;
+
+        reklamBal.src = reklamok[index][0];
+        reklamJobb.src = reklamok[index][1];
+
+        console.log("Aktuális reklámpár:", index + 1);
+    }
+
+    setInterval(reklamValtas, 5000);
+
+});
