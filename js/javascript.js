@@ -124,7 +124,6 @@ function ora() {
     }
 }
 
-<<<<<<< HEAD
 randomjatek2();
 
 function randomjatek3() {
@@ -166,28 +165,3 @@ function randomjatek3() {
 }
 
 randomjatek3();
-=======
-document.addEventListener("DOMContentLoaded", () => {
-    ora();
-    setInterval(ora, 1000);
-
-    const tetejereGomb = document.getElementById("tetejere");
-
-    if (tetejereGomb) {
-        window.addEventListener("scroll", () => {
-            if (window.scrollY > 250) {
-                tetejereGomb.classList.add("show");
-            } else {
-                tetejereGomb.classList.remove("show");
-            }
-        });
-
-        tetejereGomb.addEventListener("click", () => {
-            window.scrollTo({
-                top: 0,
-                behavior: "smooth"
-            });
-        });
-    }
-});
->>>>>>> 8ead8803f1b07ed76057d804d53812bb71ae95d1
