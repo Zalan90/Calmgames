@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Kazamata Próbája</title>
+    <style>
+        :root {
+            --bg-dark: #0b1912;
+            --panel-bg: #1e3529;
+            --card-bg: #2c4c3b;
+            --gold: #c88a36;
+            --gold-hover: #e0a34c;
+            --text-light: #f4ece1;
+            --text-muted: #e6d5b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .top-bar {
+            width: 100%;
+            background-color: var(--panel-bg);
+            border-bottom: 3px solid var(--gold);
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+        }
+
+        .game-title {
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .btn-gold {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.92rem;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-gold:hover {
+            background-color: var(--gold-hover);
+        }
+
+        .btn-gold:active {
+            transform: scale(0.97);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 1020px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            border: 3px solid var(--gold);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8);
+            background-color: #050a07;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+        }
+
+        .room-banner {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background-color: rgba(11, 25, 18, 0.9);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.92rem;
+            pointer-events: none;
+        }
+
+        .torch-meter {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background-color: rgba(11, 25, 18, 0.9);
+            border: 2px solid var(--gold);
+            color: #ffd166;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        .controls-bar {
+            width: 100%;
+            max-width: 960px;
+            background-color: var(--card-bg);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .mobile-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .dpad-btn {
+            width: 40px;
+            height: 40px;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(5, 12, 8, 0.86);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background-color: var(--card-bg);
+            border: 3px solid var(--gold);
+            border-radius: 14px;
+            max-width: 540px;
+            width: 100%;
+            padding: 22px;
+            color: var(--text-light);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            color: var(--text-muted);
+            font-size: 1.3rem;
+        }
+
+        .story-box {
+            background-color: rgba(11, 25, 18, 0.72);
+            border-left: 4px solid var(--gold);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="game-title">🕯️ A Kazamata Próbája</div>
+        <div class="stats-bar">
+            <div class="stat-badge" id="stat-hp">❤️ Életerő: 3 / 3</div>
+            <div class="stat-badge" id="stat-key">🗝️ Kazamata Kulcs: Nincs</div>
+            <div class="stat-badge" id="stat-relics">🔮 Varázstárgyak: 0 / 2</div>
+            <button class="btn-gold" onclick="restartDungeon()">🔄 Újra</button>
+            <a href="index.html" class="btn-gold">⬅ Vissza</a>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="960" height="540"></canvas>
+            <div class="room-banner" id="roomBanner">1. Terem: Küszöbcsarnok</div>
+            <div class="torch-meter" id="torchMeter">🔥 Fáklya: 100%</div>
+        </div>
+
+        <div class="controls-bar">
+            <div>
+                <strong>Irányítás:</strong> WASD / Nyilak vagy kattintás • <strong>F:</strong> Fénykitörés (extra látótáv, fogyaszt a fáklyából) • <strong>E:</strong> Kapu / Tárgyak
+            </div>
+            <div class="mobile-controls">
+                <button class="dpad-btn" onmousedown="setKey('ArrowLeft',true)" onmouseup="setKey('ArrowLeft',false)" ontouchstart="setKey('ArrowLeft',true)" ontouchend="setKey('ArrowLeft',false)">◀</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowUp',true)" onmouseup="setKey('ArrowUp',false)" ontouchstart="setKey('ArrowUp',true)" ontouchend="setKey('ArrowUp',false)">▲</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowDown',true)" onmouseup="setKey('ArrowDown',false)" ontouchstart="setKey('ArrowDown',true)" ontouchend="setKey('ArrowDown',false)">▼</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowRight',true)" onmouseup="setKey('ArrowRight',false)" ontouchstart="setKey('ArrowRight',true)" ontouchend="setKey('ArrowRight',false)">▶</button>
+                <button class="btn-gold" onclick="triggerFlare()">✨ Fény (F)</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modális ablak -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">Cím</h2>
+                <button class="btn-gold" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modal-actions" id="modalActions">
+                <button class="btn-gold" onclick="closeModal()">Rendben</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 5 terem a labirintusban: 0..4 (mindegyik 960x540-es szoba, ajtókkal összekötve)
+        const rooms = [
+            {
+                name: '1. Terem: Küszöbcsarnok',
+                walls: [
+                    { x: 240, y: 120, w: 40, h: 120 },
+                    { x: 640, y: 290, w: 40, h: 130 }
+                ],
+                spikes: [
+                    { x: 430, y: 240, w: 90, h: 60, phase: 0 }
+                ],
+                pickups: [
+                    { type: 'oil', x: 350, y: 170, name: '🛢️ Fáklyaolaj (+40% fény)', collected: false }
+                ],
+                guardians: [],
+                exitRight: true,
+                exitTop: false
+            },
+            {
+                name: '2. Terem: Tüske-folyosó',
+                walls: [
+                    { x: 320, y: 80, w: 36, h: 190 },
+                    { x: 620, y: 270, w: 36, h: 190 }
+                ],
+                spikes: [
+                    { x: 420, y: 150, w: 120, h: 65, phase: 1.5 },
+                    { x: 460, y: 330, w: 110, h: 65, phase: 3.1 }
+                ],
+                pickups: [
+                    { type: 'amulet', x: 480, y: 265, name: '☀️ Napamulett (elriasztja az őrzőket)', collected: false }
+                ],
+                guardians: [
+                    { x: 760, y: 270, minX: 700, maxX: 860, dir: -1, speed: 1.3, defeated: false }
+                ],
+                exitRight: true,
+                exitTop: true
+            },
+            {
+                name: '3. Terem: Ősi Őrzők Csarnoka',
+                walls: [
+                    { x: 280, y: 210, w: 140, h: 36 },
+                    { x: 540, y: 310, w: 150, h: 36 }
+                ],
+                spikes: [
+                    { x: 440, y: 130, w: 85, h: 55, phase: 0.7 }
+                ],
+                pickups: [
+                    { type: 'oil', x: 200, y: 420, name: '🛢️ Fáklyaolaj (+40% fény)', collected: false },
+                    { type: 'sword', x: 780, y: 150, name: '⚔️ Ősi Rúnakard (legyőzi az őrzőket)', collected: false }
+                ],
+                guardians: [
+                    { x: 490, y: 250, minX: 330, maxX: 650, dir: 1, speed: 1.55, defeated: false },
+                    { x: 720, y: 400, minX: 560, maxX: 850, dir: -1, speed: 1.45, defeated: false }
+                ],
+                exitRight: true,
+                exitTop: false
+            },
+            {
+                name: '4. Terem: Sötét Kamra',
+                walls: [
+                    { x: 230, y: 120, w: 36, h: 150 },
+                    { x: 480, y: 260, w: 36, h: 170 },
+                    { x: 720, y: 110, w: 36, h: 150 }
+                ],
+                spikes: [
+                    { x: 310, y: 360, w: 110, h: 60, phase: 2.1 },
+                    { x: 560, y: 150, w: 110, h: 60, phase: 4.0 }
+                ],
+                pickups: [
+                    { type: 'key', x: 830, y: 410, name: '🗝️ Kazamata Kulcs', collected: false }
+                ],
+                guardians: [
+                    { x: 610, y: 380, minX: 540, maxX: 780, dir: 1, speed: 1.65, defeated: false }
+                ],
+                exitRight: true,
+                exitTop: false
+            },
+            {
+                name: '5. Terem: A Kiút Kapuja',
+                walls: [
+                    { x: 340, y: 120, w: 40, h: 130 },
+                    { x: 340, y: 290, w: 40, h: 130 }
+                ],
+                spikes: [
+                    { x: 520, y: 230, w: 100, h: 80, phase: 1.0 }
+                ],
+                pickups: [
+                    { type: 'oil', x: 240, y: 270, name: '🛢️ Fáklyaolaj (+40% fény)', collected: false }
+                ],
+                guardians: [
+                    { x: 680, y: 270, minX: 620, maxX: 790, dir: -1, speed: 1.5, defeated: false }
+                ],
+                exitRight: false,
+                exitTop: false,
+                hasExitPortal: true
+            }
+        ];
+
+        const state = {
+            roomIdx: 0,
+            hp: 3,
+            maxHp: 3,
+            torch: 100, // 0..100%
+            flareTimer: 0,
+            hasKey: false,
+            hasAmulet: false,
+            hasSword: false,
+            invuln: 0,
+            modalOpen: false,
+            ended: false,
+            keys: {},
+            player: {
+                x: 110,
+                y: 270,
+                r: 14,
+                speed: 3.3,
+                targetX: null,
+                targetY: null
+            }
+        };
+
+        function setKey(k, val) {
+            state.keys[k] = val;
+            if (val) {
+                state.player.targetX = null;
+                state.player.targetY = null;
+            }
+        }
+
+        function triggerFlare() {
+            if (state.modalOpen || state.ended) return;
+            if (state.torch >= 15 && state.flareTimer <= 0) {
+                state.torch = Math.max(0, state.torch - 15);
+                state.flareTimer = 150;
+                updateHUD();
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (state.modalOpen) {
+                if (e.key === 'Escape') closeModal();
+                return;
+            }
+            const k = e.key.toLowerCase();
+            state.keys[k] = true;
+            state.keys[e.key] = true;
+
+            if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 'a', 's', 'd'].includes(k)) {
+                state.player.targetX = null;
+                state.player.targetY = null;
+            }
+            if (k === 'f') {
+                e.preventDefault();
+                triggerFlare();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.key.toLowerCase()] = false;
+            state.keys[e.key] = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (state.modalOpen || state.ended) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            state.player.targetX = Math.max(50, Math.min(910, (e.clientX - rect.left) * scaleX));
+            state.player.targetY = Math.max(60, Math.min(480, (e.clientY - rect.top) * scaleY));
+        });
+
+        function canWalk(nx, ny, room) {
+            const r = state.player.r - 3;
+            if (nx - r < 42 || nx + r > 918 || ny - r < 42 || ny + r > 498) return false;
+            for (const w of room.walls) {
+                if (nx + r > w.x && nx - r < w.x + w.w && ny + r > w.y && ny - r < w.y + w.h) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function hurtPlayer(reason) {
+            if (state.invuln > 0 || state.modalOpen || state.ended) return;
+            state.hp--;
+            state.invuln = 75;
+            updateHUD();
+
+            if (state.hp <= 0) {
+                state.ended = true;
+                showModal(
+                    '💀 Elbuktál a Kazamatában',
+                    `<div class="story-box">${reason} A kazamata sötétje elnyelt, de bármikor újra nekivághatsz a próbának!</div>`,
+                    false,
+                    true
+                );
+            }
+        }
+
+        function showModal(title, htmlBody, isVictory = false, isRetry = false) {
+            state.modalOpen = true;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = htmlBody;
+            let btns = `<button class="btn-gold" onclick="closeModal()">Folytatás</button>`;
+            if (isRetry) {
+                btns = `<button class="btn-gold" onclick="restartDungeon()">Újrakezdés</button>`;
+            } else if (isVictory) {
+                btns = `<button class="btn-gold" onclick="restartDungeon()">Új futás</button>
+                        <button class="btn-gold" onclick="closeModal()">Maradok</button>`;
+            }
+            document.getElementById('modalActions').innerHTML = btns;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        function closeModal() {
+            state.modalOpen = false;
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+
+        function restartDungeon() {
+            state.roomIdx = 0;
+            state.hp = state.maxHp;
+            state.torch = 100;
+            state.flareTimer = 0;
+            state.hasKey = false;
+            state.hasAmulet = false;
+            state.hasSword = false;
+            state.invuln = 0;
+            state.ended = false;
+            state.player.x = 110;
+            state.player.y = 270;
+            state.player.targetX = null;
+            state.player.targetY = null;
+
+            for (const rm of rooms) {
+                rm.pickups.forEach(pk => pk.collected = false);
+                rm.guardians.forEach(g => g.defeated = false);
+            }
+            updateHUD();
+            closeModal();
+        }
+
+        function updateHUD() {
+            const relics = (state.hasAmulet ? 1 : 0) + (state.hasSword ? 1 : 0);
+            document.getElementById('stat-hp').textContent = `❤️ Életerő: ${state.hp} / ${state.maxHp}`;
+            document.getElementById('stat-key').textContent = `🗝️ Kazamata Kulcs: ${state.hasKey ? 'Megvan!' : 'Nincs'}`;
+            document.getElementById('stat-relics').textContent = `🔮 Varázstárgyak: ${relics} / 2`;
+            document.getElementById('torchMeter').textContent = `🔥 Fáklya: ${Math.max(0, Math.ceil(state.torch))}%`;
+        }
+
+        function update() {
+            if (state.modalOpen || state.ended) return;
+
+            const room = rooms[state.roomIdx];
+            const p = state.player;
+
+            if (state.invuln > 0) state.invuln--;
+            if (state.flareTimer > 0) state.flareTimer--;
+
+            // Fáklya fokozatos fogyása
+            state.torch -= 0.032;
+            if (state.torch <= 0) {
+                state.torch = 0;
+                state.ended = true;
+                updateHUD();
+                showModal(
+                    '🕯️ Kialudt a Fényed!',
+                    '<div class="story-box">A fáklyád lángja teljesen kialudt a sötét labirintusban, és vakon botorkálva eltévedtél a mélyben.</div>',
+                    false,
+                    true
+                );
+                return;
+            }
+            updateHUD();
+
+            // Mozgás
+            let dx = 0;
+            let dy = 0;
+            if (state.keys['ArrowLeft'] || state.keys['a']) dx -= 1;
+            if (state.keys['ArrowRight'] || state.keys['d']) dx += 1;
+            if (state.keys['ArrowUp'] || state.keys['w']) dy -= 1;
+            if (state.keys['ArrowDown'] || state.keys['s']) dy += 1;
+
+            if (dx === 0 && dy === 0 && p.targetX !== null) {
+                const tx = p.targetX - p.x;
+                const ty = p.targetY - p.y;
+                const dist = Math.hypot(tx, ty);
+                if (dist > 4) {
+                    dx = tx / dist;
+                    dy = ty / dist;
+                } else {
+                    p.targetX = null;
+                    p.targetY = null;
+                }
+            } else if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+            }
+
+            if (dx !== 0 || dy !== 0) {
+                const nx = p.x + dx * p.speed;
+                const ny = p.y + dy * p.speed;
+                if (canWalk(nx, p.y, room)) p.x = nx;
+                if (canWalk(p.x, ny, room)) p.y = ny;
+            }
+
+            // Átlépés a következő terembe a jobb oldali ajtón
+            if (room.exitRight && p.x > 905 && Math.abs(p.y - 270) < 42 && state.roomIdx < rooms.length - 1) {
+                state.roomIdx++;
+                p.x = 65;
+                p.y = 270;
+                p.targetX = null;
+                p.targetY = null;
+                return;
+            }
+
+            // Kijárati kapu az 5. teremben
+            if (room.hasExitPortal && Math.hypot(p.x - 865, p.y - 270) < 38) {
+                if (state.hasKey) {
+                    state.ended = true;
+                    showModal(
+                        '🏆 Kijutottál a Kazamatából!',
+                        '<div class="story-box">A Kazamata Kulcsa elfordult a zárban, a hatalmas kőkapu kitárult, és kijutottál a sötét labirintusból, mielőtt teljesen kialudt volna a fáklyád!</div>',
+                        true
+                    );
+                } else {
+                    showModal(
+                        '🔒 Zárt Kijárati Kapu',
+                        '<div class="story-box">A kiút kapuja zárva van! Keresd meg a <strong>Kazamata Kulcsot</strong> a mélyebb termekben.</div>'
+                    );
+                    p.x = 800;
+                    p.targetX = null;
+                }
+                return;
+            }
+
+            // Tárgyak felvétele
+            for (const pk of room.pickups) {
+                if (!pk.collected && Math.hypot(p.x - pk.x, p.y - pk.y) < 26) {
+                    pk.collected = true;
+                    if (pk.type === 'oil') {
+                        state.torch = Math.min(100, state.torch + 40);
+                    } else if (pk.type === 'key') {
+                        state.hasKey = true;
+                    } else if (pk.type === 'amulet') {
+                        state.hasAmulet = true;
+                    } else if (pk.type === 'sword') {
+                        state.hasSword = true;
+                    }
+                    updateHUD();
+                    showModal('Megszerezve: ' + pk.name, `<div class="story-box">Felvetted a tárgyat: <strong>${pk.name}</strong>.</div>`);
+                }
+            }
+
+            // Tüskés csapdák ellenőrzése (ciklusosan aktívak)
+            const tSec = Date.now() * 0.0022;
+            for (const sp of room.spikes) {
+                const active = Math.sin(tSec + sp.phase) > 0.15;
+                if (active && p.x + p.r - 4 > sp.x && p.x - p.r + 4 < sp.x + sp.w &&
+                    p.y + p.r - 4 > sp.y && p.y - p.r + 4 < sp.y + sp.h) {
+                    hurtPlayer('Egy felmeredő tüskés csapdára léptél!');
+                }
+            }
+
+            // Ősi őrzők mozgása és találkozás
+            for (const g of room.guardians) {
+                if (g.defeated) continue;
+                g.x += g.dir * g.speed;
+                if (g.x >= g.maxX) { g.x = g.maxX; g.dir = -1; }
+                if (g.x <= g.minX) { g.x = g.minX; g.dir = 1; }
+
+                if (Math.hypot(p.x - g.x, p.y - g.y) < p.r + 16) {
+                    if (state.hasSword) {
+                        g.defeated = true;
+                        showModal('⚔️ Ősi Őrző Legyőzve!', '<div class="story-box">Az Ősi Rúnakard fénye szétoszlatta az őrző sötét páncélját, és szabaddá tette az utat!</div>');
+                    } else if (state.hasAmulet) {
+                        g.dir *= -1;
+                        g.x += g.dir * 28;
+                        state.invuln = 40;
+                    } else {
+                        hurtPlayer('Egy ősi őrző elállta az utadat a sötétben!');
+                    }
+                }
+            }
+
+            document.getElementById('roomBanner').textContent = room.name;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const room = rooms[state.roomIdx];
+
+            // 1. Kazamata padlója
+            ctx.fillStyle = '#13221a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Csempe vonalak
+            ctx.strokeStyle = 'rgba(200, 138, 54, 0.08)';
+            ctx.lineWidth = 1;
+            for (let gx = 40; gx < 960; gx += 48) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 40);
+                ctx.lineTo(gx, 500);
+                ctx.stroke();
+            }
+            for (let gy = 40; gy < 540; gy += 48) {
+                ctx.beginPath();
+                ctx.moveTo(40, gy);
+                ctx.lineTo(920, gy);
+                ctx.stroke();
+            }
+
+            // Külső falak
+            ctx.strokeStyle = '#c88a36';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(36, 36, 888, 468);
+
+            // Jobb oldali átjáró ajtó
+            if (room.exitRight) {
+                ctx.fillStyle = '#c88a36';
+                ctx.fillRect(914, 230, 14, 80);
+            }
+
+            // Kijárati kapu az utolsó teremben
+            if (room.hasExitPortal) {
+                ctx.fillStyle = state.hasKey ? '#2d6a4f' : '#5c2424';
+                ctx.fillRect(845, 225, 42, 90);
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(845, 225, 42, 90);
+                ctx.fillStyle = '#f4ece1';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('KIÚT', 866, 274);
+            }
+
+            // 2. Belső falak
+            for (const w of room.walls) {
+                ctx.fillStyle = '#263b30';
+                ctx.fillRect(w.x, w.y, w.w, w.h);
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(w.x, w.y, w.w, w.h);
+            }
+
+            // 3. Tüskés csapdák
+            const tSec = Date.now() * 0.0022;
+            for (const sp of room.spikes) {
+                const active = Math.sin(tSec + sp.phase) > 0.15;
+                ctx.fillStyle = active ? '#5c1d1d' : '#1d2923';
+                ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+                ctx.strokeStyle = active ? '#e06d53' : '#4a5c52';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(sp.x, sp.y, sp.w, sp.h);
+
+                if (active) {
+                    ctx.fillStyle = '#e6e8eb';
+                    for (let sx = sp.x + 12; sx < sp.x + sp.w - 8; sx += 18) {
+                        for (let sy = sp.y + 14; sy < sp.y + sp.h - 6; sy += 20) {
+                            ctx.beginPath();
+                            ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                }
+            }
+
+            // 4. Tárgyak
+            for (const pk of room.pickups) {
+                if (pk.collected) continue;
+                ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
+                ctx.beginPath();
+                ctx.arc(pk.x, pk.y, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = '19px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(pk.name.split(' ')[0], pk.x, pk.y + 7);
+            }
+
+            // 5. Ősi őrzők
+            for (const g of room.guardians) {
+                if (g.defeated) continue;
+                ctx.fillStyle = '#6a2c3e';
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffd166';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            }
+
+            // 6. Játékos
+            const p = state.player;
+            ctx.fillStyle = (state.invuln > 0 && state.invuln % 10 < 5) ? '#e06d53' : '#c88a36';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f4ece1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 7. Fáklyafény és sötétség maszk a kazamatában
+            const baseRadius = 125 + (state.torch / 100) * 105 + (state.flareTimer > 0 ? 150 : 0);
+            const darkOverlay = ctx.createRadialGradient(p.x, p.y, baseRadius * 0.28, p.x, p.y, baseRadius);
+            darkOverlay.addColorStop(0, 'rgba(5, 10, 7, 0)');
+            darkOverlay.addColorStop(0.75, 'rgba(5, 10, 7, 0.58)');
+            darkOverlay.addColorStop(1, 'rgba(5, 10, 7, 0.94)');
+
+            ctx.fillStyle = darkOverlay;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        updateHUD();
+        loop();
+    </script>
+</body>
+</html>

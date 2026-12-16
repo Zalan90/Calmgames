@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Sunset Coast Cruise — Calm Games</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: linear-gradient(180deg, #2b2342 0%, #593a59 45%, #c46d5e 80%, #f3a678 100%);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      color: #fff6ed;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      max-height: 820px;
+      box-shadow: 0 24px 60px rgba(20, 12, 32, 0.45);
+      border-radius: 20px;
+      overflow: hidden;
+      background: #2f2847;
+    }
+
+    @media (max-width: 500px) {
+      .game-wrapper {
+        max-width: 100%;
+        max-height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pill {
+      background: rgba(38, 28, 56, 0.55);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 232, 214, 0.2);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      color: #fff6ed;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .sound-btn:hover {
+      background: rgba(65, 48, 92, 0.75);
+      transform: scale(1.04);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(32, 23, 48, 0.65);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      transition: opacity 0.6s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      color: #ffe8d6;
+    }
+
+    .overlay p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #f3d5c0;
+      max-width: 320px;
+      margin-bottom: 28px;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #f4a261 0%, #e76f51 100%);
+      color: #fff;
+      border: none;
+      padding: 14px 36px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+      box-shadow: 0 8px 25px rgba(231, 111, 81, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(231, 111, 81, 0.55);
+    }
+
+    .controls-hint {
+      margin-top: 20px;
+      font-size: 12px;
+      color: rgba(255, 232, 214, 0.7);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="pill">
+        <span>✨ Fénygömbök:</span>
+        <strong id="scoreVal">0</strong>
+      </div>
+      <button class="pill sound-btn" id="soundToggle" title="Hang ki/be">
+        <span id="soundIcon">🔇 Hang ki</span>
+      </button>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <h1>Sunset Coast Cruise</h1>
+      <p>Nincs sietség, nincs akadály, csak a végtelen tengerparti út és a naplemente melege.</p>
+      <button class="start-btn" id="startBtn">Indulás</button>
+      <div class="controls-hint">Irányítás: ◀ / ▶ nyilak, A / D, vagy érintés a képernyő szélein</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('scoreVal');
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+
+    let width, height;
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = canvas.width = rect.width;
+      height = canvas.height = rect.height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Játékállapot ---
+    let isPlaying = false;
+    let score = 0;
+    let roadOffset = 0;
+    let time = 0;
+
+    // Autó beállításai (-1 = bal sáv, 0 = közép, 1 = jobb sáv)
+    const car = {
+      lane: 0,
+      x: 0,
+      targetX: 0,
+      tilt: 0
+    };
+
+    // Gyűjthető fénygömbök és részecskék
+    let orbs = [];
+    let particles = [];
+    let clouds = [
+      { x: 0.2, y: 0.14, speed: 0.00004, scale: 1.0 },
+      { x: 0.75, y: 0.21, speed: 0.000025, scale: 0.75 },
+      { x: 0.5, y: 0.10, speed: 0.00003, scale: 0.6 }
+    ];
+
+    // --- Lágy Web Audio szintetizátor ---
+    let audioCtx = null;
+    let soundEnabled = false;
+    let ambientOsc = null;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      // Meleg, halk ambient pad alapzaj
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = 'sine';
+      osc2.type = 'triangle';
+      osc1.frequency.value = 130.81; // C3
+      osc2.frequency.value = 196.00; // G3
+
+      gain.gain.value = 0.025;
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start();
+      osc2.start();
+      ambientOsc = gain;
+    }
+
+    function playChime() {
+      if (!soundEnabled || !audioCtx) return;
+      const notes = [523.25, 587.33, 659.25, 783.99, 880.00]; // Pentaton skála (C5, D5, E5, G5, A5)
+      const freq = notes[Math.floor(Math.random() * notes.length)];
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.4);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start();
+      osc.stop(audioCtx.currentTime + 1.45);
+    }
+
+    soundToggle.addEventListener('click', () => {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      if (ambientOsc) {
+        ambientOsc.gain.setTargetAtTime(soundEnabled ? 0.025 : 0, audioCtx.currentTime, 0.2);
+      }
+      soundIcon.textContent = soundEnabled ? '🔊 Hang be' : '🔇 Hang ki';
+    });
+
+    startBtn.addEventListener('click', () => {
+      startOverlay.classList.add('hidden');
+      isPlaying = true;
+      if (!audioCtx) {
+        initAudio();
+        soundEnabled = true;
+        soundIcon.textContent = '🔊 Hang be';
+      }
+    });
+
+    // --- Irányítás ---
+    function moveLeft() {
+      if (!isPlaying) return;
+      if (car.lane > -1) car.lane--;
+    }
+
+    function moveRight() {
+      if (!isPlaying) return;
+      if (car.lane < 1) car.lane++;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      if (clickX < rect.width / 2) moveLeft();
+      else moveRight();
+    });
+
+    // --- Fénygömbök generálása ---
+    let orbSpawnTimer = 0;
+    function spawnOrb() {
+      const lane = [-1, 0, 1][Math.floor(Math.random() * 3)];
+      orbs.push({
+        lane: lane,
+        z: 0.01, // 0 = horizont, 1 = kamera
+        collected: false
+      });
+    }
+
+    function createSparkles(x, y) {
+      for (let i = 0; i < 14; i++) {
+        const angle = (Math.PI * 2 * i) / 14;
+        const speed = 1.5 + Math.random() * 2.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1,
+          life: 1.0,
+          size: 3 + Math.random() * 3
+        });
+      }
+    }
+
+    // --- Rajzoló függvények ---
+    function drawBackground(horizonY) {
+      // Égbolt gradiens
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#3a2d5c');
+      skyGrad.addColorStop(0.45, '#8c5371');
+      skyGrad.addColorStop(0.8, '#e58c6a');
+      skyGrad.addColorStop(1, '#ffd194');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, horizonY);
+
+      // Lenyugvó nap
+      const sunX = width * 0.72;
+      const sunY = horizonY - 12 + Math.sin(time * 0.5) * 4;
+      const sunRadius = Math.min(width, height) * 0.13;
+
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, sunRadius * 0.2, sunX, sunY, sunRadius * 2.2);
+      sunGlow.addColorStop(0, 'rgba(255, 240, 190, 0.95)');
+      sunGlow.addColorStop(0.4, 'rgba(255, 190, 130, 0.35)');
+      sunGlow.addColorStop(1, 'rgba(255, 190, 130, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunRadius * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff1c9';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Felhők
+      ctx.fillStyle = 'rgba(255, 232, 214, 0.28)';
+      clouds.forEach(c => {
+        c.x += c.speed * 16;
+        if (c.x > 1.2) c.x = -0.2;
+        const cx = c.x * width;
+        const cy = c.y * height;
+        const s = c.scale * 34;
+        ctx.beginPath();
+        ctx.arc(cx, cy, s, 0, Math.PI * 2);
+        ctx.arc(cx + s * 0.8, cy + s * 0.1, s * 0.75, 0, Math.PI * 2);
+        ctx.arc(cx - s * 0.8, cy + s * 0.15, s * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Távoli hegyek (bal oldalon)
+      ctx.fillStyle = '#6d4c6b';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(0, horizonY - 55);
+      ctx.quadraticCurveTo(width * 0.22, horizonY - 85, width * 0.48, horizonY);
+      ctx.fill();
+
+      // Tenger (jobb oldalon és horizonton)
+      const seaGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+      seaGrad.addColorStop(0, '#5a8f9e');
+      seaGrad.addColorStop(0.5, '#3b6d7c');
+      seaGrad.addColorStop(1, '#264b59');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      // Napfény csillogása a vízen
+      ctx.fillStyle = 'rgba(255, 235, 185, 0.35)';
+      for (let i = 0; i < 12; i++) {
+        const wy = horizonY + 8 + i * 16;
+        const wWidth = 30 + i * 8 + Math.sin(time * 2 + i) * 10;
+        const wx = sunX - wWidth / 2 + Math.sin(time * 1.5 + i) * 6;
+        ctx.fillRect(wx, wy, wWidth, 3);
+      }
+
+      // Tengerparti homokos partvonal a bal oldalon
+      ctx.fillStyle = '#d99b78';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(width * 0.55, horizonY);
+      ctx.lineTo(width * 0.92, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawRoad(horizonY) {
+      const roadCenterTop = width * 0.42;
+      const roadCenterBottom = width * 0.46;
+      const roadWidthTop = width * 0.08;
+      const roadWidthBottom = width * 0.78;
+
+      // Aszfalt alap
+      ctx.fillStyle = '#4a4254';
+      ctx.beginPath();
+      ctx.moveTo(roadCenterTop - roadWidthTop / 2, horizonY);
+      ctx.lineTo(roadCenterTop + roadWidthTop / 2, horizonY);
+      ctx.lineTo(roadCenterBottom + roadWidthBottom / 2, height);
+      ctx.lineTo(roadCenterBottom - roadWidthBottom / 2, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Út szegélyek (pasztell krémszín)
+      ctx.strokeStyle = '#f7e1d7';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(roadCenterTop - roadWidthTop / 2, horizonY);
+      ctx.lineTo(roadCenterBottom - roadWidthBottom / 2, height);
+      ctx.moveTo(roadCenterTop + roadWidthTop / 2, horizonY);
+      ctx.lineTo(roadCenterBottom + roadWidthBottom / 2, height);
+      ctx.stroke();
+
+      // Szaggatott sávválasztó vonalak
+      const segments = 14;
+      for (let i = 0; i < segments; i++) {
+        let p1 = ((i + roadOffset) % segments) / segments;
+        let p2 = ((i + 0.45 + roadOffset) % segments) / segments;
+        if (p2 < p1) continue;
+
+        // Perspektivikus torzítás
+        const z1 = Math.pow(p1, 1.8);
+        const z2 = Math.pow(p2, 1.8);
+
+        const y1 = horizonY + z1 * (height - horizonY);
+        const y2 = horizonY + z2 * (height - horizonY);
+
+        const cx1 = roadCenterTop + (roadCenterBottom - roadCenterTop) * z1;
+        const cx2 = roadCenterTop + (roadCenterBottom - roadCenterTop) * z2;
+
+        const w1 = roadWidthTop + (roadWidthBottom - roadWidthTop) * z1;
+        const w2 = roadWidthTop + (roadWidthBottom - roadWidthTop) * z2;
+
+        ctx.strokeStyle = 'rgba(255, 240, 225, 0.55)';
+        ctx.lineWidth = 1.5 + z1 * 3.5;
+
+        [-0.17, 0.17].forEach(offset => {
+          ctx.beginPath();
+          ctx.moveTo(cx1 + w1 * offset, y1);
+          ctx.lineTo(cx2 + w2 * offset, y2);
+          ctx.stroke();
+        });
+      }
+    }
+
+    function getLaneScreenPos(lane, z, horizonY) {
+      const roadCenterTop = width * 0.42;
+      const roadCenterBottom = width * 0.46;
+      const roadWidthTop = width * 0.08;
+      const roadWidthBottom = width * 0.78;
+
+      const perspZ = Math.pow(z, 1.8);
+      const y = horizonY + perspZ * (height - horizonY);
+      const cx = roadCenterTop + (roadCenterBottom - roadCenterTop) * perspZ;
+      const rw = roadWidthTop + (roadWidthBottom - roadWidthTop) * perspZ;
+      const x = cx + lane * (rw * 0.31);
+
+      return { x, y, scale: 0.2 + perspZ * 0.85 };
+    }
+
+    function drawCar(horizonY) {
+      const carZ = 0.88;
+      const pos = getLaneScreenPos(car.lane, carZ, horizonY);
+
+      if (car.x === 0) car.x = pos.x;
+      const diff = pos.x - car.x;
+      car.x += diff * 0.12;
+      car.tilt = diff * 0.0025;
+
+      const bob = Math.sin(time * 8) * 1.5;
+      const cx = car.x;
+      const cy = pos.y + bob;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(car.tilt);
+
+      // Árnyék
+      ctx.fillStyle = 'rgba(25, 18, 36, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 26, 48, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Kerekek
+      ctx.fillStyle = '#2b2633';
+      ctx.fillRect(-42, 8, 14, 18);
+      ctx.fillRect(28, 8, 14, 18);
+
+      // Retró kabrió karosszéria (pasztell türkiz)
+      ctx.fillStyle = '#7ec4cf';
+      ctx.beginPath();
+      ctx.roundRect(-44, -10, 88, 26, 10);
+      ctx.fill();
+
+      // Világosabb tető/motorháztető csík
+      ctx.fillStyle = '#a8dce3';
+      ctx.beginPath();
+      ctx.roundRect(-36, -6, 72, 10, 6);
+      ctx.fill();
+
+      // Szélvédő
+      ctx.fillStyle = 'rgba(255, 245, 235, 0.65)';
+      ctx.beginPath();
+      ctx.moveTo(-28, -10);
+      ctx.lineTo(-22, -24);
+      ctx.lineTo(22, -24);
+      ctx.lineTo(28, -10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hátsó lámpák (meleg korall fény)
+      ctx.fillStyle = '#ff7b6b';
+      ctx.beginPath();
+      ctx.arc(-32, 2, 5, 0, Math.PI * 2);
+      ctx.arc(32, 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rendszámtábla
+      ctx.fillStyle = '#fff6ed';
+      ctx.fillRect(-12, 0, 24, 8);
+
+      ctx.restore();
+    }
+
+    function updateAndDrawOrbs(horizonY) {
+      if (isPlaying) {
+        orbSpawnTimer++;
+        if (orbSpawnTimer > 75) {
+          spawnOrb();
+          orbSpawnTimer = 0;
+        }
+      }
+
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const orb = orbs[i];
+        orb.z += isPlaying ? 0.0055 : 0.002;
+
+        const pos = getLaneScreenPos(orb.lane, orb.z, horizonY);
+        const radius = 14 * pos.scale;
+
+        // Ütközésellenőrzés az autóval
+        if (!orb.collected && isPlaying && orb.z > 0.82 && orb.z < 0.94) {
+          if (Math.abs(pos.x - car.x) < 48) {
+            orb.collected = true;
+            score++;
+            scoreEl.textContent = score;
+            createSparkles(pos.x, pos.y - 10);
+            playChime();
+          }
+        }
+
+        if (!orb.collected && orb.z <= 1.05) {
+          const glow = ctx.createRadialGradient(pos.x, pos.y - radius, 2, pos.x, pos.y - radius, radius * 2.4);
+          glow.addColorStop(0, 'rgba(255, 248, 214, 0.95)');
+          glow.addColorStop(0.5, 'rgba(255, 200, 120, 0.45)');
+          glow.addColorStop(1, 'rgba(255, 200, 120, 0)');
+
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y - radius, radius * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff9db';
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y - radius, radius * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (orb.z > 1.05 || orb.collected) {
+          orbs.splice(i, 1);
+        }
+      }
+    }
+
+    function updateAndDrawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.025;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.fillStyle = `rgba(255, 240, 190, ${p.life})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // --- Fő játékciklus ---
+    function loop() {
+      time += 0.016;
+      const speed = isPlaying ? 0.065 : 0.025;
+      roadOffset = (roadOffset + speed) % 14;
+
+      const horizonY = height * 0.44;
+
+      ctx.clearRect(0, 0, width, height);
+      drawBackground(horizonY);
+      drawRoad(horizonY);
+      updateAndDrawOrbs(horizonY);
+      drawCar(horizonY);
+      updateAndDrawParticles();
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>

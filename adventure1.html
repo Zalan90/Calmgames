@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Az Elveszett Templom Titka</title>
+    <!-- Betűtípusok betöltése a kalandos hangulathoz -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Alap stílusok, amelyek illeszkednek a sötétzöld-arany kaland témához */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at center, #1b3b2b 0%, #0b1912 100%);
+            color: #e6d5b8;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+
+        h1, h2, .cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Felső fejléc és visszalépés gomb */
+        .top-bar {
+            width: 100%;
+            max-width: 820px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .game-title {
+            font-size: clamp(1.3rem, 3vw, 2rem);
+            color: #e6d5b8;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+            letter-spacing: 1px;
+        }
+
+        .btn-gold {
+            background-color: #c88a36;
+            color: #0b1912;
+            font-weight: 700;
+            border: 2px solid #f0be6d;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-gold:hover {
+            background-color: #e0a34c;
+            transform: translateY(-2px);
+        }
+
+        .btn-gold:active {
+            transform: translateY(0);
+        }
+
+        /* Állapotsáv (HUD) a játék felett */
+        .hud {
+            width: 100%;
+            max-width: 820px;
+            background-color: rgba(11, 25, 18, 0.85);
+            border: 2px solid #c88a36;
+            border-radius: 10px;
+            padding: 10px 18px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .timer-box {
+            color: #f0be6d;
+            font-variant-numeric: tabular-nums;
+            font-size: 1.15rem;
+        }
+
+        .timer-danger {
+            color: #ff5c5c;
+            animation: pulse 0.8s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 1; }
+            to { opacity: 0.5; }
+        }
+
+        /* Kristály ikonok az állapotsávon */
+        .crystal-slot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid #556b5d;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .crystal-slot.collected {
+            border-color: #f0be6d;
+            background: rgba(200, 138, 54, 0.25);
+            box-shadow: 0 0 8px rgba(240, 190, 109, 0.6);
+        }
+
+        .crystal-slot.placed {
+            border-color: #4ade80;
+            background: rgba(74, 222, 128, 0.25);
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
+        }
+
+        /* Játéktér konténer */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 820px;
+            border: 3px solid #c88a36;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+            background-color: #08120d;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 11;
+        }
+
+        /* Felugró üzenetsáv a templom alsó részén (fali vésetek, tippek) */
+        .message-banner {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            background: rgba(11, 25, 18, 0.92);
+            border: 2px solid #c88a36;
+            border-radius: 8px;
+            padding: 10px 16px;
+            text-align: center;
+            color: #f4ece1;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            z-index: 5;
+        }
+
+        .message-banner.visible {
+            opacity: 1;
+        }
+
+        /* Kezdő, győzelmi és vereség képernyők */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 18, 13, 0.92);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+            z-index: 10;
+        }
+
+        .overlay-screen.hidden {
+            display: none;
+        }
+
+        .overlay-title {
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            color: #f0be6d;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 10px rgba(200, 138, 54, 0.4);
+        }
+
+        .overlay-text {
+            max-width: 580px;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #e6d5b8;
+            margin-bottom: 20px;
+        }
+
+        .legend-box {
+            background: rgba(44, 76, 59, 0.45);
+            border: 1px solid #c88a36;
+            border-radius: 8px;
+            padding: 12px 18px;
+            margin-bottom: 22px;
+            font-size: 0.9rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px 16px;
+            text-align: left;
+            max-width: 580px;
+            width: 100%;
+        }
+
+        /* Mobil / Érintőképernyős vezérlők kisebb kijelzőkhöz */
+        .mobile-controls {
+            display: none;
+            margin-top: 14px;
+            gap: 16px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 48px);
+            grid-template-rows: repeat(3, 48px);
+            gap: 4px;
+        }
+
+        .ctrl-btn {
+            background: #2c4c3b;
+            border: 2px solid #c88a36;
+            color: #e6d5b8;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .ctrl-btn:active {
+            background: #c88a36;
+            color: #0b1912;
+        }
+
+        .action-btn {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+        }
+
+        .controls-hint {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #a8b8ae;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Felső címsor és visszalépés a főoldalra -->
+    <div class="top-bar">
+        <h1 class="game-title">🏛️ Az Elveszett Templom Titka</h1>
+        <a href="index.html" onclick="if(window.history.length > 1){ window.history.back(); return false; }" class="btn-gold">
+            ⬅ Vissza a főoldalra
+        </a>
+    </div>
+
+    <!-- Állapotsáv (Életerő, Kristályok, Idő) -->
+    <div class="hud">
+        <div class="hud-item" title="Életerő">
+            <span>Életerő:</span>
+            <span id="hearts-display">❤️❤️❤️</span>
+        </div>
+
+        <div class="hud-item" title="Mágikus kristályok (Smaragd, Rubin, Zafír)">
+            <span>Kristályok:</span>
+            <span class="crystal-slot" id="hud-emerald" title="Smaragd">💚</span>
+            <span class="crystal-slot" id="hud-ruby" title="Rubin">❤️</span>
+            <span class="crystal-slot" id="hud-sapphire" title="Zafír">💙</span>
+            <span id="crystal-status-text" style="font-size: 0.85rem; color: #a8b8ae;">(0/3 oltáron)</span>
+        </div>
+
+        <div class="hud-item timer-box" title="Hátralévő idő a kapuk bezáródásáig">
+            <span>⏳ Kapuzárás:</span>
+            <span id="timer-display">01:45</span>
+        </div>
+    </div>
+
+    <!-- Játéktér -->
+    <div class="canvas-wrapper">
+        <canvas id="gameCanvas" width="800" height="550"></canvas>
+
+        <!-- Fali vésetek és interakciós üzenetek -->
+        <div id="message-banner" class="message-banner"></div>
+
+        <!-- Kezdőképernyő -->
+        <div id="start-screen" class="overlay-screen">
+            <h2 class="overlay-title">Az Elveszett Templom Titka</h2>
+            <p class="overlay-text">
+                Beléptél a sűrű dzsungel mélyén rejtőző ősi szentélybe! A falak ősi véseteket és titkos kapcsolókat rejtenek.
+                Gyűjtsd össze a <strong>3 mágikus kristályt</strong>, helyezd őket a kincstár előtti oltárokra, és lépj be a kincstárba, mielőtt a kőkapuk örökre bezárulnak!
+            </p>
+            <div class="legend-box">
+                <div>🕹️ <strong>Mozgás:</strong> WASD vagy Nyilak</div>
+                <div>✨ <strong>Interakció:</strong> E vagy Szóköz</div>
+                <div>📜 <strong>Fali vésetek:</strong> Hasznos tippek</div>
+                <div>⚠️ <strong>Csapdák:</strong> Tüskék és nyilak</div>
+            </div>
+            <button class="btn-gold" style="font-size: 1.1rem; padding: 12px 28px;" onclick="startGame()">
+                🔥 Expedíció indítása
+            </button>
+        </div>
+
+        <!-- Győzelmi képernyő -->
+        <div id="win-screen" class="overlay-screen hidden">
+            <h2 class="overlay-title" style="color: #4ade80;">🏆 Megszerezted a Szentély Kincsét!</h2>
+            <p class="overlay-text" id="win-stats">
+                Sikeresen a helyükre illesztetted a három mágikus kristályt, és még időben kijutottál az ősi kincstár aranyával!
+            </p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+                <button class="btn-gold" onclick="startGame()">🔄 Újra játszom</button>
+                <a href="index.html" onclick="if(window.history.length > 1){ window.history.back(); return false; }" class="btn-gold">⬅ Vissza a játékokhoz</a>
+            </div>
+        </div>
+
+        <!-- Vereség képernyő -->
+        <div id="lose-screen" class="overlay-screen hidden">
+            <h2 class="overlay-title" style="color: #ff5c5c;" id="lose-title">💀 A Templom Csapdába Ejtett!</h2>
+            <p class="overlay-text" id="lose-reason">
+                A templom ősi csapdái legyőztek, vagy a kőkapuk örökre bezárultak mögötted.
+            </p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+                <button class="btn-gold" onclick="startGame()">🔄 Újrapróbálkozás</button>
+                <a href="index.html" onclick="if(window.history.length > 1){ window.history.back(); return false; }" class="btn-gold">⬅ Vissza a játékokhoz</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-hint">
+        Tipp: Állj a fali vésetek, kapcsolók vagy oltárok mellé, és nyomd meg az <strong>E</strong> vagy <strong>Szóköz</strong> billentyűt!
+    </div>
+
+    <!-- Érintőképernyős vezérlők mobilra -->
+    <div class="mobile-controls">
+        <div class="dpad">
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowUp', true)" onpointerup="setTouchKey('ArrowUp', false)" onpointerleave="setTouchKey('ArrowUp', false)">▲</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowLeft', true)" onpointerup="setTouchKey('ArrowLeft', false)" onpointerleave="setTouchKey('ArrowLeft', false)">◀</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowRight', true)" onpointerup="setTouchKey('ArrowRight', false)" onpointerleave="setTouchKey('ArrowRight', false)">▶</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowDown', true)" onpointerup="setTouchKey('ArrowDown', false)" onpointerleave="setTouchKey('ArrowDown', false)">▼</button>
+            <div></div>
+        </div>
+        <button class="ctrl-btn action-btn" onpointerdown="triggerInteract()">E / Használ</button>
+    </div>
+
+    <script>
+        // ==========================================
+        // AZ ELVESZETT TEMPLOM TITKA - JÁTÉKLOGIKA
+        // ==========================================
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Pálya méretei (16 oszlop x 11 sor, egy csempe 50x50 px -> 800x550 px)
+        const TILE_SIZE = 50;
+        const COLS = 16;
+        const ROWS = 11;
+
+        // Csempe típusok:
+        // 0 = Kőpadló
+        // 1 = Ősi templomfal
+        // 2 = Fali véset (olvasható tipp)
+        // 3 = Időzített padlótüske csapda
+        // 4 = Lezárt kőajtó (titkos kapcsoló nyitja)
+        // 5 = Kincstár kapu (3 oltár aktiválása nyitja)
+        // 6 = Kincstár aranypadló (célzóna)
+        const BASE_MAP = [
+            [1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1],
+            [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+            [1, 0, 3, 0, 4, 0, 1, 1, 3, 0, 1, 0, 1, 1, 0, 1],
+            [2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1],
+            [1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 3, 1, 1, 1],
+            [1, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+            [1, 1, 3, 1, 1, 0, 0, 0, 0, 0, 1, 4, 1, 1, 5, 1],
+            [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 6, 1],
+            [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        ];
+
+        // Játékállapot változók
+        let map = [];
+        let gameState = 'start'; // 'start', 'playing', 'win', 'lose'
+        let timeLeft = 105; // 1 perc 45 másodperc (105 mp)
+        let lastFrameTime = 0;
+        let spikeTimer = 0;
+        let spikesActive = false;
+        let messageTimeout = null;
+
+        // Játékos adatai
+        const player = {
+            x: 1.5 * TILE_SIZE,
+            y: 1.5 * TILE_SIZE,
+            radius: 14,
+            speed: 175, // pixel / másodperc
+            hp: 3,
+            invulnTimer: 0,
+            facing: 'down',
+            crystals: { emerald: false, ruby: false, sapphire: false },
+            placed: { emerald: false, ruby: false, sapphire: false }
+        };
+
+        // Interaktív objektumok a pályán
+        let carvings = [];
+        let switches = [];
+        let crystalsOnMap = [];
+        let altars = [];
+        let dartShooters = [];
+        let darts = [];
+        let particles = [];
+
+        // Billentyűzet állapot
+        const keys = {};
+
+        // ==========================================
+        // HANGGENERÁLÓ (Web Audio API - külső fájl nélkül)
+        // ==========================================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'crystal') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            } else if (type === 'switch') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'altar') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.3);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'hurt') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(70, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'read') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'win') {
+                osc.type = 'triangle';
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                });
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            }
+        }
+
+        // ==========================================
+        // JÁTÉK INICIALIZÁLÁSA ÉS ÚJRAINDÍTÁSA
+        // ==========================================
+        function startGame() {
+            // Pálya másolása az alap térképből
+            map = BASE_MAP.map(row => [...row]);
+
+            // Játékos visszaállítása
+            player.x = 1.5 * TILE_SIZE;
+            player.y = 1.5 * TILE_SIZE;
+            player.hp = 3;
+            player.invulnTimer = 0;
+            player.facing = 'down';
+            player.crystals = { emerald: false, ruby: false, sapphire: false };
+            player.placed = { emerald: false, ruby: false, sapphire: false };
+
+            timeLeft = 105;
+            spikeTimer = 0;
+            spikesActive = false;
+            darts = [];
+            particles = [];
+
+            // Fali vésetek (tippek a játékosnak)
+            carvings = [
+                {
+                    col: 3, row: 0,
+                    text: "📜 Fali véset: „A smaragd a bejárati csarnok sarkában ragyog. Figyeld a padló tüskéit!”"
+                },
+                {
+                    col: 0, row: 3,
+                    text: "📜 Fali véset: „A kőkapuk csak az ősi karok meghúzásával nyílnak meg.”"
+                },
+                {
+                    col: 11, row: 0,
+                    text: "📜 Fali véset: „Keleten mérgezett nyilak süvítenek át a folyosón. Lépj óvatosan!”"
+                },
+                {
+                    col: 6, row: 10,
+                    text: "📜 Fali véset: „Helyezd a Smaragdot, a Rubint és a Zafírt az oltárokra a Kincstár megnyitásához!”"
+                }
+            ];
+
+            // Titkos kapcsolók (kőajtókat nyitnak)
+            switches = [
+                {
+                    col: 3, row: 1,
+                    activated: false,
+                    doorCol: 4, doorRow: 2,
+                    msg: "⚙️ Meghúztál egy rejtett kapcsolót! A keleti kőajtó felemelkedett!"
+                },
+                {
+                    col: 9, row: 1,
+                    activated: false,
+                    doorCol: 10, doorRow: 3,
+                    msg: "⚙️ Egy ősi mechanizmus kattant! Megnyílt az út a keleti szárnyba!"
+                },
+                {
+                    col: 14, row: 7,
+                    activated: false,
+                    doorCol: 11, doorRow: 8,
+                    msg: "⚙️ A déli kamra nehéz kőkapuja kinyílt!"
+                }
+            ];
+
+            // 3 Mágikus kristály elhelyezése a pályán
+            crystalsOnMap = [
+                { id: 'emerald', name: 'Smaragd kristály', color: '#22c55e', col: 1, row: 9, collected: false },
+                { id: 'ruby', name: 'Rubin kristály', color: '#ef4444', col: 14, row: 1, collected: false },
+                { id: 'sapphire', name: 'Zafír kristály', color: '#3b82f6', col: 12, row: 9, collected: false }
+            ];
+
+            // 3 Kristályoltár a kincstár előtti csarnokban
+            altars = [
+                { id: 'emerald', name: 'Smaragd oltár', color: '#22c55e', col: 6, row: 8, placed: false },
+                { id: 'ruby', name: 'Rubin oltár', color: '#ef4444', col: 7, row: 8, placed: false },
+                { id: 'sapphire', name: 'Zafír oltár', color: '#3b82f6', col: 8, row: 8, placed: false }
+            ];
+
+            // Falba épített nyíllövő csapdák
+            dartShooters = [
+                { col: 11, row: 5, dirX: 0, dirY: 1, interval: 2.3, timer: 0.5 },
+                { col: 5, row: 5, dirX: 0, dirY: 1, interval: 2.8, timer: 1.4 }
+            ];
+
+            // Képernyők elrejtése és HUD frissítése
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('win-screen').classList.add('hidden');
+            document.getElementById('lose-screen').classList.add('hidden');
+            hideMessage();
+            updateHUD();
+
+            gameState = 'playing';
+            showMessage("🌿 Beléptél az Elveszett Templomba! Olvasd el a fali véseteket (E) és keresd meg a 3 kristályt!");
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // ÜZENET MEGJELENÍTÉS ÉS HUD FRISSÍTÉS
+        // ==========================================
+        function showMessage(text, duration = 4000) {
+            const banner = document.getElementById('message-banner');
+            banner.textContent = text;
+            banner.classList.add('visible');
+            if (messageTimeout) clearTimeout(messageTimeout);
+            messageTimeout = setTimeout(() => {
+                banner.classList.remove('visible');
+            }, duration);
+        }
+
+        function hideMessage() {
+            const banner = document.getElementById('message-banner');
+            banner.classList.remove('visible');
+        }
+
+        function updateHUD() {
+            // Szívek
+            let heartsStr = '';
+            for (let i = 0; i < 3; i++) {
+                heartsStr += i < player.hp ? '❤️' : '🖤';
+            }
+            document.getElementById('hearts-display').textContent = heartsStr;
+
+            // Kristályok állapota
+            ['emerald', 'ruby', 'sapphire'].forEach(id => {
+                const el = document.getElementById(`hud-${id}`);
+                el.classList.remove('collected', 'placed');
+                if (player.placed[id]) {
+                    el.classList.add('placed');
+                } else if (player.crystals[id]) {
+                    el.classList.add('collected');
+                }
+            });
+
+            const placedCount = Object.values(player.placed).filter(Boolean).length;
+            document.getElementById('crystal-status-text').textContent = `(${placedCount}/3 oltáron)`;
+
+            // Időzítő formázása
+            const mins = Math.floor(Math.max(0, timeLeft) / 60);
+            const secs = Math.floor(Math.max(0, timeLeft) % 60);
+            const timerEl = document.getElementById('timer-display');
+            timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            if (timeLeft <= 20) {
+                timerEl.classList.add('timer-danger');
+            } else {
+                timerEl.classList.remove('timer-danger');
+            }
+        }
+
+        // ==========================================
+        // BILLENTYŰZET ÉS INTERAKCIÓ KEZELÉSE
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (gameState === 'playing' && (e.code === 'KeyE' || e.code === 'Space')) {
+                triggerInteract();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        function setTouchKey(code, isDown) {
+            keys[code] = isDown;
+        }
+
+        function triggerInteract() {
+            if (gameState !== 'playing') return;
+
+            const interactDist = 62;
+
+            // 1. Kapcsolók ellenőrzése
+            for (const sw of switches) {
+                const sx = (sw.col + 0.5) * TILE_SIZE;
+                const sy = (sw.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(player.x - sx, player.y - sy) <= interactDist) {
+                    if (!sw.activated) {
+                        sw.activated = true;
+                        map[sw.doorRow][sw.doorCol] = 0; // Kőajtó megnyitása
+                        playSound('switch');
+                        spawnParticles(sx, sy, '#f0be6d', 14);
+                        showMessage(sw.msg);
+                    } else {
+                        showMessage("⚙️ Ez a kapcsoló már aktiválva van.");
+                    }
+                    return;
+                }
+            }
+
+            // 2. Kristályoltárok ellenőrzése
+            for (const altar of altars) {
+                const ax = (altar.col + 0.5) * TILE_SIZE;
+                const ay = (altar.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(player.x - ax, player.y - ay) <= interactDist) {
+                    if (altar.placed) {
+                        showMessage(`✨ A(z) ${altar.name} már ragyog a helyén!`);
+                    } else if (player.crystals[altar.id]) {
+                        altar.placed = true;
+                        player.placed[altar.id] = true;
+                        playSound('altar');
+                        spawnParticles(ax, ay, altar.color, 20);
+                        updateHUD();
+
+                        const allPlaced = altars.every(a => a.placed);
+                        if (allPlaced) {
+                            map[8][14] = 0; // Kincstár kapujának megnyitása!
+                            showMessage("🌟 Mindhárom kristály a helyén! A Kincstár aranykapuja megnyílt délkeleten!");
+                        } else {
+                            showMessage(`✨ Behelyezted a kristályt a(z) ${altar.name}ba!`);
+                        }
+                    } else {
+                        showMessage(`🪨 Ez a(z) ${altar.name}. Még nincs nálad a hozzá tartozó kristály!`);
+                    }
+                    return;
+                }
+            }
+
+            // 3. Fali vésetek ellenőrzése
+            for (const c of carvings) {
+                const cx = (c.col + 0.5) * TILE_SIZE;
+                const cy = (c.row + 0.5) * TILE_SIZE;
+                if (Math.hypot(player.x - cx, player.y - cy) <= interactDist + 10) {
+                    playSound('read');
+                    showMessage(c.text, 5500);
+                    return;
+                }
+            }
+        }
+
+        // ==========================================
+        // RÉSZECSKE EFFEKTEK ÉS SEBZŐDÉS
+        // ==========================================
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 30 + Math.random() * 70;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 0.5 + Math.random() * 0.4,
+                    maxLife: 0.9,
+                    color
+                });
+            }
+        }
+
+        function damagePlayer(reasonText) {
+            if (player.invulnTimer > 0 || gameState !== 'playing') return;
+
+            player.hp--;
+            player.invulnTimer = 1.3; // 1.3 mp sebezhetetlenség találat után
+            playSound('hurt');
+            spawnParticles(player.x, player.y, '#ff5c5c', 18);
+            updateHUD();
+
+            if (player.hp <= 0) {
+                endGame(false, "💀 Elfogyott az életerőd!", reasonText);
+            } else {
+                showMessage(`💥 Megsérültél! (${reasonText}) Vigyázz a csapdákra!`, 2500);
+            }
+        }
+
+        function endGame(isWin, title, reason) {
+            gameState = isWin ? 'win' : 'lose';
+            hideMessage();
+
+            if (isWin) {
+                playSound('win');
+                const usedTime = Math.floor(105 - timeLeft);
+                document.getElementById('win-stats').innerHTML =
+                    `Sikeresen a helyükre illesztetted a három mágikus kristályt, és <strong>${usedTime} másodperc</strong> alatt megszerezted a szentély ősi kincsét!`;
+                document.getElementById('win-screen').classList.remove('hidden');
+            } else {
+                document.getElementById('lose-title').textContent = title;
+                document.getElementById('lose-reason').textContent = reason;
+                document.getElementById('lose-screen').classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // ÜTKÖZÉSVIZSGÁLAT ÉS FŐ JÁTÉKCIKLUS
+        // ==========================================
+        function isWalkable(px, py) {
+            const margin = player.radius - 3;
+            const points = [
+                { x: px - margin, y: py - margin },
+                { x: px + margin, y: py - margin },
+                { x: px - margin, y: py + margin },
+                { x: px + margin, y: py + margin }
+            ];
+
+            for (const pt of points) {
+                const c = Math.floor(pt.x / TILE_SIZE);
+                const r = Math.floor(pt.y / TILE_SIZE);
+                if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+                const tile = map[r][c];
+                // 1 = fal, 2 = fali véset, 4 = zárt kőajtó, 5 = zárt kincstár kapu
+                if (tile === 1 || tile === 2 || tile === 4 || tile === 5) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function update(dt) {
+            // Visszaszámláló frissítése
+            timeLeft -= dt;
+            if (timeLeft <= 0) {
+                timeLeft = 0;
+                updateHUD();
+                endGame(false, "⏳ Lejárt az idő!", "A templom hatalmas kőkapui örökre bezárultak mögötted!");
+                return;
+            }
+            updateHUD();
+
+            if (player.invulnTimer > 0) {
+                player.invulnTimer -= dt;
+            }
+
+            // Játékos mozgatása
+            let dx = 0;
+            let dy = 0;
+            if (keys['ArrowUp'] || keys['KeyW']) { dy -= 1; player.facing = 'up'; }
+            if (keys['ArrowDown'] || keys['KeyS']) { dy += 1; player.facing = 'down'; }
+            if (keys['ArrowLeft'] || keys['KeyA']) { dx -= 1; player.facing = 'left'; }
+            if (keys['ArrowRight'] || keys['KeyD']) { dx += 1; player.facing = 'right'; }
+
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+
+                const nextX = player.x + dx * player.speed * dt;
+                const nextY = player.y + dy * player.speed * dt;
+
+                if (isWalkable(nextX, player.y)) player.x = nextX;
+                if (isWalkable(player.x, nextY)) player.y = nextY;
+            }
+
+            // Aktuális csempe ellenőrzése (tüskék vagy kincstár)
+            const pCol = Math.floor(player.x / TILE_SIZE);
+            const pRow = Math.floor(player.y / TILE_SIZE);
+            const currentTile = map[pRow][pCol];
+
+            // Győzelem ellenőrzése (6 = Kincstár aranypadló)
+            if (currentTile === 6) {
+                endGame(true);
+                return;
+            }
+
+            // Időzített tüskék ciklusa (2 mp ki, 1.4 mp be)
+            spikeTimer += dt;
+            if (!spikesActive && spikeTimer >= 2.0) {
+                spikesActive = true;
+                spikeTimer = 0;
+            } else if (spikesActive && spikeTimer >= 1.4) {
+                spikesActive = false;
+                spikeTimer = 0;
+            }
+
+            if (currentTile === 3 && spikesActive) {
+                damagePlayer("Ráléptél a kiugró padlótüskékre!");
+            }
+
+            // Kristályok felvétele automatikusan rálépéskor
+            for (const cr of crystalsOnMap) {
+                if (!cr.collected) {
+                    const cx = (cr.col + 0.5) * TILE_SIZE;
+                    const cy = (cr.row + 0.5) * TILE_SIZE;
+                    if (Math.hypot(player.x - cx, player.y - cy) < 26) {
+                        cr.collected = true;
+                        player.crystals[cr.id] = true;
+                        playSound('crystal');
+                        spawnParticles(cx, cy, cr.color, 18);
+                        updateHUD();
+                        showMessage(`💎 Megszerezted: ${cr.name}! Vidd a déli oltárok egyikéhez!`);
+                    }
+                }
+            }
+
+            // Nyíllövő csapdák frissítése
+            for (const shooter of dartShooters) {
+                shooter.timer += dt;
+                if (shooter.timer >= shooter.interval) {
+                    shooter.timer = 0;
+                    darts.push({
+                        x: (shooter.col + 0.5) * TILE_SIZE,
+                        y: (shooter.row + 0.5) * TILE_SIZE + 22,
+                        vx: shooter.dirX * 230,
+                        vy: shooter.dirY * 230
+                    });
+                }
+            }
+
+            // Repülő nyilak mozgatása és ütközés
+            for (let i = darts.length - 1; i >= 0; i--) {
+                const d = darts[i];
+                d.x += d.vx * dt;
+                d.y += d.vy * dt;
+
+                const dc = Math.floor(d.x / TILE_SIZE);
+                const dr = Math.floor(d.y / TILE_SIZE);
+
+                // Falnak ütközés
+                if (dr < 0 || dr >= ROWS || dc < 0 || dc >= COLS || map[dr][dc] === 1 || map[dr][dc] === 2 || map[dr][dc] === 4) {
+                    darts.splice(i, 1);
+                    continue;
+                }
+
+                // Játékos eltalálása
+                if (Math.hypot(player.x - d.x, player.y - d.y) < player.radius + 5) {
+                    darts.splice(i, 1);
+                    damagePlayer("Eltalált egy falból kilőtt nyílvessző!");
+                }
+            }
+
+            // Részecskék frissítése
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // ==========================================
+        // GRAFIKA MEGJELENÍTÉSE (CANVAS)
+        // ==========================================
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Pálya csempék kirajzolása
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = c * TILE_SIZE;
+                    const y = r * TILE_SIZE;
+                    const tile = map[r][c];
+
+                    // Alap kőpadló mindenhol
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#182b21' : '#14241c';
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+                    ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                    if (tile === 1 || tile === 2) {
+                        // Ősi mohás kőfal
+                        ctx.fillStyle = '#2c4c3b';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#1f362a';
+                        ctx.fillRect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+                        ctx.strokeStyle = '#3d6650';
+                        ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+
+                        // Ha fali véset (tile === 2), arany rúnák rajzolása
+                        if (tile === 2) {
+                            ctx.fillStyle = '#c88a36';
+                            ctx.fillRect(x + 10, y + 12, TILE_SIZE - 20, TILE_SIZE - 24);
+                            ctx.fillStyle = '#0b1912';
+                            ctx.font = 'bold 16px serif';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText('📜', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+                        }
+                    } else if (tile === 3) {
+                        // Padlótüske csapda
+                        ctx.fillStyle = '#0f1c15';
+                        ctx.fillRect(x + 6, y + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+
+                        if (spikesActive) {
+                            // Kiálló éles tüskék
+                            ctx.fillStyle = '#e2e8f0';
+                            for (let sx = 14; sx <= 36; sx += 11) {
+                                for (let sy = 14; sy <= 36; sy += 11) {
+                                    ctx.beginPath();
+                                    ctx.arc(x + sx, y + sy, 4, 0, Math.PI * 2);
+                                    ctx.fill();
+                                }
+                            }
+                        } else {
+                            // Visszahúzott lyukak (figyelmeztető állapotban halványan csillog)
+                            ctx.fillStyle = spikeTimer > 1.4 ? '#ef4444' : '#334155';
+                            for (let sx = 14; sx <= 36; sx += 11) {
+                                for (let sy = 14; sy <= 36; sy += 11) {
+                                    ctx.beginPath();
+                                    ctx.arc(x + sx, y + sy, 2.5, 0, Math.PI * 2);
+                                    ctx.fill();
+                                }
+                            }
+                        }
+                    } else if (tile === 4) {
+                        // Zárt kőajtó
+                        ctx.fillStyle = '#5c4028';
+                        ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                        ctx.strokeStyle = '#c88a36';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+                        ctx.lineWidth = 1;
+                        ctx.fillStyle = '#e6d5b8';
+                        ctx.font = '18px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('🔒', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+                    } else if (tile === 5) {
+                        // Kincstár mágikus kapuja
+                        ctx.fillStyle = '#784b18';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                        ctx.strokeStyle = '#f0be6d';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(x + 3, y + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+                        ctx.lineWidth = 1;
+                        ctx.font = '20px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('⛩️', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+                    } else if (tile === 6) {
+                        // Kincstár célzóna
+                        ctx.fillStyle = '#c88a36';
+                        ctx.fillRect(x + 2, y + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                        ctx.font = '24px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText('👑', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+                    }
+                }
+            }
+
+            // 2. Nyíllövő csapdák jelzése a falon
+            for (const sh of dartShooters) {
+                const x = sh.col * TILE_SIZE + TILE_SIZE / 2;
+                const y = (sh.row + 1) * TILE_SIZE - 6;
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(x, y, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 3. Kapcsolók kirajzolása
+            for (const sw of switches) {
+                const cx = (sw.col + 0.5) * TILE_SIZE;
+                const cy = (sw.row + 0.5) * TILE_SIZE;
+                ctx.fillStyle = '#1f2937';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = sw.activated ? '#4ade80' : '#c88a36';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.lineWidth = 1;
+
+                // Kar állása
+                ctx.strokeStyle = sw.activated ? '#4ade80' : '#f0be6d';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(sw.activated ? cx + 8 : cx - 8, cy - 8);
+                ctx.stroke();
+                ctx.lineWidth = 1;
+            }
+
+            // 4. Kristályoltárok kirajzolása
+            for (const altar of altars) {
+                const cx = (altar.col + 0.5) * TILE_SIZE;
+                const cy = (altar.row + 0.5) * TILE_SIZE;
+
+                ctx.fillStyle = '#293830';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = altar.color;
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.lineWidth = 1;
+
+                if (altar.placed) {
+                    drawDiamond(cx, cy, 10, altar.color, true);
+                } else {
+                    ctx.fillStyle = altar.color;
+                    ctx.globalAlpha = 0.35;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1.0;
+                }
+            }
+
+            // 5. Földön lévő mágikus kristályok kirajzolása
+            const pulseOffset = Math.sin(performance.now() / 250) * 3;
+            for (const cr of crystalsOnMap) {
+                if (!cr.collected) {
+                    const cx = (cr.col + 0.5) * TILE_SIZE;
+                    const cy = (cr.row + 0.5) * TILE_SIZE + pulseOffset;
+                    drawDiamond(cx, cy, 12, cr.color, true);
+                }
+            }
+
+            // 6. Repülő nyilak kirajzolása
+            ctx.fillStyle = '#fbbf24';
+            for (const d of darts) {
+                ctx.fillRect(d.x - 2, d.y - 8, 4, 16);
+            }
+
+            // 7. Játékos (Felfedező) kirajzolása
+            if (player.invulnTimer <= 0 || Math.floor(player.invulnTimer * 12) % 2 === 0) {
+                // Árnyék
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(player.x, player.y + 11, 12, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Test / Köpeny
+                ctx.fillStyle = '#c88a36';
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0b1912';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.lineWidth = 1;
+
+                // Felfedező kalap / fej
+                ctx.fillStyle = '#f4ece1';
+                ctx.beginPath();
+                ctx.arc(player.x, player.y - 2, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Fáklya fénye a játékos kezében
+                const torchX = player.x + (player.facing === 'left' ? -12 : 12);
+                const torchY = player.y;
+                const grad = ctx.createRadialGradient(torchX, torchY, 2, torchX, torchY, 75);
+                grad.addColorStop(0, 'rgba(255, 200, 90, 0.35)');
+                grad.addColorStop(1, 'rgba(255, 200, 90, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(torchX, torchY, 75, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 8. Sötét dzsungel-templom hangulatárnyék (vignette)
+            const vignette = ctx.createRadialGradient(
+                player.x, player.y, 140,
+                player.x, player.y, 520
+            );
+            vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            vignette.addColorStop(1, 'rgba(4, 10, 7, 0.65)');
+            ctx.fillStyle = vignette;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 9. Részecske effektek kirajzolása
+            for (const p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+
+            // 10. Interakciós jelzés ("E") ha közel vagyunk valamihez
+            drawInteractionPrompt();
+        }
+
+        function drawDiamond(x, y, size, color, glow) {
+            ctx.save();
+            if (glow) {
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 12;
+            }
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x, y - size);
+            ctx.lineTo(x + size * 0.75, y);
+            ctx.lineTo(x, y + size);
+            ctx.lineTo(x - size * 0.75, y);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawInteractionPrompt() {
+            const interactDist = 62;
+            let promptTarget = null;
+
+            for (const sw of switches) {
+                if (!sw.activated) {
+                    const sx = (sw.col + 0.5) * TILE_SIZE;
+                    const sy = (sw.row + 0.5) * TILE_SIZE;
+                    if (Math.hypot(player.x - sx, player.y - sy) <= interactDist) {
+                        promptTarget = { x: sx, y: sy - 22, label: '[E] Kapcsoló' };
+                    }
+                }
+            }
+
+            if (!promptTarget) {
+                for (const altar of altars) {
+                    const ax = (altar.col + 0.5) * TILE_SIZE;
+                    const ay = (altar.row + 0.5) * TILE_SIZE;
+                    if (Math.hypot(player.x - ax, player.y - ay) <= interactDist) {
+                        promptTarget = { x: ax, y: ay - 24, label: '[E] Oltár' };
+                    }
+                }
+            }
+
+            if (!promptTarget) {
+                for (const c of carvings) {
+                    const cx = (c.col + 0.5) * TILE_SIZE;
+                    const cy = (c.row + 0.5) * TILE_SIZE;
+                    if (Math.hypot(player.x - cx, player.y - cy) <= interactDist + 10) {
+                        promptTarget = { x: cx, y: cy - 24, label: '[E] Véset' };
+                    }
+                }
+            }
+
+            if (promptTarget) {
+                ctx.fillStyle = 'rgba(11, 25, 18, 0.9)';
+                ctx.strokeStyle = '#c88a36';
+                ctx.beginPath();
+                ctx.roundRect(promptTarget.x - 42, promptTarget.y - 12, 84, 22, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#f0be6d';
+                ctx.font = 'bold 11px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(promptTarget.label, promptTarget.x, promptTarget.y - 1);
+            }
+        }
+
+        function gameLoop(timestamp) {
+            if (gameState !== 'playing') return;
+
+            const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+            lastFrameTime = timestamp;
+
+            update(dt);
+            draw();
+
+            if (gameState === 'playing') {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Kezdő állókép kirajzolása a háttérbe
+        map = BASE_MAP.map(row => [...row]);
+        draw();
+    </script>
+</body>
+
+</html>

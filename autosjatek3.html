@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Cobblestone Park & Chill — Calm Games</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e9dfd1;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #4a3f35;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pill {
+      background: rgba(255, 250, 242, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(180, 155, 130, 0.35);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(90, 70, 50, 0.12);
+      color: #4a3f35;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .btn-pill {
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-pill:hover {
+      background: #fff;
+      transform: scale(1.04);
+    }
+
+    .progress-bar-wrap {
+      position: absolute;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 250, 242, 0.88);
+      padding: 10px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(180, 155, 130, 0.35);
+      box-shadow: 0 6px 20px rgba(90, 70, 50, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .progress-bar-wrap.visible {
+      opacity: 1;
+    }
+
+    .progress-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #5b7a62;
+    }
+
+    .progress-track {
+      width: 180px;
+      height: 8px;
+      background: #e5ddd0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #88b393, #5b8c6b);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .touch-controls {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      right: 24px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    @media (pointer: coarse) {
+      .touch-controls {
+        display: flex;
+      }
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: rgba(255, 250, 242, 0.85);
+      border: 1px solid rgba(180, 155, 130, 0.4);
+      font-size: 22px;
+      color: #4a3f35;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(245, 237, 224, 0.78);
+      backdrop-filter: blur(7px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      transition: opacity 0.5s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #3f352c;
+    }
+
+    .overlay p {
+      font-size: clamp(15px, 1.5vw, 18px);
+      line-height: 1.6;
+      color: #66584b;
+      max-width: 480px;
+      margin-bottom: 30px;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #d9825b 0%, #c46843 100%);
+      color: #fff;
+      border: none;
+      padding: 15px 42px;
+      font-size: 17px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      box-shadow: 0 8px 24px rgba(196, 104, 67, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(196, 104, 67, 0.45);
+    }
+
+    .controls-hint {
+      margin-top: 22px;
+      font-size: 13px;
+      color: #7d6e60;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="pill">
+        <span>🅿️ Sikeres parkolások:</span>
+        <strong id="scoreVal">0</strong>
+      </div>
+      <div class="hud-actions">
+        <button class="pill btn-pill" id="resetBtn" title="Autó visszaállítása">
+          <span>🔄 Újrapróbálás</span>
+        </button>
+        <button class="pill btn-pill" id="soundToggle" title="Hang ki/be">
+          <span id="soundIcon">🔇 Hang ki</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap" id="parkProgressWrap">
+      <div class="progress-label">Tökéletes hely! Tartsd így egy pillanatig...</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="parkProgressFill"></div>
+      </div>
+    </div>
+
+    <div class="touch-controls">
+      <div class="touch-group">
+        <button class="touch-btn" id="btnLeft">◀</button>
+        <button class="touch-btn" id="btnRight">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn" id="btnDown">▼</button>
+        <button class="touch-btn" id="btnUp">▲</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <h1>Cobblestone Park & Chill</h1>
+      <p>Manőverezz be nyugodtan a napsütötte mediterrán utca kijelölt parkolóhelyére. Nincs óra, nincs büntetés, csak finom kormányzás.</p>
+      <button class="start-btn" id="startBtn">Játék indítása</button>
+      <div class="controls-hint">Irányítás: W A S D vagy Nyilak (Gáz, Tolatás, Kormányzás)</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('scoreVal');
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+    const parkProgressWrap = document.getElementById('parkProgressWrap');
+    const parkProgressFill = document.getElementById('parkProgressFill');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- Játékállapot ---
+    let isPlaying = false;
+    let score = 0;
+    let parkHoldTimer = 0;
+    const PARK_HOLD_REQUIRED = 90; // ~1.5 másodperc mozdulatlanul a helyen
+
+    // Játékos autója (valódi tengelytávos kormányzással)
+    const car = {
+      x: 0,
+      y: 0,
+      angle: 0,
+      speed: 0,
+      steerAngle: 0,
+      width: 42,
+      length: 78,
+      color: '#7ec4cf'
+    };
+
+    // Pályaelemek
+    let spot = { x: 0, y: 0, angle: 0, width: 58, length: 96 };
+    let parkedCars = [];
+    let plants = [];
+    let cobblestones = [];
+    let confetti = [];
+
+    const carPalette = ['#e5989b', '#b5838d', '#f4a261', '#8ab17d', '#90be6d', '#8ecae6'];
+
+    function generateLevel() {
+      parkHoldTimer = 0;
+      parkProgressWrap.classList.remove('visible');
+      parkedCars = [];
+      plants = [];
+      cobblestones = [];
+
+      // Macskakő mintázat
+      for (let i = 0; i < 110; i++) {
+        cobblestones.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          w: 10 + Math.random() * 14,
+          h: 6 + Math.random() * 8
+        });
+      }
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const mode = score % 3; // 3 különböző parkolási szituáció váltakozása
+
+      if (mode === 0) {
+        // 1. Párhuzamos parkolás az utca szélén
+        const laneY = cy - 95;
+        spot = { x: cx + 40, y: laneY, angle: 0, width: 58, length: 98 };
+
+        parkedCars.push({ x: cx - 105, y: laneY, angle: 0, color: carPalette[score % carPalette.length] });
+        parkedCars.push({ x: cx + 185, y: laneY, angle: 0, color: carPalette[(score + 2) % carPalette.length] });
+
+        car.x = cx - 180;
+        car.y = cy + 65;
+        car.angle = 0;
+      } else if (mode === 1) {
+        // 2. Merőleges tolatásos/előremenetes beállás
+        const rowY = cy - 110;
+        spot = { x: cx, y: rowY, angle: -Math.PI / 2, width: 58, length: 96 };
+
+        parkedCars.push({ x: cx - 84, y: rowY, angle: -Math.PI / 2, color: carPalette[(score + 1) % carPalette.length] });
+        parkedCars.push({ x: cx + 84, y: rowY, angle: -Math.PI / 2, color: carPalette[(score + 3) % carPalette.length] });
+        parkedCars.push({ x: cx - 168, y: rowY, angle: -Math.PI / 2, color: carPalette[(score + 4) % carPalette.length] });
+
+        car.x = cx - 150;
+        car.y = cy + 95;
+        car.angle = 0;
+      } else {
+        // 3. Ferde (45 fokos) mediterrán parkolóhely
+        const rowY = cy - 100;
+        const diagAngle = -Math.PI / 4;
+        spot = { x: cx + 30, y: rowY, angle: diagAngle, width: 58, length: 96 };
+
+        parkedCars.push({ x: cx - 75, y: rowY, angle: diagAngle, color: carPalette[(score + 2) % carPalette.length] });
+        parkedCars.push({ x: cx + 135, y: rowY, angle: diagAngle, color: carPalette[(score + 5) % carPalette.length] });
+
+        car.x = cx - 160;
+        car.y = cy + 95;
+        car.angle = 0;
+      }
+
+      car.speed = 0;
+      car.steerAngle = 0;
+
+      // Virágcserepek és bokrok a járda mentén
+      for (let x = 50; x < width - 40; x += 110) {
+        plants.push({ x: x + (Math.random() * 20 - 10), y: 42, r: 16 + Math.random() * 6 });
+        plants.push({ x: x + (Math.random() * 20 - 10), y: height - 42, r: 16 + Math.random() * 6 });
+      }
+    }
+
+    resetBtn.addEventListener('click', () => {
+      generateLevel();
+    });
+
+    // --- Irányítás ---
+    const keys = { up: false, down: false, left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    function bindTouch(id, keyName) {
+      const btn = document.getElementById(id);
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); keys[keyName] = true; });
+      btn.addEventListener('pointerup', () => { keys[keyName] = false; });
+      btn.addEventListener('pointerleave', () => { keys[keyName] = false; });
+    }
+    bindTouch('btnLeft', 'left');
+    bindTouch('btnRight', 'right');
+    bindTouch('btnUp', 'up');
+    bindTouch('btnDown', 'down');
+
+    // --- Lágy Web Audio hangok ---
+    let audioCtx = null;
+    let soundEnabled = false;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playSuccessChord() {
+      if (!soundEnabled || !audioCtx) return;
+      const chord = [523.25, 659.25, 783.99, 1046.50]; // C-dúr akkord
+      chord.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.08);
+
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.06, audioCtx.currentTime + idx * 0.08 + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + idx * 0.08 + 1.4);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.08);
+        osc.stop(audioCtx.currentTime + idx * 0.08 + 1.45);
+      });
+    }
+
+    soundToggle.addEventListener('click', () => {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? '🔊 Hang be' : '🔇 Hang ki';
+    });
+
+    startBtn.addEventListener('click', () => {
+      startOverlay.classList.add('hidden');
+      isPlaying = true;
+      generateLevel();
+      if (!audioCtx) {
+        initAudio();
+        soundEnabled = true;
+        soundIcon.textContent = '🔊 Hang be';
+      }
+    });
+
+    function spawnConfetti(x, y) {
+      const colors = ['#f4a261', '#e76f51', '#7ec4cf', '#90be6d', '#ffd166'];
+      for (let i = 0; i < 28; i++) {
+        const a = (Math.PI * 2 * i) / 28;
+        const sp = 2 + Math.random() * 3.5;
+        confetti.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 1.0,
+          color: colors[i % colors.length],
+          size: 4 + Math.random() * 4
+        });
+      }
+    }
+
+    // --- Fizika és ütközés ---
+    function updateCar() {
+      if (!isPlaying) return;
+
+      // Kormányzás
+      const maxSteer = 0.52;
+      if (keys.left) car.steerAngle = Math.max(-maxSteer, car.steerAngle - 0.045);
+      else if (keys.right) car.steerAngle = Math.min(maxSteer, car.steerAngle + 0.045);
+      else car.steerAngle *= 0.82;
+
+      // Gyorsítás / tolatás
+      const accel = 0.14;
+      const maxSpeed = 3.2;
+      if (keys.up) car.speed = Math.min(maxSpeed, car.speed + accel);
+      else if (keys.down) car.speed = Math.max(-maxSpeed * 0.7, car.speed - accel);
+      else car.speed *= 0.92;
+
+      if (Math.abs(car.speed) < 0.02) car.speed = 0;
+
+      // Valósághű kerékpár-modell alapú kanyarodás
+      const wheelBase = 52;
+      car.x += Math.cos(car.angle) * car.speed;
+      car.y += Math.sin(car.angle) * car.speed;
+      car.angle += (car.speed / wheelBase) * Math.tan(car.steerAngle);
+
+      // Járda határok (lágy megállítás, nincs sérülés)
+      const margin = 82;
+      car.x = Math.max(margin, Math.min(width - margin, car.x));
+      car.y = Math.max(margin, Math.min(height - margin, car.y));
+
+      // Lágy visszapattanás parkoló autóktól (nincs game over)
+      parkedCars.forEach(other => {
+        const dx = car.x - other.x;
+        const dy = car.y - other.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = 66;
+        if (dist < minDist && dist > 0.01) {
+          const push = (minDist - dist) * 0.5;
+          car.x += (dx / dist) * push;
+          car.y += (dy / dist) * push;
+          car.speed *= -0.3;
+        }
+      });
+
+      // Parkolás ellenőrzése
+      const distToSpot = Math.hypot(car.x - spot.x, car.y - spot.y);
+      // Szögeltérés ellenőrzése (előre vagy tolatva beállva is elfogadja!)
+      let angleDiff = Math.abs(((car.angle - spot.angle) % Math.PI + Math.PI) % Math.PI);
+      if (angleDiff > Math.PI / 2) angleDiff = Math.PI - angleDiff;
+
+      const isInside = distToSpot < 22 && angleDiff < 0.22 && Math.abs(car.speed) < 0.25;
+
+      if (isInside) {
+        parkHoldTimer++;
+        parkProgressWrap.classList.add('visible');
+        parkProgressFill.style.width = `${Math.min(100, (parkHoldTimer / PARK_HOLD_REQUIRED) * 100)}%`;
+
+        if (parkHoldTimer >= PARK_HOLD_REQUIRED) {
+          score++;
+          scoreEl.textContent = score;
+          playSuccessChord();
+          spawnConfetti(spot.x, spot.y);
+          generateLevel();
+        }
+      } else {
+        parkHoldTimer = Math.max(0, parkHoldTimer - 3);
+        if (parkHoldTimer === 0) {
+          parkProgressWrap.classList.remove('visible');
+        } else {
+          parkProgressFill.style.width = `${(parkHoldTimer / PARK_HOLD_REQUIRED) * 100}%`;
+        }
+      }
+    }
+
+    // --- Rajzolás ---
+    function drawStreet() {
+      // Napsütötte macskaköves út alap
+      ctx.fillStyle = '#e8dfd1';
+      ctx.fillRect(0, 0, width, height);
+
+      // Macskakövek
+      ctx.fillStyle = 'rgba(185, 170, 150, 0.35)';
+      cobblestones.forEach(c => {
+        ctx.beginPath();
+        ctx.roundRect(c.x, c.y, c.w, c.h, 3);
+        ctx.fill();
+      });
+
+      // Járdák felül és alul (terrakotta / meleg homokkő)
+      ctx.fillStyle = '#d8c2a8';
+      ctx.fillRect(0, 0, width, 68);
+      ctx.fillRect(0, height - 68, width, 68);
+
+      ctx.strokeStyle = '#bfa68a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 68);
+      ctx.lineTo(width, 68);
+      ctx.moveTo(0, height - 68);
+      ctx.lineTo(width, height - 68);
+      ctx.stroke();
+
+      // Virágcserepek és mediterrán növények
+      plants.forEach(p => {
+        ctx.fillStyle = 'rgba(80, 60, 40, 0.15)';
+        ctx.beginPath();
+        ctx.arc(p.x + 4, p.y + 4, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#749c75';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kis virágok a bokron
+        ctx.fillStyle = '#f28482';
+        ctx.beginPath();
+        ctx.arc(p.x - 5, p.y - 4, 3.5, 0, Math.PI * 2);
+        ctx.arc(p.x + 6, p.y + 3, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawParkingSpot() {
+      ctx.save();
+      ctx.translate(spot.x, spot.y);
+      ctx.rotate(spot.angle);
+
+      const isAligned = parkHoldTimer > 0;
+      ctx.fillStyle = isAligned ? 'rgba(116, 179, 132, 0.28)' : 'rgba(136, 179, 147, 0.15)';
+      ctx.strokeStyle = isAligned ? '#4d8b5e' : '#7ba687';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+
+      ctx.beginPath();
+      ctx.roundRect(-spot.length / 2, -spot.width / 2, spot.length, spot.width, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // "P" jelzés a hely közepén
+      ctx.fillStyle = isAligned ? 'rgba(77, 139, 94, 0.7)' : 'rgba(123, 166, 135, 0.5)';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('P', 0, 0);
+
+      ctx.restore();
+    }
+
+    function drawVehicle(x, y, angle, color, steer = 0, isPlayer = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      const L = 76;
+      const W = 40;
+
+      // Első kerekek (elforognak kormányzáskor)
+      if (isPlayer) {
+        ctx.fillStyle = '#3d352e';
+        [[-W / 2 - 2], [W / 2 - 2]].forEach(([wy]) => {
+          ctx.save();
+          ctx.translate(L / 2 - 16, wy);
+          ctx.rotate(steer);
+          ctx.fillRect(-8, -2, 16, 5);
+          ctx.restore();
+        });
+      }
+
+      // Árnyék
+      ctx.fillStyle = 'rgba(65, 50, 35, 0.22)';
+      ctx.beginPath();
+      ctx.roundRect(-L / 2 + 4, -W / 2 + 5, L, W, 12);
+      ctx.fill();
+
+      // Karosszéria
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(-L / 2, -W / 2, L, W, 12);
+      ctx.fill();
+
+      // Tető / kabin
+      ctx.fillStyle = 'rgba(255, 252, 245, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(-L / 2 + 16, -W / 2 + 5, L - 36, W - 10, 8);
+      ctx.fill();
+
+      // Első szélvédő
+      ctx.fillStyle = '#4a5759';
+      ctx.beginPath();
+      ctx.roundRect(L / 2 - 24, -W / 2 + 6, 10, W - 12, 4);
+      ctx.fill();
+
+      // Hátsó szélvédő
+      ctx.beginPath();
+      ctx.roundRect(-L / 2 + 10, -W / 2 + 7, 7, W - 14, 3);
+      ctx.fill();
+
+      // Első fényszórók
+      ctx.fillStyle = '#fff3b0';
+      ctx.beginPath();
+      ctx.arc(L / 2 - 3, -W / 2 + 8, 3.5, 0, Math.PI * 2);
+      ctx.arc(L / 2 - 3, W / 2 - 8, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hátsó lámpák
+      ctx.fillStyle = '#e07a5f';
+      ctx.beginPath();
+      ctx.arc(-L / 2 + 3, -W / 2 + 8, 3, 0, Math.PI * 2);
+      ctx.arc(-L / 2 + 3, W / 2 - 8, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function updateAndDrawConfetti() {
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.life -= 0.022;
+        if (c.life <= 0) {
+          confetti.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = c.life;
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    generateLevel();
+
+    function loop() {
+      updateCar();
+
+      ctx.clearRect(0, 0, width, height);
+      drawStreet();
+      drawParkingSpot();
+
+      parkedCars.forEach(p => {
+        drawVehicle(p.x, p.y, p.angle, p.color, 0, false);
+      });
+
+      drawVehicle(car.x, car.y, car.angle, car.color, car.steerAngle, true);
+      updateAndDrawConfetti();
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>

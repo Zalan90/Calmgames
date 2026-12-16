@@ -4,81 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="img/logocalmgames.png" type="image/x-icon">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <script src="js/javascript.js"></script>
+
     <title>Kezdőlap</title>
 
-    <style>
-        .body {
-            background-image: repeating-linear-gradient(#0D0B16, #302744, #8B5CF6);
-            min-height: 100vh;
-            background-size: cover;
-        }
-
-        .header {
-            background-image: url(img/header.png);
-            width: 100%;
-            height: 350px;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-size: cover;
-            color: #AAA3BC;
-            font-size: larger;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .carousel-caption {
-            color: #F8FAFC;
-            background-color: rgba(0, 0, 0, 0.7);;
-        }
-
-        .szoveg {
-            color: #5865F2;
-            font-size: larger;
-            border: 3px solid #302744;
-            margin-top: 30px;
-        }
-
-        .carouseldiv {
-            width: 100%;
-            max-width: 900px;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        .navbar {
-            background-color: #5865F2;
-            text-align: center;
-            color: #AAA3BC;
-        }
-
-        .reklam {
-            width: 100%;
-            max-width: 300px;
-            height: auto;
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        .logo{
-            width: 30px;
-        }
-        .dropdown-menu{
-            background-color: #5865F2;
-            color: white;
-        }
-        .dropdown-item{
-            color: white;
-        }
-        .dropdown-item:hover{
-            background-color: #8B5CF6;
-        }
-    </style>
-
-
+  
 </head>
 
 <body class="body img-fluid">
@@ -86,6 +19,7 @@
     </header>
     <div class="header">
         <h1>Kezdőlap</h1>
+        
     </div>
     <main>
         <div>
@@ -101,11 +35,16 @@
 
                 <br>
                 <h2>Calm Games – Play. Relax. Enjoy.</h2>
+                   <h3>Idő</h3>
+          
+        <div id="ora" class="ora fs-1 fw-bold"></div>
                 </p>
 
 
             </div>
+            
         </div>
+        
         <div class="container-fluid">
             <div class="row">
                 <div class="col-md-3 container">
@@ -126,7 +65,7 @@
                             </div>
                             <div class="carousel-inner">
                                 <div class="carousel-item active">
-                                    <a href="autos.html"><img src="img/autos (1).png" class="d-block w-100 img-fluid"
+                                    <a href="autos.html"><img src="img/autos.png" class="d-block w-100 img-fluid"
                                             alt="Autós játék"></a>
                                     <div class="carousel-caption d-none d-md-block border rounded border-dark">
                                         <h4>Autós játékok</h4>
@@ -175,11 +114,18 @@
                     <img src="img/reklam2.png" class="reklam mt-3" alt="">
                 </div>
             </div>
+            
         </div>
-
+        <div class="text-center my-4">
+        <button id="tetejere" class="btn btn-primary" title="Vissza a tetejére">
+            Vissza a tetejére
+        </button>
+        </div>
     </main>
+            
     <footer id="js-footer"></footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/javascript.js"></script>
 </body>
 
 </html>

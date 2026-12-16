@@ -1,0 +1,124 @@
+.body {
+    background-image: repeating-linear-gradient(#0D0B16, #302744, #8B5CF6);
+    min-height: 100vh;
+    background-size: cover;
+}
+
+.header {
+    background-image: url(../img/header.png);
+    width: 100%;
+    height: 350px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    color: #AAA3BC;
+    font-size: larger;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.navbar {
+    background-color: #5865F2;
+    text-align: center;
+    color: #AAA3BC;
+}
+
+.logo {
+    width: 30px;
+}
+
+.dropdown-menu {
+    background-color: #5865F2;
+    color: white;
+}
+
+.dropdown-item {
+    color: white;
+}
+
+.dropdown-item:hover {
+    background-color: #8B5CF6;
+}
+
+.szoveg {
+    color: #AAA3BC;
+    font-size: larger;
+    border: 3px solid #302744;
+    margin-top: 30px;
+    max-width: 900px;
+    width: 100%;
+    text-align: center;
+    padding: 20px;
+}
+
+.carouseldiv {
+    width: 100%;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.carousel-caption {
+    color: #F8FAFC;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.reklam {
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.ora {
+    text-align: center;
+    margin: 30px;
+    color: white;
+}
+
+.ora h2 {
+    font-size: 45px;
+}
+
+.card {
+    width: 300px;
+    background-color: #5865F2;
+    color: white;
+}
+
+.cim {
+    color: #AAA3BC;
+}
+
+a {
+    color: white;
+    text-decoration: none;
+}
+
+.kuldes {
+    background-color: #5865F2;
+    border: 2px solid #5865F2;
+    color: white;
+}
+
+.kuldes:hover {
+    background-color: #A78BFA;
+    border: 2px solid #A78BFA;
+}
+
+.uzenetszin {
+    color: #AAA3BC;
+}
+
+#tetejere {
+    background-color: #5865F2;
+    border-color: #8B5CF6;
+}
+
+#tetejere:hover {
+    background-color: #8B5CF6;
+    border-color: #F8FAFC;
+}

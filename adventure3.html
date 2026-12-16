@@ -1,0 +1,1648 @@
+
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elfeledett Szigetek</title>
+    <!-- Betűtípusok a mesés, tengerészeti hangulathoz -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Alap stílusok: sötétzöld (#0b1912, #2c4c3b) és arany (#c88a36, #e6d5b8) kalandjáték paletta */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #183627 0%, #0b1912 100%);
+            color: #e6d5b8;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Felső fejléc sáv */
+        .top-bar {
+            width: 100%;
+            max-width: 920px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .game-title {
+            font-size: clamp(1.35rem, 3vw, 1.95rem);
+            color: #e6d5b8;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+            letter-spacing: 0.8px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-gold {
+            background-color: #c88a36;
+            color: #0b1912;
+            font-weight: 700;
+            border: 2px solid #f0be6d;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-gold:hover {
+            background-color: #e0a34c;
+            transform: translateY(-2px);
+        }
+
+        .btn-gold:active {
+            transform: translateY(0);
+        }
+
+        .btn-forest {
+            background-color: #2c4c3b;
+            color: #e6d5b8;
+            font-weight: 600;
+            border: 2px solid #c88a36;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-forest:hover {
+            background-color: #38614b;
+            border-color: #f0be6d;
+        }
+
+        /* Nyugodt állapotsáv (HUD) */
+        .hud {
+            width: 100%;
+            max-width: 920px;
+            background-color: rgba(11, 25, 18, 0.9);
+            border: 2px solid #c88a36;
+            border-radius: 10px;
+            padding: 9px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hud-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            background: rgba(44, 76, 59, 0.55);
+            border: 1px solid rgba(200, 138, 54, 0.5);
+            padding: 4px 11px;
+            border-radius: 6px;
+        }
+
+        .turquoise-glow {
+            color: #5eead4;
+            text-shadow: 0 0 8px rgba(94, 234, 212, 0.45);
+        }
+
+        /* Játéktér keret */
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 920px;
+            border: 3px solid #c88a36;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.8);
+            background-color: #062426;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 10;
+            cursor: pointer;
+        }
+
+        /* Lebegő értesítő sáv alul */
+        .toast-banner {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 86%;
+            max-width: 620px;
+            background: rgba(11, 25, 18, 0.92);
+            border: 2px solid #c88a36;
+            border-radius: 10px;
+            padding: 9px 16px;
+            text-align: center;
+            color: #f4ece1;
+            font-size: 0.92rem;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+        }
+
+        .toast-banner.visible {
+            opacity: 1;
+        }
+
+        /* Modális ablakok (Kezdőképernyő, Sziget Logikai Feladványok, Hajónapló) */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 15, 10, 0.8);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 25;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #1b3628 0%, #0e2017 100%);
+            border: 3px solid #c88a36;
+            border-radius: 14px;
+            max-width: 580px;
+            width: 100%;
+            max-height: 92%;
+            overflow-y: auto;
+            padding: 20px 24px;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.92), inset 0 0 24px rgba(94, 234, 212, 0.08);
+            text-align: center;
+        }
+
+        .modal-icon {
+            font-size: 2.5rem;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .modal-subtitle {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1.6px;
+            color: #5eead4;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .modal-title {
+            font-size: 1.48rem;
+            color: #f0be6d;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(200, 138, 54, 0.4);
+            padding-bottom: 8px;
+        }
+
+        .modal-desc {
+            font-size: 0.94rem;
+            line-height: 1.58;
+            color: #f4ece1;
+            margin-bottom: 14px;
+        }
+
+        /* ========================================================
+           MINIJÁTÉK STÍLUSOK (TOTEM, RÚNAKÖVEK, KAGYLÓ SZEKVENCIA)
+           ======================================================== */
+        .puzzle-box {
+            background: rgba(11, 25, 18, 0.75);
+            border: 2px solid rgba(200, 138, 54, 0.55);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        /* 1. Totem szobor kirakó */
+        .totem-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .totem-piece {
+            width: 230px;
+            background: linear-gradient(90deg, #243b30, #345243, #243b30);
+            border: 2px solid #c88a36;
+            border-radius: 10px;
+            padding: 9px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.2s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .totem-piece:hover {
+            transform: scale(1.03);
+            border-color: #5eead4;
+        }
+
+        .totem-piece.aligned {
+            border-color: #5eead4;
+            box-shadow: 0 0 14px rgba(94, 234, 212, 0.35);
+        }
+
+        .totem-glyph {
+            font-size: 1.65rem;
+        }
+
+        .totem-label {
+            font-size: 0.85rem;
+            color: #e6d5b8;
+            font-weight: 600;
+        }
+
+        /* 2. Rúnakövek forgatása (fénycsík összekötés) */
+        .rune-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 14px 0;
+        }
+
+        .pillar-end {
+            font-size: 1.5rem;
+            padding: 6px 10px;
+            background: rgba(200, 138, 54, 0.2);
+            border: 2px solid #c88a36;
+            border-radius: 8px;
+        }
+
+        .rune-stone {
+            width: 62px;
+            height: 62px;
+            background: #1e352a;
+            border: 2px solid #c88a36;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .rune-stone:hover {
+            border-color: #5eead4;
+            transform: translateY(-2px);
+        }
+
+        .rune-stone.lit {
+            background: #164e47;
+            border-color: #5eead4;
+            box-shadow: 0 0 14px rgba(94, 234, 212, 0.45);
+        }
+
+        .rune-line {
+            width: 44px;
+            height: 6px;
+            background: #94a3b8;
+            border-radius: 3px;
+            transition: transform 0.25s ease, background 0.25s ease;
+        }
+
+        .rune-stone.lit .rune-line {
+            background: #5eead4;
+            box-shadow: 0 0 8px #5eead4;
+        }
+
+        /* 3. Kagyló és iránytű szekvencia */
+        .sequence-clue {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 1.4rem;
+            background: rgba(44, 76, 59, 0.5);
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px dashed #c88a36;
+        }
+
+        .shell-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .shell-btn {
+            background: #2c4c3b;
+            border: 2px solid #c88a36;
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 1.7rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #e6d5b8;
+        }
+
+        .shell-btn span {
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .shell-btn:hover {
+            background: #3b634e;
+            border-color: #5eead4;
+            transform: scale(1.06);
+        }
+
+        /* Hajónapló lista */
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+            margin-bottom: 14px;
+        }
+
+        .log-item {
+            background: rgba(11, 25, 18, 0.8);
+            border: 1px solid rgba(200, 138, 54, 0.5);
+            border-radius: 8px;
+            padding: 9px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.88rem;
+        }
+
+        .log-item.undiscovered {
+            opacity: 0.55;
+            border-style: dashed;
+        }
+
+        /* Mobil / Érintőképernyős vezérlők */
+        .mobile-controls {
+            display: none;
+            margin-top: 12px;
+            gap: 18px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(3, 46px);
+            gap: 4px;
+        }
+
+        .ctrl-btn {
+            background: #2c4c3b;
+            border: 2px solid #c88a36;
+            color: #e6d5b8;
+            border-radius: 8px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .ctrl-btn:active {
+            background: #c88a36;
+            color: #0b1912;
+        }
+
+        .action-btn {
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            font-size: 0.88rem;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+        }
+
+        .controls-hint {
+            margin-top: 8px;
+            font-size: 0.84rem;
+            color: #a8b8ae;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Felső fejléc sáv -->
+    <div class="top-bar">
+        <h1 class="game-title">⛵ Elfeledett Szigetek</h1>
+        <div class="top-actions">
+            <button class="btn-forest" id="sound-toggle-btn" onclick="toggleSound()">
+                🔇 Hullámok: Ki
+            </button>
+            <button class="btn-gold" onclick="openShipLog()">
+                🧭 Hajónapló és Térkép
+            </button>
+            <a href="index.html" onclick="returnToMain(event)" class="btn-gold">
+                ⬅ Vissza a főoldalra
+            </a>
+        </div>
+    </div>
+
+    <!-- Nyugodt állapotsáv (HUD) -->
+    <div class="hud">
+        <div class="hud-group">
+            <div class="hud-badge" title="Feltérképezett lakatlan öblök">
+                <span>🏝️ Feltérképezett öblök:</span>
+                <span class="turquoise-glow" id="hud-bays">0 / 5</span>
+            </div>
+            <div class="hud-badge" title="Helyreállított ősi kőszobrok és szentélyek">
+                <span>🗿 Kőszobrok:</span>
+                <span style="color: #f0be6d;" id="hud-statues">0 / 5</span>
+            </div>
+        </div>
+        <div style="font-size: 0.85rem; color: #5eead4; font-style: italic;">
+            🌊 Nincs időkorlát • Hajózz békében a szigetek között
+        </div>
+    </div>
+
+    <!-- Játéktér -->
+    <div class="canvas-wrapper">
+        <canvas id="gameCanvas" width="900" height="560"></canvas>
+
+        <!-- Rövid értesítés alul -->
+        <div id="toast-banner" class="toast-banner"></div>
+
+        <!-- Kezdő üdvözlő ablak -->
+        <div id="welcome-modal" class="modal-overlay">
+            <div class="modal-card">
+                <span class="modal-icon">⛵🌴</span>
+                <div class="modal-subtitle">Trópusi Felfedezés és Logika</div>
+                <h2 class="modal-title">Elfeledett Szigetek</h2>
+                <p class="modal-desc">
+                    Vond fel a vitorlát egy békés, türkizkék trópusi szigetvilágban! Hajózz körbe az <strong>5 lakatlan sziget</strong> között, térképezd fel a rejtett öblöket, állítsd össze az <strong>ősi kőszobrokat</strong>, és oldd meg a tengerparti logikai feladványokat.<br><br>
+                    Itt nincs sietség vagy veszély – csak a hullámok lágy morajlása és a felfedezés öröme.
+                </p>
+                <button class="btn-gold" style="font-size: 1.05rem; padding: 11px 28px;" onclick="startSailing()">
+                    🧭 Vitorlát bonts!
+                </button>
+            </div>
+        </div>
+
+        <!-- Dinamikus sziget feladvány / Hajónapló ablak -->
+        <div id="interactive-modal" class="modal-overlay hidden" onclick="if(event.target === this) closeModal()">
+            <div class="modal-card" id="interactive-modal-content">
+                <!-- JavaScript tölti fel -->
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-hint">
+        Kormányzás: <strong>WASD</strong> vagy <strong>Nyilak</strong> (vagy kattints a tengerre) • Kikötés / Feladvány: <strong>E</strong> vagy <strong>Szóköz</strong> • Térkép nagyítása: kattints a jobb felső sarokban lévő <strong>Tengeri Térképre</strong>
+    </div>
+
+    <!-- Mobil / Érintőképernyős vezérlők -->
+    <div class="mobile-controls">
+        <div class="dpad">
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowUp', true)" onpointerup="setTouchKey('ArrowUp', false)" onpointerleave="setTouchKey('ArrowUp', false)">▲</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowLeft', true)" onpointerup="setTouchKey('ArrowLeft', false)" onpointerleave="setTouchKey('ArrowLeft', false)">◀</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowRight', true)" onpointerup="setTouchKey('ArrowRight', false)" onpointerleave="setTouchKey('ArrowRight', false)">▶</button>
+            <div></div>
+            <button class="ctrl-btn" onpointerdown="setTouchKey('ArrowDown', true)" onpointerup="setTouchKey('ArrowDown', false)" onpointerleave="setTouchKey('ArrowDown', false)">▼</button>
+            <div></div>
+        </div>
+        <button class="ctrl-btn action-btn" onpointerdown="triggerDocking()">⚓<br>Partra száll</button>
+    </div>
+
+    <script>
+        // ============================================================
+        // ELFELEDETT SZIGETEK - BÉKÉS HAJÓZÓS ÉS LOGIKAI JÁTÉK
+        // ============================================================
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Nagy, szabadon bejárható trópusi tenger mérete
+        const WORLD_W = 2400;
+        const WORLD_H = 1600;
+
+        // Játékos vitorláshajó állapota
+        const ship = {
+            x: 1200,
+            y: 820,
+            angle: -Math.PI / 4,
+            speed: 0,
+            maxSpeed: 210,
+            turnSpeed: 2.5,
+            targetX: null,
+            targetY: null
+        };
+
+        // Kamera pozíció
+        const camera = {
+            x: ship.x - canvas.width / 2,
+            y: ship.y - canvas.height / 2
+        };
+
+        let isStarted = false;
+        let isModalOpen = false;
+        let toastTimeout = null;
+        const keys = {};
+
+        // Habcsík (wake) és sirályok / halrajok a tengerben
+        const wakeParticles = [];
+        const seagulls = [];
+        const waveRipples = [];
+
+        // ============================================================
+        // 5 LAKATLAN TRÓPUSI SZIGET ÉS LOGIKAI FELADVÁNYAIK
+        // ============================================================
+        const islands = [
+            {
+                id: 'palm_bay',
+                name: 'Pálma-öböl',
+                subtitle: 'Aranyhomokos lagúna nyugaton',
+                x: 520,
+                y: 440,
+                rx: 155,
+                ry: 115,
+                dockAngle: 0.65,
+                discovered: false,
+                solved: false,
+                puzzleType: 'totem',
+                story: 'A kókuszpálmák árnyékában egy három részből álló ősi tengeri kőszobor darabjai pihennek. Állítsd őket helyes irányba!',
+                // Totem elemek: mindegyiknek 0 a helyes állása (0..3 között forog)
+                totemData: [
+                    { part: 'Korona (Nap-álarc)', symbols: ['🌞', '🌙', '⭐', '🌊'], current: 1, target: 0 },
+                    { part: 'Törzs (Hullám-véset)', symbols: ['🌊', '🔥', '🍃', '🪨'], current: 2, target: 0 },
+                    { part: 'Talapzat (Teknős-kő)', symbols: ['🐢', '🦀', '🐬', '🐚'], current: 3, target: 0 }
+                ],
+                palms: [
+                    { dx: -55, dy: -25 }, { dx: 35, dy: -40 }, { dx: -20, dy: 30 }
+                ]
+            },
+            {
+                id: 'coral_reef',
+                name: 'Korall-szirt',
+                subtitle: 'Türkiz zátonyok északkeleten',
+                x: 1840,
+                y: 420,
+                rx: 165,
+                ry: 110,
+                dockAngle: 2.35,
+                discovered: false,
+                solved: false,
+                puzzleType: 'runes',
+                story: 'A rózsaszín korallok között négy ősi rúnakő áll. Forgasd őket vízszintes állásba (—), hogy a türkiz fénycsík összekösse a két oszlopot!',
+                // Rúnakövek szögei (0 vagy 180 fok = vízszintes, összekapcsolt)
+                runeAngles: [90, 45, 135, 90],
+                palms: [
+                    { dx: 50, dy: -20 }, { dx: -40, dy: -35 }
+                ]
+            },
+            {
+                id: 'sundial_cape',
+                name: 'Napóra-fok',
+                subtitle: 'Sziklás fok a déli áramlatnál',
+                x: 560,
+                y: 1180,
+                rx: 150,
+                ry: 120,
+                dockAngle: -0.7,
+                discovered: false,
+                solved: false,
+                puzzleType: 'shells',
+                story: 'A tengerparti kőasztalon kagylók és iránytűjelek mutatják az árapály ritmusát. Koppints a kagylókra a véseten látható sorrendben!',
+                sequenceClue: ['🐚', '⭐', '🧭', '🐚'],
+                playerInput: [],
+                options: [
+                    { icon: '🐚', label: 'Csigaház' },
+                    { icon: '⭐', label: 'Tengericsillag' },
+                    { icon: '🧭', label: 'Iránytű' }
+                ],
+                palms: [
+                    { dx: -45, dy: 25 }, { dx: 30, dy: 35 }, { dx: -15, dy: -30 }
+                ]
+            },
+            {
+                id: 'turtle_lagoon',
+                name: 'Teknős-lagúna',
+                subtitle: 'Csendes smaragd öböl délkeleten',
+                x: 1860,
+                y: 1160,
+                rx: 170,
+                ry: 125,
+                dockAngle: -2.4,
+                discovered: false,
+                solved: false,
+                puzzleType: 'totem',
+                story: 'A kristálytiszta lagúna partján a Szél és Árapály Őrzőjének kőszobra várja, hogy újra összeilleszd az elemeit.',
+                totemData: [
+                    { part: 'Fej (Sirály-szárny)', symbols: ['🕊️', '🦅', '🦉', '🦜'], current: 2, target: 0 },
+                    { part: 'Középrész (Vitorla-rúna)', symbols: ['⛵', '⚓', '🔱', '🏝️'], current: 1, target: 0 },
+                    { part: 'Alapzat (Korall-gyökér)', symbols: ['🪸', '🌿', '🌸', '🍄'], current: 3, target: 0 }
+                ],
+                palms: [
+                    { dx: 45, dy: 20 }, { dx: -50, dy: 15 }, { dx: 10, dy: -35 }
+                ]
+            },
+            {
+                id: 'ancient_sanctuary',
+                name: 'Ősi Szentély-sziget',
+                subtitle: 'A szigetvilág szívében rejlő szentély',
+                x: 1200,
+                y: 480,
+                rx: 145,
+                ry: 115,
+                dockAngle: Math.PI / 2,
+                discovered: false,
+                solved: false,
+                puzzleType: 'runes',
+                story: 'A szigetvilág közepén magasodó szentély öt fénylő rúnaköve őrzi a tenger nyugalmát. Igazítsd minden követ egyenes vonalba!',
+                runeAngles: [45, 90, 135, 90, 45],
+                palms: [
+                    { dx: -50, dy: -15 }, { dx: 50, dy: -15 }, { dx: -30, dy: -45 }, { dx: 30, dy: -45 }
+                ]
+            }
+        ];
+
+        // Környezeti elemek (sirályok, hullámgyűrűk) inicializálása
+        function initOceanLife() {
+            for (let i = 0; i < 12; i++) {
+                seagulls.push({
+                    x: Math.random() * WORLD_W,
+                    y: Math.random() * WORLD_H,
+                    angle: Math.random() * Math.PI * 2,
+                    speed: 28 + Math.random() * 18,
+                    wingPhase: Math.random() * Math.PI * 2
+                });
+            }
+            for (let i = 0; i < 65; i++) {
+                waveRipples.push({
+                    x: Math.random() * WORLD_W,
+                    y: Math.random() * WORLD_H,
+                    phase: Math.random() * Math.PI * 2,
+                    length: 18 + Math.random() * 22
+                });
+            }
+        }
+
+        // ============================================================
+        // WEB AUDIO API - LÁGY HULLÁMMORAJLÁS ÉS MARIMBA / HÁRFA HANGOK
+        // ============================================================
+        let audioCtx = null;
+        let soundEnabled = false;
+        let oceanNoiseNode = null;
+        let oceanGainNode = null;
+        let oceanLfo = null;
+
+        function toggleSound() {
+            const btn = document.getElementById('sound-toggle-btn');
+            if (!soundEnabled) {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                soundEnabled = true;
+                btn.textContent = '🔊 Hullámok: Be';
+                startOceanWavesAudio();
+                playMarimbaNote(523.25);
+            } else {
+                soundEnabled = false;
+                btn.textContent = '🔇 Hullámok: Ki';
+                stopOceanWavesAudio();
+            }
+        }
+
+        // Lágy, ritmikusan hullámzó tengerzúgás generálása szűrt rózsaszín zajjal
+        function startOceanWavesAudio() {
+            if (!audioCtx || oceanNoiseNode) return;
+
+            const bufferSize = audioCtx.sampleRate * 4;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                b0 = 0.99886 * b0 + white * 0.0555179;
+                b1 = 0.99332 * b1 + white * 0.0750759;
+                b2 = 0.96900 * b2 + white * 0.1538520;
+                b3 = 0.86650 * b3 + white * 0.3104856;
+                b4 = 0.55000 * b4 + white * 0.5329522;
+                b5 = -0.7616 * b5 - white * 0.0168980;
+                data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+                b6 = white * 0.115926;
+            }
+
+            oceanNoiseNode = audioCtx.createBufferSource();
+            oceanNoiseNode.buffer = buffer;
+            oceanNoiseNode.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 340;
+
+            oceanGainNode = audioCtx.createGain();
+            oceanGainNode.gain.value = 0.14;
+
+            // Lassú LFO moduláció, hogy a hullámok ki-be morajoljanak
+            oceanLfo = audioCtx.createOscillator();
+            oceanLfo.type = 'sine';
+            oceanLfo.frequency.value = 0.14; // ~7 másodperces hullámciklus
+            const lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = 0.09;
+
+            oceanLfo.connect(lfoGain);
+            lfoGain.connect(oceanGainNode.gain);
+
+            oceanNoiseNode.connect(filter);
+            filter.connect(oceanGainNode);
+            oceanGainNode.connect(audioCtx.destination);
+
+            oceanNoiseNode.start();
+            oceanLfo.start();
+        }
+
+        function stopOceanWavesAudio() {
+            if (oceanNoiseNode) {
+                try { oceanNoiseNode.stop(); } catch (e) {}
+                oceanNoiseNode.disconnect();
+                oceanNoiseNode = null;
+            }
+            if (oceanLfo) {
+                try { oceanLfo.stop(); } catch (e) {}
+                oceanLfo.disconnect();
+                oceanLfo = null;
+            }
+        }
+
+        // Lágy marimba / hárfa hang az interakciókhoz
+        function playMarimbaNote(freq, delay = 0) {
+            if (!soundEnabled || !audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime + delay;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.7);
+        }
+
+        function playVictoryChord() {
+            playMarimbaNote(523.25, 0);     // C5
+            playMarimbaNote(659.25, 0.12);  // E5
+            playMarimbaNote(783.99, 0.24);  // G5
+            playMarimbaNote(1046.50, 0.38); // C6
+        }
+
+        // ============================================================
+        // JÁTÉKMENET ÉS FELÜLETI KEZELÉS
+        // ============================================================
+        function startSailing() {
+            document.getElementById('welcome-modal').classList.add('hidden');
+            isStarted = true;
+            showToast("⛵ A szél megtöltötte a vitorlákat! Hajózz a szigetekhez, és fedezd fel az öblöket!");
+        }
+
+        function returnToMain(e) {
+            if (window.opener && !window.opener.closed) {
+                e.preventDefault();
+                window.close();
+            } else if (window.history.length > 1) {
+                e.preventDefault();
+                window.history.back();
+            }
+        }
+
+        function showToast(msg, duration = 4000) {
+            const banner = document.getElementById('toast-banner');
+            banner.textContent = msg;
+            banner.classList.add('visible');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.remove('visible');
+            }, duration);
+        }
+
+        function updateHUD() {
+            const baysCount = islands.filter(i => i.discovered).length;
+            const statuesCount = islands.filter(i => i.solved).length;
+            document.getElementById('hud-bays').textContent = `${baysCount} / ${islands.length}`;
+            document.getElementById('hud-statues').textContent = `${statuesCount} / ${islands.length}`;
+        }
+
+        function openModal(html) {
+            isModalOpen = true;
+            ship.targetX = null;
+            ship.targetY = null;
+            document.getElementById('interactive-modal-content').innerHTML = html;
+            document.getElementById('interactive-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            isModalOpen = false;
+            document.getElementById('interactive-modal').classList.add('hidden');
+        }
+
+        // ============================================================
+        // SZIGET KIKÖTÉS ÉS LOGIKAI FELADVÁNYOK
+        // ============================================================
+        function getDockPosition(island) {
+            return {
+                x: island.x + Math.cos(island.dockAngle) * (island.rx + 36),
+                y: island.y + Math.sin(island.dockAngle) * (island.ry + 36)
+            };
+        }
+
+        function getNearbyIsland() {
+            for (const isl of islands) {
+                const dock = getDockPosition(isl);
+                const distDock = Math.hypot(ship.x - dock.x, ship.y - dock.y);
+                const distCenter = Math.hypot(ship.x - isl.x, ship.y - isl.y);
+                if (distDock < 95 || distCenter < Math.max(isl.rx, isl.ry) + 55) {
+                    return isl;
+                }
+            }
+            return null;
+        }
+
+        function triggerDocking() {
+            if (!isStarted) return;
+            if (isModalOpen) {
+                closeModal();
+                return;
+            }
+            const isl = getNearbyIsland();
+            if (isl) {
+                openIslandPuzzle(isl);
+            } else {
+                showToast("🌊 Nyílt vízen jársz. Hajózz közelebb valamelyik sziget kikötőjéhez!");
+            }
+        }
+
+        function openIslandPuzzle(isl) {
+            if (!isl.discovered) {
+                isl.discovered = true;
+                updateHUD();
+            }
+            playMarimbaNote(440);
+
+            if (isl.solved) {
+                openModal(`
+                    <span class="modal-icon">🗿✨</span>
+                    <div class="modal-subtitle">${isl.subtitle}</div>
+                    <h2 class="modal-title">${isl.name} – Megfejtve</h2>
+                    <p class="modal-desc">
+                        Ezen a szigeten már helyreállítottad az ősi kőszobrot! A türkiz rúnák békésen ragyognak a pálmafák alatt, és az öböl felkerült a tengeri térképedre.
+                    </p>
+                    <button class="btn-gold" onclick="closeModal()">⛵ Vissza a hajóra</button>
+                `);
+                return;
+            }
+
+            if (isl.puzzleType === 'totem') {
+                renderTotemPuzzle(isl);
+            } else if (isl.puzzleType === 'runes') {
+                renderRunePuzzle(isl);
+            } else if (isl.puzzleType === 'shells') {
+                isl.playerInput = [];
+                renderShellPuzzle(isl);
+            }
+        }
+
+        // 1. MINIJÁTÉK: Ősi kőszobor totemek összeállítása
+        function renderTotemPuzzle(isl) {
+            let rowsHtml = '';
+            isl.totemData.forEach((piece, idx) => {
+                const isRight = piece.current === piece.target;
+                rowsHtml += `
+                    <div class="totem-piece ${isRight ? 'aligned' : ''}" onclick="rotateTotemPiece('${isl.id}', ${idx})">
+                        <span class="totem-label">${piece.part}</span>
+                        <span class="totem-glyph">${piece.symbols[piece.current]}</span>
+                        <span style="font-size:0.8rem; color:#5eead4;">↻ Forgat</span>
+                    </div>
+                `;
+            });
+
+            openModal(`
+                <span class="modal-icon">🗿</span>
+                <div class="modal-subtitle">${isl.subtitle}</div>
+                <h2 class="modal-title">${isl.name}</h2>
+                <p class="modal-desc">${isl.story}</p>
+                <div class="puzzle-box">
+                    <div style="font-size:0.82rem; color:#5eead4; margin-bottom:6px;">
+                        Kattints az elemekre, amíg mindhárom türkiz kerettel fel nem ragyog!
+                    </div>
+                    <div class="totem-stack">${rowsHtml}</div>
+                </div>
+                <button class="btn-forest" onclick="closeModal()">⛵ Később folytatom</button>
+            `);
+        }
+
+        function rotateTotemPiece(islandId, pieceIdx) {
+            const isl = islands.find(i => i.id === islandId);
+            const piece = isl.totemData[pieceIdx];
+            piece.current = (piece.current + 1) % piece.symbols.length;
+            playMarimbaNote(392 + pieceIdx * 65);
+
+            const allAligned = isl.totemData.every(p => p.current === p.target);
+            if (allAligned) {
+                completeIsland(isl);
+            } else {
+                renderTotemPuzzle(isl);
+            }
+        }
+
+        // 2. MINIJÁTÉK: Rúnakövek forgatása (fénycsík összekötés)
+        function renderRunePuzzle(isl) {
+            let stonesHtml = '';
+            isl.runeAngles.forEach((deg, idx) => {
+                const isHorizontal = deg % 180 === 0;
+                stonesHtml += `
+                    <div class="rune-stone ${isHorizontal ? 'lit' : ''}" onclick="rotateRuneStone('${isl.id}', ${idx})" title="Kattints a forgatáshoz">
+                        <div class="rune-line" style="transform: rotate(${deg}deg);"></div>
+                    </div>
+                `;
+            });
+
+            openModal(`
+                <span class="modal-icon">🔮</span>
+                <div class="modal-subtitle">${isl.subtitle}</div>
+                <h2 class="modal-title">${isl.name}</h2>
+                <p class="modal-desc">${isl.story}</p>
+                <div class="puzzle-box">
+                    <div class="rune-row">
+                        <div class="pillar-end" title="Fényforrás oszlop">🌞</div>
+                        ${stonesHtml}
+                        <div class="pillar-end" title="Szentély oszlop">🏛️</div>
+                    </div>
+                    <div style="font-size:0.82rem; color:#a8b8ae;">
+                        Forgasd el a köveket (45°-onként), hogy egyenes híd épüljön a fénynek!
+                    </div>
+                </div>
+                <button class="btn-forest" onclick="closeModal()">⛵ Később folytatom</button>
+            `);
+        }
+
+        function rotateRuneStone(islandId, idx) {
+            const isl = islands.find(i => i.id === islandId);
+            isl.runeAngles[idx] = (isl.runeAngles[idx] + 45) % 180;
+            playMarimbaNote(440 + idx * 50);
+
+            const allHorizontal = isl.runeAngles.every(deg => deg % 180 === 0);
+            if (allHorizontal) {
+                completeIsland(isl);
+            } else {
+                renderRunePuzzle(isl);
+            }
+        }
+
+        // 3. MINIJÁTÉK: Kagyló és iránytű szekvencia
+        function renderShellPuzzle(isl) {
+            const progressSlots = isl.sequenceClue.map((_, i) => isl.playerInput[i] || '▫️').join('  ');
+            const buttonsHtml = isl.options.map(opt => `
+                <button class="shell-btn" onclick="pressShellOption('${isl.id}', '${opt.icon}')">
+                    ${opt.icon}
+                    <span>${opt.label}</span>
+                </button>
+            `).join('');
+
+            openModal(`
+                <span class="modal-icon">🐚</span>
+                <div class="modal-subtitle">${isl.subtitle}</div>
+                <h2 class="modal-title">${isl.name}</h2>
+                <p class="modal-desc">${isl.story}</p>
+                <div class="puzzle-box">
+                    <div style="font-size:0.8rem; color:#f0be6d; margin-bottom:4px;">Ősi kővéset sorrendje:</div>
+                    <div class="sequence-clue">${isl.sequenceClue.join('  ➔  ')}</div>
+                    <div style="font-size:1.45rem; margin-bottom:12px; letter-spacing:4px;">${progressSlots}</div>
+                    <div class="shell-buttons">${buttonsHtml}</div>
+                </div>
+                <button class="btn-forest" onclick="closeModal()">⛵ Később folytatom</button>
+            `);
+        }
+
+        function pressShellOption(islandId, icon) {
+            const isl = islands.find(i => i.id === islandId);
+            const step = isl.playerInput.length;
+            if (isl.sequenceClue[step] === icon) {
+                isl.playerInput.push(icon);
+                playMarimbaNote(523.25 + step * 80);
+                if (isl.playerInput.length === isl.sequenceClue.length) {
+                    completeIsland(isl);
+                } else {
+                    renderShellPuzzle(isl);
+                }
+            } else {
+                // Barátságos újrakezdés hiba esetén
+                playMarimbaNote(261.63);
+                isl.playerInput = [];
+                renderShellPuzzle(isl);
+            }
+        }
+
+        // Sziget feladvány sikeres teljesítése
+        function completeIsland(isl) {
+            isl.solved = true;
+            isl.discovered = true;
+            updateHUD();
+            playVictoryChord();
+
+            const allDone = islands.every(i => i.solved);
+            const bonusText = allDone
+                ? `<div style="background:rgba(94,234,212,0.14); border:1px solid #5eead4; padding:10px; border-radius:8px; margin-bottom:14px; color:#ccfbf1;">
+                     🏆 <strong>Gratulálok, Kapitány!</strong> Mind az 5 elfeledett szigetet feltérképezted, és minden ősi kőszobrot helyreállítottál! Továbbra is szabadon hajózhatsz a szigetvilágban.
+                   </div>`
+                : '';
+
+            openModal(`
+                <span class="modal-icon">🗿🌟</span>
+                <div class="modal-subtitle">Ősi Kőszobor Helyreállítva!</div>
+                <h2 class="modal-title">${isl.name}</h2>
+                <p class="modal-desc">
+                    A kőszobor rúnái türkiz fénnyel felragyogtak, és az öböl teljes egészében felkerült a tengeri térképedre!
+                </p>
+                ${bonusText}
+                <button class="btn-gold" onclick="closeModal()">⛵ Vitorlát bonts tovább!</button>
+            `);
+        }
+
+        // ============================================================
+        // HAJÓNAPLÓ ÉS NAGYÍTOTT TENGERI TÉRKÉP MODAL
+        // ============================================================
+        function openShipLog() {
+            if (!isStarted) return;
+            const listHtml = islands.map(isl => {
+                if (isl.discovered) {
+                    const status = isl.solved ? '🗿 Szobor helyreállítva' : '🏝️ Öböl feltérképezve (szobor vár)';
+                    return `
+                        <div class="log-item">
+                            <div>
+                                <strong style="color:#f0be6d;">${isl.name}</strong><br>
+                                <span style="font-size:0.8rem; color:#a8b8ae;">${isl.subtitle}</span>
+                            </div>
+                            <span style="color:${isl.solved ? '#5eead4' : '#f0be6d'}; font-weight:600; font-size:0.82rem;">${status}</span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="log-item undiscovered">
+                            <div>
+                                <strong>Ismeretlen sziget a ködben</strong><br>
+                                <span style="font-size:0.8rem;">Hajózz erre a területre a feltérképezéshez!</span>
+                            </div>
+                            <span>🧭 ?</span>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            openModal(`
+                <span class="modal-icon">🗺️</span>
+                <div class="modal-subtitle">Tengerészeti Feljegyzések</div>
+                <h2 class="modal-title">Hajónapló és Szigetvilág Térkép</h2>
+                <div class="log-list">${listHtml}</div>
+                <button class="btn-gold" onclick="closeModal()">⛵ Vissza a kormányhoz</button>
+            `);
+        }
+
+        // ============================================================
+        // IRÁNYÍTÁS (BILLENTYŰZET, ÉRINTÉS, EGÉRKATTINTÁS)
+        // ============================================================
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+                ship.targetX = null;
+                ship.targetY = null;
+            }
+            if (e.code === 'KeyE' || e.code === 'Space') {
+                triggerDocking();
+            } else if (e.code === 'Escape' && isModalOpen) {
+                closeModal();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        function setTouchKey(code, isDown) {
+            keys[code] = isDown;
+            if (isDown) {
+                ship.targetX = null;
+                ship.targetY = null;
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!isStarted || isModalOpen) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            // Ha a jobb felső sarokban lévő Minimap-re kattintott -> Hajónapló megnyitása
+            if (clickX > canvas.width - 175 && clickY < 125) {
+                openShipLog();
+                return;
+            }
+
+            const worldClickX = clickX + camera.x;
+            const worldClickY = clickY + camera.y;
+
+            // Ha közel van egy szigethez és rákattintott a szigetre/kikötőre -> kikötés
+            const nearIsl = getNearbyIsland();
+            if (nearIsl && Math.hypot(worldClickX - nearIsl.x, worldClickY - nearIsl.y) < nearIsl.rx + 45) {
+                openIslandPuzzle(nearIsl);
+                return;
+            }
+
+            ship.targetX = Math.max(40, Math.min(WORLD_W - 40, worldClickX));
+            ship.targetY = Math.max(40, Math.min(WORLD_H - 40, worldClickY));
+        });
+
+        // ============================================================
+        // FIZIKA, MOZGÁS ÉS RAJZOLÁS
+        // ============================================================
+        function update(dt, now) {
+            // Sirályok röpte
+            for (const gull of seagulls) {
+                gull.x += Math.cos(gull.angle) * gull.speed * dt;
+                gull.y += Math.sin(gull.angle) * gull.speed * dt;
+                gull.angle += Math.sin(now / 1500 + gull.wingPhase) * 0.25 * dt;
+                gull.wingPhase += dt * 6;
+                if (gull.x < -50) gull.x = WORLD_W + 50;
+                if (gull.x > WORLD_W + 50) gull.x = -50;
+                if (gull.y < -50) gull.y = WORLD_H + 50;
+                if (gull.y > WORLD_H + 50) gull.y = -50;
+            }
+
+            // Habcsík részecskék frissítése
+            for (let i = wakeParticles.length - 1; i >= 0; i--) {
+                const wp = wakeParticles[i];
+                wp.radius += 14 * dt;
+                wp.alpha -= 0.45 * dt;
+                if (wp.alpha <= 0) wakeParticles.splice(i, 1);
+            }
+
+            if (!isStarted || isModalOpen) return;
+
+            // Kormányzás billentyűkkel
+            let turning = 0;
+            let thrust = 0;
+
+            if (keys['ArrowLeft'] || keys['KeyA']) turning -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) turning += 1;
+            if (keys['ArrowUp'] || keys['KeyW']) thrust += 1;
+            if (keys['ArrowDown'] || keys['KeyS']) thrust -= 0.5;
+
+            // Egérkattintásos automata kormányzás célpont felé
+            if (turning === 0 && thrust === 0 && ship.targetX !== null && ship.targetY !== null) {
+                const dx = ship.targetX - ship.x;
+                const dy = ship.targetY - ship.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 22) {
+                    const desiredAngle = Math.atan2(dy, dx);
+                    let diff = desiredAngle - ship.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+
+                    ship.angle += Math.sign(diff) * Math.min(Math.abs(diff), ship.turnSpeed * 1.3 * dt);
+                    thrust = Math.abs(diff) < 1.1 ? 0.95 : 0.35;
+                } else {
+                    ship.targetX = null;
+                    ship.targetY = null;
+                }
+            } else {
+                ship.angle += turning * ship.turnSpeed * dt;
+            }
+
+            // Sebesség sima gyorsulása és lassulása (lágy vízi tehetetlenség)
+            const targetSpeed = thrust * ship.maxSpeed;
+            ship.speed += (targetSpeed - ship.speed) * 3.2 * dt;
+
+            let nextX = ship.x + Math.cos(ship.angle) * ship.speed * dt;
+            let nextY = ship.y + Math.sin(ship.angle) * ship.speed * dt;
+
+            // Világhatárok
+            nextX = Math.max(35, Math.min(WORLD_W - 35, nextX));
+            nextY = Math.max(35, Math.min(WORLD_H - 35, nextY));
+
+            // Lágy partrasodródás-gátló (nem akad be a szigetekbe, szépen siklik a part mentén)
+            let canMove = true;
+            for (const isl of islands) {
+                const nx = (nextX - isl.x) / (isl.rx + 14);
+                const ny = (nextY - isl.y) / (isl.ry + 14);
+                if (nx * nx + ny * ny < 1.0) {
+                    canMove = false;
+                    ship.speed *= 0.4;
+                    ship.targetX = null;
+                    ship.targetY = null;
+                    break;
+                }
+            }
+
+            if (canMove) {
+                ship.x = nextX;
+                ship.y = nextY;
+            }
+
+            // Habcsík generálása a hajó tatja mögött
+            if (Math.abs(ship.speed) > 25 && Math.random() < 0.45) {
+                wakeParticles.push({
+                    x: ship.x - Math.cos(ship.angle) * 22 + (Math.random() - 0.5) * 6,
+                    y: ship.y - Math.sin(ship.angle) * 22 + (Math.random() - 0.5) * 6,
+                    radius: 4,
+                    alpha: 0.55
+                });
+            }
+
+            // Automatikus öböl-felfedezés, ha a hajó egy sziget közelébe ér
+            for (const isl of islands) {
+                if (!isl.discovered && Math.hypot(ship.x - isl.x, ship.y - isl.y) < Math.max(isl.rx, isl.ry) + 120) {
+                    isl.discovered = true;
+                    updateHUD();
+                    playMarimbaNote(587.33);
+                    showToast(`🏝️ Új öböl felfedezve: ${isl.name}! Hajózz a kikötőhöz (E) a kőszoborhoz!`);
+                }
+            }
+
+            // Kamera finom követése
+            const targetCamX = Math.max(0, Math.min(WORLD_W - canvas.width, ship.x - canvas.width / 2));
+            const targetCamY = Math.max(0, Math.min(WORLD_H - canvas.height, ship.y - canvas.height / 2));
+            camera.x += (targetCamX - camera.x) * 5 * dt;
+            camera.y += (targetCamY - camera.y) * 5 * dt;
+        }
+
+        function draw(now) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+
+            // 1. Mély smaragdzöld-türkiz trópusi tenger háttér
+            const seaGrad = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, 150, WORLD_W / 2, WORLD_H / 2, 1400);
+            seaGrad.addColorStop(0, '#0f5c5c');
+            seaGrad.addColorStop(0.55, '#0a4245');
+            seaGrad.addColorStop(1, '#06282b');
+            ctx.fillStyle = seaGrad;
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            // 2. Finom hullámfodrok a vízen
+            ctx.strokeStyle = 'rgba(94, 234, 212, 0.16)';
+            ctx.lineWidth = 2;
+            for (const w of waveRipples) {
+                const offset = Math.sin(now / 900 + w.phase) * 8;
+                ctx.beginPath();
+                ctx.moveTo(w.x + offset, w.y);
+                ctx.quadraticCurveTo(w.x + w.length / 2 + offset, w.y - 4, w.x + w.length + offset, w.y);
+                ctx.stroke();
+            }
+
+            // 3. Habcsík a hajó mögött
+            for (const wp of wakeParticles) {
+                ctx.strokeStyle = `rgba(224, 252, 248, ${wp.alpha})`;
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(wp.x, wp.y, wp.radius, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 4. Szigetek, sekély türkiz lagúnák, homokos partok, pálmafák és kikötők
+            const wavePulse = Math.sin(now / 600) * 5;
+            for (const isl of islands) {
+                // Sekély világostürkiz lagúna gyűrű
+                ctx.fillStyle = 'rgba(45, 212, 191, 0.24)';
+                ctx.beginPath();
+                ctx.ellipse(isl.x, isl.y, isl.rx + 36 + wavePulse, isl.ry + 36 + wavePulse, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Aranyhomokos tengerpart
+                ctx.fillStyle = '#e6c78c';
+                ctx.beginPath();
+                ctx.ellipse(isl.x, isl.y, isl.rx, isl.ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // Belső smaragdzöld trópusi növényzet
+                ctx.fillStyle = '#24523b';
+                ctx.beginPath();
+                ctx.ellipse(isl.x, isl.y, isl.rx * 0.72, isl.ry * 0.7, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Kikötő stég és horgony jelző
+                const dock = getDockPosition(isl);
+                ctx.save();
+                ctx.translate(isl.x + Math.cos(isl.dockAngle) * (isl.rx - 4), isl.y + Math.sin(isl.dockAngle) * (isl.ry - 4));
+                ctx.rotate(isl.dockAngle);
+                ctx.fillStyle = '#784b24';
+                ctx.fillRect(0, -8, 36, 16);
+                ctx.strokeStyle = '#f0be6d';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(0, -8, 36, 16);
+                ctx.restore();
+
+                // Kikötési gyűrű a vízben
+                ctx.strokeStyle = isl.solved ? '#5eead4' : '#f0be6d';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(dock.x, dock.y, 18 + Math.sin(now / 300) * 3, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Ősi kőszobor a sziget közepén
+                ctx.font = '28px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(isl.solved ? '🗿✨' : '🗿', isl.x, isl.y);
+
+                // Pálmafák rajzolása
+                for (const p of isl.palms) {
+                    drawPalmTree(isl.x + p.dx, isl.y + p.dy, now);
+                }
+
+                // Sziget neve tábla
+                ctx.font = 'bold 13px Inter, sans-serif';
+                const label = isl.discovered ? `${isl.name} ${isl.solved ? '✅' : ''}` : 'Ismeretlen sziget';
+                const tw = ctx.measureText(label).width + 18;
+                ctx.fillStyle = 'rgba(11, 25, 18, 0.85)';
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(isl.x - tw / 2, isl.y + isl.ry + 12, tw, 24, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = isl.solved ? '#5eead4' : '#f0be6d';
+                ctx.fillText(label, isl.x, isl.y + isl.ry + 24);
+            }
+
+            // 5. Kattintásos úticél jelző
+            if (ship.targetX !== null && ship.targetY !== null) {
+                ctx.strokeStyle = 'rgba(240, 190, 109, 0.75)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(ship.targetX, ship.targetY, 10 + Math.sin(now / 160) * 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 6. Vitorláshajó kirajzolása
+            drawSailboat(ship.x, ship.y, ship.angle, now);
+
+            // 7. Sirályok kirajzolása
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2;
+            for (const gull of seagulls) {
+                const flap = Math.sin(gull.wingPhase) * 5;
+                ctx.beginPath();
+                ctx.moveTo(gull.x - 8, gull.y + flap);
+                ctx.quadraticCurveTo(gull.x - 3, gull.y - 4, gull.x, gull.y);
+                ctx.quadraticCurveTo(gull.x + 3, gull.y - 4, gull.x + 8, gull.y + flap);
+                ctx.stroke();
+            }
+
+            // 8. Kikötési buborék, ha sziget közelében van a hajó
+            const nearIsl = getNearbyIsland();
+            if (nearIsl && isStarted && !isModalOpen) {
+                const text = `[E] Partra szállás: ${nearIsl.name}`;
+                ctx.font = 'bold 12px Inter, sans-serif';
+                const bw = ctx.measureText(text).width + 20;
+                ctx.fillStyle = 'rgba(11, 25, 18, 0.92)';
+                ctx.strokeStyle = '#5eead4';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(ship.x - bw / 2, ship.y - 48, bw, 26, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#5eead4';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, ship.x, ship.y - 35);
+            }
+
+            ctx.restore();
+
+            // 9. Tengeri Térkép (Minimap) a jobb felső sarokban
+            drawMinimap();
+        }
+
+        function drawPalmTree(x, y, now) {
+            const sway = Math.sin(now / 800 + x) * 2;
+            // Törzs
+            ctx.strokeStyle = '#6b4226';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x, y + 6);
+            ctx.quadraticCurveTo(x + 3, y - 8, x + sway, y - 18);
+            ctx.stroke();
+
+            // Pálmalevelek
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2.5;
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
+                ctx.beginPath();
+                ctx.moveTo(x + sway, y - 18);
+                ctx.quadraticCurveTo(
+                    x + sway + Math.cos(a) * 10,
+                    y - 23 + Math.sin(a) * 6,
+                    x + sway + Math.cos(a) * 17,
+                    y - 14 + Math.sin(a) * 12
+                );
+                ctx.stroke();
+            }
+        }
+
+        function drawSailboat(x, y, angle, now) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            // Hajótest árnyéka
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(2, 4, 24, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fa hajótest (orral jobbra néz)
+            ctx.fillStyle = '#8c5327';
+            ctx.strokeStyle = '#f0be6d';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(26, 0);
+            ctx.quadraticCurveTo(10, 12, -22, 9);
+            ctx.lineTo(-22, -9);
+            ctx.quadraticCurveTo(10, -12, 26, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Fedélzet
+            ctx.fillStyle = '#b8763e';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 16, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Dagadó fehér-arany vitorla
+            const billow = Math.sin(now / 400) * 1.5;
+            ctx.fillStyle = '#f4ece1';
+            ctx.strokeStyle = '#c88a36';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(8, -12);
+            ctx.quadraticCurveTo(-6 - billow, 0, 8, 12);
+            ctx.quadraticCurveTo(2, 0, 8, -12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Árboc csúcsa
+            ctx.fillStyle = '#c88a36';
+            ctx.beginPath();
+            ctx.arc(4, 0, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawMinimap() {
+            const mw = 160;
+            const mh = 108;
+            const mx = canvas.width - mw - 12;
+            const my = 12;
+
+            // Pergamen keret
+            ctx.fillStyle = 'rgba(11, 25, 18, 0.86)';
+            ctx.strokeStyle = '#c88a36';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(mx, my, mw, mh, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Szigetek a térképen
+            for (const isl of islands) {
+                const ix = mx + (isl.x / WORLD_W) * mw;
+                const iy = my + (isl.y / WORLD_H) * mh;
+                ctx.fillStyle = isl.solved ? '#5eead4' : (isl.discovered ? '#e6c78c' : 'rgba(230, 213, 184, 0.25)');
+                ctx.beginPath();
+                ctx.arc(ix, iy, isl.discovered ? 6 : 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Hajó pozíciója (villogó arany pont)
+            const sx = mx + (ship.x / WORLD_W) * mw;
+            const sy = my + (ship.y / WORLD_H) * mh;
+            ctx.fillStyle = '#f0be6d';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#e6d5b8';
+            ctx.font = 'bold 9px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('TENGERI TÉRKÉP', mx + 8, my + mh - 6);
+        }
+
+        let lastTime = performance.now();
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            update(dt, now);
+            draw(now);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Indítás
+        initOceanLife();
+        updateHUD();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+
+</html>

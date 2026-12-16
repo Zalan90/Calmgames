@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Lakeside Post Route — Calm Games</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #8ec5cf;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #36454f;
+    }
+
+    .game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .hud {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pill {
+      background: rgba(255, 252, 245, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(130, 165, 175, 0.35);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(45, 75, 85, 0.14);
+      color: #36454f;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .btn-pill {
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-pill:hover {
+      background: #ffffff;
+      transform: scale(1.04);
+    }
+
+    .bottom-bar {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .status-toast {
+      background: rgba(255, 252, 245, 0.9);
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      color: #4a606a;
+      box-shadow: 0 4px 14px rgba(45, 75, 85, 0.12);
+      transition: opacity 0.3s ease;
+    }
+
+    .drive-btn {
+      background: linear-gradient(135deg, #5c9ead 0%, #427a8a 100%);
+      color: #fff;
+      border: none;
+      padding: 14px 38px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      box-shadow: 0 8px 22px rgba(66, 122, 138, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .drive-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(66, 122, 138, 0.45);
+    }
+
+    .drive-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(235, 245, 247, 0.78);
+      backdrop-filter: blur(7px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      transition: opacity 0.5s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: #2f434d;
+    }
+
+    .overlay p {
+      font-size: clamp(15px, 1.5vw, 18px);
+      line-height: 1.6;
+      color: #526a75;
+      max-width: 480px;
+      margin-bottom: 30px;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #5c9ead 0%, #427a8a 100%);
+      color: #fff;
+      border: none;
+      padding: 15px 42px;
+      font-size: 17px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      box-shadow: 0 8px 24px rgba(66, 122, 138, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(66, 122, 138, 0.45);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="pill">
+        <span>📮 Teljesített körök:</span>
+        <strong id="scoreVal">0</strong>
+      </div>
+      <div class="hud-actions">
+        <button class="pill btn-pill" id="newMapBtn" title="Új térkép">
+          <span>🗺️ Új útvonal</span>
+        </button>
+        <button class="pill btn-pill" id="soundToggle" title="Hang ki/be">
+          <span id="soundIcon">🔇 Hang ki</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="status-toast" id="statusText">Kattints az útelemekre a forgatáshoz, majd indítsd a postásautót!</div>
+      <button class="drive-btn" id="driveBtn">🚐 Indítás</button>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <h1>Lakeside Post Route</h1>
+      <p>Forgasd a helyükre a tóparti falvacska útjait, hogy a kis postásautó minden házikóhoz eljuttassa a leveleket.</p>
+      <button class="start-btn" id="startBtn">Játék indítása</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('scoreVal');
+    const statusText = document.getElementById('statusText');
+    const driveBtn = document.getElementById('driveBtn');
+    const newMapBtn = document.getElementById('newMapBtn');
+    const startOverlay = document.getElementById('startOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const soundToggle = document.getElementById('soundToggle');
+    const soundIcon = document.getElementById('soundIcon');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Irányok: 0 = Fel, 1 = Jobbra, 2 = Le, 3 = Balra
+    const DIRS = [
+      { dr: -1, dc: 0 },
+      { dr: 0, dc: 1 },
+      { dr: 1, dc: 0 },
+      { dr: 0, dc: -1 }
+    ];
+
+    // Csempetípusok alap csatlakozásai (0 fokos állásban)
+    const TILE_DEFS = {
+      straight: [0, 2],       // Függőleges egyenes
+      corner: [1, 2],         // Jobbra-le kanyar
+      tee: [0, 1, 2],         // T-elágazás
+      cross: [0, 1, 2, 3],    // Kereszteződés
+      end: [1]                // Zsákutca (Posta vagy Ház)
+    };
+
+    const COLS = 6;
+    const ROWS = 4;
+    let grid = [];
+    let score = 0;
+    let time = 0;
+    let isPlaying = false;
+
+    // Autó animáció állapota
+    let carState = {
+      active: false,
+      path: [],
+      stepIndex: 0,
+      progress: 0,
+      x: 0,
+      y: 0,
+      angle: 0,
+      deliveredHouses: new Set()
+    };
+
+    let ripples = [];
+    let particles = [];
+
+    function getConnections(cell) {
+      const base = TILE_DEFS[cell.type] || [];
+      return base.map(d => (d + cell.rot) % 4);
+    }
+
+    // --- Garantáltan megoldható pályagenerátor ---
+    function generatePuzzle() {
+      carState.active = false;
+      carState.deliveredHouses.clear();
+      driveBtn.disabled = false;
+      statusText.textContent = 'Kattints az útelemekre a forgatáshoz, majd indítsd a postásautót!';
+
+      // Üres rács létrehozása
+      grid = Array.from({ length: ROWS }, (_, r) =>
+        Array.from({ length: COLS }, (_, c) => ({
+          r, c,
+          type: 'water',
+          rot: 0,
+          visualRot: 0,
+          role: null, // 'post', 'house', vagy null
+          houseColor: '#e5989b',
+          hasLily: Math.random() < 0.18
+        }))
+      );
+
+      // Véletlenszerű fa generálása (spanning tree) a rácson belül, hogy legyen egy összefüggő úthálózat
+      const visited = new Set();
+      const connections = Array.from({ length: ROWS }, () =>
+        Array.from({ length: COLS }, () => new Set())
+      );
+
+      const startR = Math.floor(Math.random() * ROWS);
+      const startC = 0;
+
+      function carve(r, c) {
+        visited.add(`${r},${c}`);
+        const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+        for (const d of order) {
+          const nr = r + DIRS[d].dr;
+          const nc = c + DIRS[d].dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !visited.has(`${nr},${nc}`)) {
+            // 80% eséllyel új ágat nyitunk, hogy ne legyen túl zsúfolt a víz rovására
+            if (visited.size < 13 || Math.random() < 0.45) {
+              connections[r][c].add(d);
+              connections[nr][nc].add((d + 2) % 4);
+              carve(nr, nc);
+            }
+          }
+        }
+      }
+
+      carve(startR, startC);
+
+      // Zsákutcák összegyűjtése (egyik lesz a Posta, a többi Házikó)
+      const leaves = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const conns = Array.from(connections[r][c]).sort((a, b) => a - b);
+          if (conns.length === 0) continue;
+
+          if (conns.length === 1) {
+            leaves.push({ r, c, dir: conns[0] });
+            grid[r][c].type = 'end';
+            grid[r][c].rot = (conns[0] - 1 + 4) % 4;
+          } else if (conns.length === 2) {
+            if ((conns[0] + 2) % 4 === conns[1]) {
+              grid[r][c].type = 'straight';
+              grid[r][c].rot = conns[0] % 2;
+            } else {
+              grid[r][c].type = 'corner';
+              for (let rot = 0; rot < 4; rot++) {
+                const test = TILE_DEFS.corner.map(d => (d + rot) % 4).sort((a, b) => a - b);
+                if (test[0] === conns[0] && test[1] === conns[1]) {
+                  grid[r][c].rot = rot;
+                  break;
+                }
+              }
+            }
+          } else if (conns.length === 3) {
+            grid[r][c].type = 'tee';
+            for (let rot = 0; rot < 4; rot++) {
+              const test = TILE_DEFS.tee.map(d => (d + rot) % 4).sort((a, b) => a - b);
+              if (test.join() === conns.join()) {
+                grid[r][c].rot = rot;
+                break;
+              }
+            }
+          } else if (conns.length === 4) {
+            grid[r][c].type = 'cross';
+            grid[r][c].rot = 0;
+          }
+        }
+      }
+
+      // Ha kevés levél keletkezett, újrageneráljuk
+      if (leaves.length < 3) {
+        generatePuzzle();
+        return;
+      }
+
+      // Posta és házak kijelölése
+      leaves.sort(() => Math.random() - 0.5);
+      const postLeaf = leaves[0];
+      grid[postLeaf.r][postLeaf.c].role = 'post';
+
+      const houseColors = ['#e5989b', '#f4a261', '#b5838d', '#e9c46a'];
+      const houseCount = Math.min(leaves.length - 1, 3);
+      for (let i = 1; i <= houseCount; i++) {
+        const h = leaves[i];
+        grid[h.r][h.c].role = 'house';
+        grid[h.r][h.c].houseColor = houseColors[(i - 1) % houseColors.length];
+      }
+
+      // Felesleges, ház nélküli zsákutcák levágása a tisztább pálya érdekében
+      for (let i = houseCount + 1; i < leaves.length; i++) {
+        const extra = leaves[i];
+        grid[extra.r][extra.c].type = 'water';
+      }
+
+      // Köztes útelemek összekeverése (a Posta és a Házak maradnak fixen)
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = grid[r][c];
+          if (cell.type !== 'water' && !cell.role && cell.type !== 'cross') {
+            cell.rot = (cell.rot + 1 + Math.floor(Math.random() * 3)) % 4;
+          }
+          cell.visualRot = cell.rot * (Math.PI / 2);
+        }
+      }
+
+      placeCarAtPost();
+    }
+
+    function getGridMetrics() {
+      const paddingX = Math.max(40, width * 0.1);
+      const paddingY = Math.max(110, height * 0.16);
+      const availW = width - paddingX * 2;
+      const availH = height - paddingY * 2;
+      const tileSize = Math.floor(Math.min(availW / COLS, availH / ROWS, 130));
+      const startX = (width - tileSize * COLS) / 2;
+      const startY = (height - tileSize * ROWS) / 2 - 12;
+      return { tileSize, startX, startY };
+    }
+
+    function placeCarAtPost() {
+      const { tileSize, startX, startY } = getGridMetrics();
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r][c].role === 'post') {
+            carState.x = startX + (c + 0.5) * tileSize;
+            carState.y = startY + (r + 0.5) * tileSize;
+            const dir = getConnections(grid[r][c])[0] ?? 1;
+            carState.angle = (dir - 1) * (Math.PI / 2);
+          }
+        }
+      }
+    }
+
+    // --- Útvonalkeresés a Postától az összes házig ---
+    function findDeliveryRoute() {
+      let postCell = null;
+      const houses = [];
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r][c].role === 'post') postCell = grid[r][c];
+          if (grid[r][c].role === 'house') houses.push(grid[r][c]);
+        }
+      }
+
+      if (!postCell) return null;
+
+      // BFS az elérhető mezők és szülő-lánc feltérképezéséhez
+      function bfs(fromR, fromC, toR, toC) {
+        const queue = [[{ r: fromR, c: fromC }]];
+        const seen = new Set([`${fromR},${fromC}`]);
+
+        while (queue.length > 0) {
+          const path = queue.shift();
+          const curr = path[path.length - 1];
+          if (curr.r === toR && curr.c === toC) return path;
+
+          const cell = grid[curr.r][curr.c];
+          const conns = getConnections(cell);
+
+          for (const d of conns) {
+            const nr = curr.r + DIRS[d].dr;
+            const nc = curr.c + DIRS[d].dc;
+            if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+
+            const neighbor = grid[nr][nc];
+            if (neighbor.type === 'water') continue;
+
+            const oppDir = (d + 2) % 4;
+            if (getConnections(neighbor).includes(oppDir) && !seen.has(`${nr},${nc}`)) {
+              seen.add(`${nr},${nc}`);
+              queue.push([...path, { r: nr, c: nc }]);
+            }
+          }
+        }
+        return null;
+      }
+
+      // Összefűzzük az útvonalat az összes házon keresztül
+      let fullPath = [{ r: postCell.r, c: postCell.c }];
+      let curr = postCell;
+
+      for (const h of houses) {
+        const seg = bfs(curr.r, curr.c, h.r, h.c);
+        if (!seg) return null; // Még nincs összekötve valamelyik ház
+        fullPath = fullPath.concat(seg.slice(1));
+        curr = h;
+      }
+
+      return fullPath;
+    }
+
+    // --- Kattintás és indítás ---
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!isPlaying || carState.active) return;
+
+      const { tileSize, startX, startY } = getGridMetrics();
+      const c = Math.floor((e.clientX - startX) / tileSize);
+      const r = Math.floor((e.clientY - startY) / tileSize);
+
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+        const cell = grid[r][c];
+        if (cell.type !== 'water' && !cell.role) {
+          cell.rot = (cell.rot + 1) % 4;
+          playClickSound();
+        } else if (cell.type === 'water') {
+          ripples.push({ x: e.clientX, y: e.clientY, r: 4, life: 1.0 });
+        }
+      }
+    });
+
+    driveBtn.addEventListener('click', () => {
+      if (carState.active) return;
+      const route = findDeliveryRoute();
+      if (!route) {
+        statusText.textContent = 'Még nem ér el az út minden házikóhoz – forgasd tovább az elemeket!';
+        playGentleBump();
+        return;
+      }
+
+      carState.active = true;
+      carState.path = route;
+      carState.stepIndex = 0;
+      carState.progress = 0;
+      carState.deliveredHouses.clear();
+      driveBtn.disabled = true;
+      statusText.textContent = 'A postásautó úton van...';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && isPlaying && !carState.active) {
+        e.preventDefault();
+        driveBtn.click();
+      }
+    });
+
+    newMapBtn.addEventListener('click', () => {
+      generatePuzzle();
+    });
+
+    // --- Lágy Web Audio hangok ---
+    let audioCtx = null;
+    let soundEnabled = false;
+
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    function playClickSound() {
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(520, audioCtx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.1);
+    }
+
+    function playGentleBump() {
+      if (!soundEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(190, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.22);
+    }
+
+    function playDeliveryChime(step = 0) {
+      if (!soundEnabled || !audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      const freq = notes[step % notes.length];
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.1);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 1.15);
+    }
+
+    soundToggle.addEventListener('click', () => {
+      if (!audioCtx) initAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? '🔊 Hang be' : '🔇 Hang ki';
+    });
+
+    startBtn.addEventListener('click', () => {
+      startOverlay.classList.add('hidden');
+      isPlaying = true;
+      if (!audioCtx) {
+        initAudio();
+        soundEnabled = true;
+        soundIcon.textContent = '🔊 Hang be';
+      }
+    });
+
+    function spawnHearts(x, y) {
+      for (let i = 0; i < 12; i++) {
+        const a = (Math.PI * 2 * i) / 12;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * (1.2 + Math.random() * 1.8),
+          vy: Math.sin(a) * (1.2 + Math.random() * 1.8) - 1,
+          life: 1.0
+        });
+      }
+    }
+
+    // --- Rajzolás ---
+    function drawLakeBackground() {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#9bd1d9');
+      grad.addColorStop(0.5, '#7ebcc7');
+      grad.addColorStop(1, '#68a7b3');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Lágy hullámvonalak a tavon
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 14; i++) {
+        const wy = ((i * 85 + time * 12) % (height + 40)) - 20;
+        const wx = ((i * 210) % (width - 100)) + 40 + Math.sin(time + i) * 15;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + 22, wy - 4, wx + 44, wy);
+        ctx.stroke();
+      }
+    }
+
+    function drawTile(cell, x, y, size) {
+      // Sima forgási animáció
+      const targetRot = cell.rot * (Math.PI / 2);
+      let diff = targetRot - cell.visualRot;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      cell.visualRot += diff * 0.22;
+
+      if (cell.type === 'water') {
+        if (cell.hasLily) {
+          ctx.fillStyle = '#88b88c';
+          ctx.beginPath();
+          ctx.arc(x + size * 0.5, y + size * 0.5, size * 0.13, 0.3, Math.PI * 1.9);
+          ctx.lineTo(x + size * 0.5, y + size * 0.5);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff0f3';
+          ctx.beginPath();
+          ctx.arc(x + size * 0.52, y + size * 0.47, size * 0.04, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return;
+      }
+
+      const cx = x + size / 2;
+      const cy = y + size / 2;
+
+      // Zöld füves szigetecske alap minden útelem alatt
+      ctx.fillStyle = '#9ec48f';
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + 4, size - 8, size - 8, 18);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(cell.visualRot);
+
+      const roadW = size * 0.34;
+      const half = size / 2;
+
+      // Út kirajzolása az alap irányok alapján
+      ctx.strokeStyle = '#efe5d5';
+      ctx.lineWidth = roadW;
+      ctx.lineCap = 'round';
+
+      const baseDirs = TILE_DEFS[cell.type];
+      baseDirs.forEach(d => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(DIRS[d].dc * half, DIRS[d].dr * half);
+        ctx.stroke();
+      });
+
+      // Szaggatott középvonal
+      ctx.strokeStyle = '#c4b6a2';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 6]);
+      baseDirs.forEach(d => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(DIRS[d].dc * half, DIRS[d].dr * half);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      ctx.restore();
+
+      // Épületek (Posta vagy Házikó)
+      if (cell.role === 'post') {
+        ctx.fillStyle = '#4e89ae';
+        ctx.beginPath();
+        ctx.roundRect(cx - size * 0.24, cy - size * 0.24, size * 0.48, size * 0.48, 10);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff8ee';
+        ctx.font = `bold ${Math.floor(size * 0.16)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('POSTA', cx, cy);
+      } else if (cell.role === 'house') {
+        const delivered = carState.deliveredHouses.has(`${cell.r},${cell.c}`);
+        ctx.fillStyle = cell.houseColor;
+        ctx.beginPath();
+        ctx.roundRect(cx - size * 0.22, cy - size * 0.22, size * 0.44, size * 0.44, 10);
+        ctx.fill();
+
+        // Tetőgerinc
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - size * 0.14, cy);
+        ctx.lineTo(cx + size * 0.14, cy);
+        ctx.stroke();
+
+        // Kis ikon (levél vagy pipa)
+        ctx.font = `${Math.floor(size * 0.2)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(delivered ? '✅' : '✉️', cx, cy - size * 0.28);
+      }
+    }
+
+    function updateAndDrawCar() {
+      const { tileSize, startX, startY } = getGridMetrics();
+
+      if (carState.active && carState.path.length > 1) {
+        carState.progress += 0.032;
+
+        if (carState.progress >= 1) {
+          carState.progress = 0;
+          carState.stepIndex++;
+
+          const currentNode = carState.path[carState.stepIndex];
+          if (currentNode) {
+            const cell = grid[currentNode.r][currentNode.c];
+            if (cell.role === 'house' && !carState.deliveredHouses.has(`${cell.r},${cell.c}`)) {
+              carState.deliveredHouses.add(`${cell.r},${cell.c}`);
+              playDeliveryChime(carState.deliveredHouses.size);
+              spawnHearts(
+                startX + (cell.c + 0.5) * tileSize,
+                startY + (cell.r + 0.5) * tileSize
+              );
+            }
+          }
+
+          if (carState.stepIndex >= carState.path.length - 1) {
+            // Kör teljesítve!
+            carState.active = false;
+            score++;
+            scoreEl.textContent = score;
+            statusText.textContent = 'Minden levél kézbesítve! Következő falvacska...';
+            setTimeout(() => {
+              generatePuzzle();
+            }, 1300);
+          }
+        }
+
+        if (carState.active) {
+          const from = carState.path[carState.stepIndex];
+          const to = carState.path[carState.stepIndex + 1];
+          const x1 = startX + (from.c + 0.5) * tileSize;
+          const y1 = startY + (from.r + 0.5) * tileSize;
+          const x2 = startX + (to.c + 0.5) * tileSize;
+          const y2 = startY + (to.r + 0.5) * tileSize;
+
+          carState.x = x1 + (x2 - x1) * carState.progress;
+          carState.y = y1 + (y2 - y1) * carState.progress;
+          carState.angle = Math.atan2(y2 - y1, x2 - x1);
+        }
+      } else if (!carState.active && carState.path.length === 0) {
+        placeCarAtPost();
+      }
+
+      // Kis kék postásautó kirajzolása
+      ctx.save();
+      ctx.translate(carState.x, carState.y);
+      ctx.rotate(carState.angle);
+
+      const L = tileSize * 0.34;
+      const W = tileSize * 0.21;
+
+      // Árnyék
+      ctx.fillStyle = 'rgba(30, 50, 60, 0.25)';
+      ctx.beginPath();
+      ctx.roundRect(-L / 2 + 2, -W / 2 + 3, L, W, 6);
+      ctx.fill();
+
+      // Karosszéria
+      ctx.fillStyle = '#4e89ae';
+      ctx.beginPath();
+      ctx.roundRect(-L / 2, -W / 2, L, W, 6);
+      ctx.fill();
+
+      // Fehér tető
+      ctx.fillStyle = '#fffcf5';
+      ctx.beginPath();
+      ctx.roundRect(-L / 2 + 4, -W / 2 + 3, L * 0.62, W - 6, 4);
+      ctx.fill();
+
+      // Szélvédő
+      ctx.fillStyle = '#a8dadc';
+      ctx.beginPath();
+      ctx.roundRect(L / 2 - 9, -W / 2 + 3, 5, W - 6, 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function updateEffects() {
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 0.8;
+        rp.life -= 0.025;
+        if (rp.life <= 0) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(255, 255, 255, ${rp.life * 0.5})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.025;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(255, 214, 102, ${p.life})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4 * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    generatePuzzle();
+
+    function loop() {
+      time += 0.016;
+      ctx.clearRect(0, 0, width, height);
+      drawLakeBackground();
+
+      const { tileSize, startX, startY } = getGridMetrics();
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          drawTile(grid[r][c], startX + c * tileSize, startY + r * tileSize, tileSize);
+        }
+      }
+
+      updateAndDrawCar();
+      updateEffects();
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>

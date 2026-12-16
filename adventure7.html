@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Felhők Feletti Ugrás</title>
+    <style>
+        :root {
+            --bg-dark: #0b1912;
+            --panel-bg: #1e3529;
+            --card-bg: #2c4c3b;
+            --gold: #c88a36;
+            --gold-hover: #e0a34c;
+            --text-light: #f4ece1;
+            --text-muted: #e6d5b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .top-bar {
+            width: 100%;
+            background-color: var(--panel-bg);
+            border-bottom: 3px solid var(--gold);
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+        }
+
+        .game-title {
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .btn-gold {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.92rem;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-gold:hover {
+            background-color: var(--gold-hover);
+        }
+
+        .btn-gold:active {
+            transform: scale(0.97);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 1020px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            border: 3px solid var(--gold);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
+            background-color: #102533;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+        }
+
+        .zone-banner {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background-color: rgba(11, 25, 18, 0.88);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.92rem;
+            pointer-events: none;
+        }
+
+        .status-pill {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background-color: rgba(11, 25, 18, 0.88);
+            border: 2px solid var(--gold);
+            color: var(--text-light);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        .controls-bar {
+            width: 100%;
+            max-width: 960px;
+            background-color: var(--card-bg);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .mobile-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .dpad-btn {
+            width: 40px;
+            height: 40px;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(5, 12, 8, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background-color: var(--card-bg);
+            border: 3px solid var(--gold);
+            border-radius: 14px;
+            max-width: 540px;
+            width: 100%;
+            padding: 22px;
+            color: var(--text-light);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            color: var(--text-muted);
+            font-size: 1.3rem;
+        }
+
+        .story-box {
+            background-color: rgba(11, 25, 18, 0.72);
+            border-left: 4px solid var(--gold);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="game-title">☁️ Felhők Feletti Ugrás</div>
+        <div class="stats-bar">
+            <div class="stat-badge" id="stat-runes">✦ Égi rúnák: 0 / 6</div>
+            <div class="stat-badge" id="stat-lives">💚 Szárny-mentés: 3 / 3</div>
+            <div class="stat-badge" id="stat-alt">⛰️ Magasság: 120 m</div>
+            <button class="btn-gold" onclick="restartRun()">🔄 Újrakezdés</button>
+            <a href="index.html" class="btn-gold">⬅ Vissza</a>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="960" height="540"></canvas>
+            <div class="zone-banner" id="zoneBanner">🌤️ Alsó Felhőszigetek</div>
+            <div class="status-pill" id="statusPill">💨 Széllökés: Készen áll</div>
+        </div>
+
+        <div class="controls-bar">
+            <div>
+                <strong>Irányítás:</strong> A/D vagy ◀/▶ mozgás • W / ▲ / Szóköz: Ugrás (dupla ugrás levegőben!) • Kattintás a vászonra: Ugrás az irányba
+            </div>
+            <div class="mobile-controls">
+                <button class="dpad-btn" onmousedown="setKey('ArrowLeft',true)" onmouseup="setKey('ArrowLeft',false)" ontouchstart="setKey('ArrowLeft',true)" ontouchend="setKey('ArrowLeft',false)">◀</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowRight',true)" onmouseup="setKey('ArrowRight',false)" ontouchstart="setKey('ArrowRight',true)" ontouchend="setKey('ArrowRight',false)">▶</button>
+                <button class="btn-gold" onclick="triggerJump()">⬆ Ugrás</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modális ablak -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">Cím</h2>
+                <button class="btn-gold" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modal-actions" id="modalActions">
+                <button class="btn-gold" onclick="closeModal()">Rendben</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Világ koordináták: X: 0..2400, Y: 0..1350 (lent a felhőtenger, fent a legmagasabb égi szentély)
+        const state = {
+            worldW: 2400,
+            worldH: 1350,
+            camera: { x: 0, y: 810 },
+            keys: {},
+            modalOpen: false,
+            lives: 3,
+            maxLives: 3,
+            won: false,
+            player: {
+                x: 130,
+                y: 1120,
+                vx: 0,
+                vy: 0,
+                w: 24,
+                h: 32,
+                onGround: false,
+                jumpsLeft: 2,
+                dir: 'right',
+                checkpointX: 130,
+                checkpointY: 1120
+            },
+            // Típusok: 'solid' (stabil sziget), 'crumble' (omladozó rom), 'moving' (mozgó sziget)
+            platforms: [
+                // Alsó szint
+                { x: 60, y: 1160, w: 220, h: 32, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 350, y: 1120, w: 150, h: 26, type: 'crumble', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 580, y: 1060, w: 190, h: 30, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 860, y: 1090, w: 140, h: 26, type: 'moving', baseX: 860, rangeX: 110, speedX: 1.4, phase: 0, active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1180, y: 1020, w: 210, h: 32, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1470, y: 970, w: 150, h: 26, type: 'crumble', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1700, y: 1040, w: 200, h: 30, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+
+                // Középső szint (széllökések segítségével érhető el)
+                { x: 1960, y: 840, w: 210, h: 30, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1640, y: 780, w: 160, h: 26, type: 'crumble', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1320, y: 740, w: 180, h: 30, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1010, y: 790, w: 140, h: 26, type: 'moving', baseX: 1010, rangeX: 120, speedX: 1.6, phase: 1.5, active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 680, y: 710, w: 200, h: 30, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 380, y: 660, w: 155, h: 26, type: 'crumble', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 110, y: 610, w: 190, h: 30, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+
+                // Felső égi szentély szint
+                { x: 390, y: 460, w: 170, h: 28, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 660, y: 410, w: 150, h: 26, type: 'moving', baseX: 660, rangeX: 125, speedX: 1.8, phase: 0.7, active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 990, y: 360, w: 160, h: 26, type: 'crumble', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1250, y: 310, w: 210, h: 30, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1560, y: 260, w: 155, h: 26, type: 'crumble', active: true, crumbleTimer: 0, respawnTimer: 0 },
+                { x: 1830, y: 210, w: 280, h: 36, type: 'solid', active: true, crumbleTimer: 0, respawnTimer: 0, shrine: true }
+            ],
+            // Felfelé emelő széllökések
+            windStreams: [
+                { x: 1835, y: 830, w: 75, h: 210, lift: -0.95 },
+                { x: 150, y: 450, w: 80, h: 160, lift: -0.9 },
+                { x: 1490, y: 190, w: 80, h: 120, lift: -0.85 }
+            ],
+            // Összegyűjthető égi rúnák
+            runes: [
+                { id: 1, x: 425, y: 1080, collected: false, name: 'Szél-rúna' },
+                { id: 2, x: 930, y: 1050, collected: false, name: 'Felhő-rúna' },
+                { id: 3, x: 1545, y: 930, collected: false, name: 'Rom-rúna' },
+                { id: 4, x: 780, y: 670, collected: false, name: 'Vihar-rúna' },
+                { id: 5, x: 455, y: 420, collected: false, name: 'Hajnali rúna' },
+                { id: 6, x: 1355, y: 270, collected: false, name: 'Csillag-rúna' }
+            ],
+            // Dekoratív háttérfelhők
+            clouds: Array.from({ length: 22 }, (_, i) => ({
+                x: (i * 190) % 2400,
+                y: 120 + ((i * 137) % 1050),
+                r: 26 + (i % 4) * 12,
+                speed: 0.25 + (i % 3) * 0.15
+            }))
+        };
+
+        function setKey(k, val) {
+            state.keys[k] = val;
+        }
+
+        function triggerJump() {
+            if (state.modalOpen || state.won) return;
+            const p = state.player;
+            if (p.jumpsLeft > 0) {
+                p.vy = -10.8;
+                p.onGround = false;
+                p.jumpsLeft--;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (state.modalOpen) {
+                if (e.key === 'Escape') closeModal();
+                return;
+            }
+            const k = e.key.toLowerCase();
+            state.keys[k] = true;
+            state.keys[e.key] = true;
+
+            if (k === 'w' || e.key === 'ArrowUp' || e.key === ' ') {
+                e.preventDefault();
+                triggerJump();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.key.toLowerCase()] = false;
+            state.keys[e.key] = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (state.modalOpen || state.won) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const wx = (e.clientX - rect.left) * scaleX + state.camera.x;
+            if (wx < state.player.x - 15) state.player.dir = 'left';
+            else if (wx > state.player.x + 15) state.player.dir = 'right';
+            triggerJump();
+        });
+
+        function handleFall() {
+            const p = state.player;
+            state.lives--;
+            updateHUD();
+
+            if (state.lives <= 0) {
+                showModal(
+                    '☁️ Elnyelt a Felhőtenger',
+                    '<div class="story-box">Megcsúsztál egy omladozó romon, és a sűrű felhők alá sodródtál. A szárny-mentéseid elfogytak, de bármikor újrakezdheted az utat a csúcs felé!</div>',
+                    false,
+                    true
+                );
+                return;
+            }
+
+            // Visszahelyezés a legutóbbi stabil szigetre
+            p.x = p.checkpointX;
+            p.y = p.checkpointY - 36;
+            p.vx = 0;
+            p.vy = 0;
+            p.jumpsLeft = 2;
+        }
+
+        function showModal(title, htmlBody, isVictory = false, isRetry = false) {
+            state.modalOpen = true;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = htmlBody;
+            let btns = `<button class="btn-gold" onclick="closeModal()">Folytatás</button>`;
+            if (isRetry) {
+                btns = `<button class="btn-gold" onclick="restartRun()">Újrakezdés</button>`;
+            } else if (isVictory) {
+                btns = `<button class="btn-gold" onclick="restartRun()">Új kör</button>
+                        <button class="btn-gold" onclick="closeModal()">Maradok a csúcson</button>`;
+            }
+            document.getElementById('modalActions').innerHTML = btns;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        function closeModal() {
+            state.modalOpen = false;
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+
+        function restartRun() {
+            state.lives = state.maxLives;
+            state.won = false;
+            state.player.x = 130;
+            state.player.y = 1120;
+            state.player.vx = 0;
+            state.player.vy = 0;
+            state.player.jumpsLeft = 2;
+            state.player.checkpointX = 130;
+            state.player.checkpointY = 1120;
+            state.runes.forEach(r => r.collected = false);
+            state.platforms.forEach(pl => {
+                pl.active = true;
+                pl.crumbleTimer = 0;
+                pl.respawnTimer = 0;
+            });
+            updateHUD();
+            closeModal();
+        }
+
+        function updateHUD() {
+            const runeCount = state.runes.filter(r => r.collected).length;
+            const altitude = Math.max(120, Math.round((1250 - state.player.y) * 1.4 + 120));
+            document.getElementById('stat-runes').textContent = `✦ Égi rúnák: ${runeCount} / ${state.runes.length}`;
+            document.getElementById('stat-lives').textContent = `💚 Szárny-mentés: ${state.lives} / ${state.maxLives}`;
+            document.getElementById('stat-alt').textContent = `⛰️ Magasság: ${altitude} m`;
+        }
+
+        function update() {
+            // Háttérfelhők sodródása
+            for (const c of state.clouds) {
+                c.x += c.speed;
+                if (c.x > state.worldW + 60) c.x = -60;
+            }
+
+            // Mozgó és omladozó szigetek frissítése
+            for (const pl of state.platforms) {
+                if (pl.type === 'moving') {
+                    pl.phase += 0.02 * pl.speedX;
+                    pl.x = pl.baseX + Math.sin(pl.phase) * pl.rangeX;
+                } else if (pl.type === 'crumble') {
+                    if (!pl.active) {
+                        pl.respawnTimer--;
+                        if (pl.respawnTimer <= 0) {
+                            pl.active = true;
+                            pl.crumbleTimer = 0;
+                        }
+                    } else if (pl.crumbleTimer > 0) {
+                        pl.crumbleTimer--;
+                        if (pl.crumbleTimer <= 0) {
+                            pl.active = false;
+                            pl.respawnTimer = 170;
+                        }
+                    }
+                }
+            }
+
+            if (state.modalOpen) return;
+
+            const p = state.player;
+            let moveX = 0;
+            if (state.keys['ArrowLeft'] || state.keys['a']) moveX -= 1;
+            if (state.keys['ArrowRight'] || state.keys['d']) moveX += 1;
+
+            if (moveX !== 0) {
+                p.vx = moveX * 4.5;
+                p.dir = moveX > 0 ? 'right' : 'left';
+            } else {
+                p.vx *= 0.78;
+                if (Math.abs(p.vx) < 0.15) p.vx = 0;
+            }
+
+            // Széllökés hatása
+            let inWind = false;
+            for (const w of state.windStreams) {
+                if (p.x + p.w > w.x && p.x < w.x + w.w && p.y + p.h > w.y && p.y < w.y + w.h) {
+                    p.vy += w.lift;
+                    p.vy = Math.max(p.vy, -11.5);
+                    p.jumpsLeft = Math.max(p.jumpsLeft, 1);
+                    inWind = true;
+                }
+            }
+
+            // Gravitáció
+            p.vy += 0.46;
+            p.vy = Math.min(p.vy, 13);
+
+            const prevBottom = p.y + p.h;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.x = Math.max(15, Math.min(state.worldW - p.w - 15, p.x));
+
+            p.onGround = false;
+
+            // Platform ütközés (csak esés közben felülről)
+            if (p.vy >= 0) {
+                for (const pl of state.platforms) {
+                    if (!pl.active) continue;
+                    const withinX = (p.x + p.w - 4) > pl.x && (p.x + 4) < (pl.x + pl.w);
+                    const crossedTop = prevBottom <= pl.y + 10 && (p.y + p.h) >= pl.y;
+                    if (withinX && crossedTop) {
+                        p.y = pl.y - p.h;
+                        p.vy = 0;
+                        p.onGround = true;
+                        p.jumpsLeft = 2;
+
+                        if (pl.type === 'moving') {
+                            p.x += Math.cos(pl.phase) * 0.02 * pl.speedX * pl.rangeX;
+                        } else if (pl.type === 'crumble' && pl.crumbleTimer === 0) {
+                            pl.crumbleTimer = 42;
+                        } else if (pl.type === 'solid') {
+                            p.checkpointX = pl.x + pl.w / 2 - p.w / 2;
+                            p.checkpointY = pl.y;
+                        }
+                    }
+                }
+            }
+
+            // Égi rúnák felvétele
+            for (const r of state.runes) {
+                if (!r.collected && Math.hypot((p.x + p.w / 2) - r.x, (p.y + p.h / 2) - r.y) < 30) {
+                    r.collected = true;
+                    updateHUD();
+                }
+            }
+
+            // Égi szentély célpont (jobb felső sziget)
+            const shrinePl = state.platforms.find(pl => pl.shrine);
+            if (!state.won && shrinePl && p.x + p.w > shrinePl.x + 40 && p.x < shrinePl.x + shrinePl.w - 40 &&
+                Math.abs((p.y + p.h) - shrinePl.y) < 12) {
+                const collectedCount = state.runes.filter(r => r.collected).length;
+                if (collectedCount === state.runes.length) {
+                    state.won = true;
+                    showModal(
+                        '🏆 Megszerezted az Összes Égi Rúnát!',
+                        `<div class="story-box">Feljutottál a legmagasabb égi szentélybe, és mind a <strong>6 égi rúnát</strong> összegyűjtötted! A lebegő szigetek fényei ragyogni kezdtek az égbolton.</div>`,
+                        true
+                    );
+                } else {
+                    showModal(
+                        '✨ Égi Szentély',
+                        `<div class="story-box">Elérted a csúcs szentélyét, de még hiányzik néhány rúna a teljes rituáléhoz!</div>
+                         <p>Eddig összegyűjtött rúnák: <strong>${collectedCount} / ${state.runes.length}</strong></p>`
+                    );
+                    p.x = shrinePl.x + 25;
+                }
+            }
+
+            // Leesés a felhőtengerbe
+            if (p.y > state.worldH - 40) {
+                handleFall();
+            }
+
+            // Kamera követés
+            state.camera.x = Math.max(0, Math.min(state.worldW - canvas.width, p.x - canvas.width * 0.42));
+            state.camera.y = Math.max(0, Math.min(state.worldH - canvas.height, p.y - canvas.height * 0.58));
+
+            // Zóna és állapot frissítés
+            const zb = document.getElementById('zoneBanner');
+            if (p.y < 520) zb.textContent = '✨ Égi Szentély Magaslata';
+            else if (p.y < 920) zb.textContent = '🌬️ Széljárta Romok';
+            else zb.textContent = '🌤️ Alsó Felhőszigetek';
+
+            const sp = document.getElementById('statusPill');
+            if (inWind) sp.textContent = '💨 Széllökés emel felfelé!';
+            else sp.textContent = `🪶 Ugrások: ${p.jumpsLeft} / 2`;
+
+            updateHUD();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Égbolt átmenet
+            const sky = ctx.createLinearGradient(0, 0, 0, 540);
+            sky.addColorStop(0, '#0f293a');
+            sky.addColorStop(0.55, '#1d4959');
+            sky.addColorStop(1, '#346b6c');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(-state.camera.x, -state.camera.y);
+
+            // 2. Háttérfelhők
+            ctx.fillStyle = 'rgba(244, 236, 225, 0.14)';
+            for (const c of state.clouds) {
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                ctx.arc(c.x + c.r * 0.8, c.y + 4, c.r * 0.75, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 3. Széllökések
+            for (const w of state.windStreams) {
+                const wGrad = ctx.createLinearGradient(0, w.y + w.h, 0, w.y);
+                wGrad.addColorStop(0, 'rgba(180, 245, 255, 0.05)');
+                wGrad.addColorStop(1, 'rgba(180, 245, 255, 0.28)');
+                ctx.fillStyle = wGrad;
+                ctx.fillRect(w.x, w.y, w.w, w.h);
+
+                // Felfelé haladó szélcsíkok
+                ctx.strokeStyle = 'rgba(230, 252, 255, 0.65)';
+                ctx.lineWidth = 2;
+                const offset = (Date.now() * 0.18) % 36;
+                for (let sx = w.x + 16; sx < w.x + w.w - 10; sx += 24) {
+                    for (let sy = w.y + w.h - offset; sy > w.y + 10; sy -= 36) {
+                        ctx.beginPath();
+                        ctx.moveTo(sx, sy);
+                        ctx.lineTo(sx, sy - 16);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // 4. Lebegő szigetek és omladozó romok
+            for (const pl of state.platforms) {
+                if (!pl.active) {
+                    ctx.save();
+                    ctx.setLineDash([5, 5]);
+                    ctx.strokeStyle = 'rgba(200, 138, 54, 0.45)';
+                    ctx.strokeRect(pl.x, pl.y, pl.w, pl.h);
+                    ctx.restore();
+                    continue;
+                }
+
+                const shakeX = (pl.type === 'crumble' && pl.crumbleTimer > 0) ? (Math.random() - 0.5) * 5 : 0;
+
+                // Alsó sziklakúp
+                ctx.fillStyle = '#25382e';
+                ctx.beginPath();
+                ctx.moveTo(pl.x + 12 + shakeX, pl.y + pl.h);
+                ctx.lineTo(pl.x + pl.w / 2 + shakeX, pl.y + pl.h + 38);
+                ctx.lineTo(pl.x + pl.w - 12 + shakeX, pl.y + pl.h);
+                ctx.closePath();
+                ctx.fill();
+
+                // Felső felszín
+                if (pl.type === 'crumble') ctx.fillStyle = '#8c5a3c';
+                else if (pl.type === 'moving') ctx.fillStyle = '#3b6e52';
+                else ctx.fillStyle = '#2c4c3b';
+
+                ctx.fillRect(pl.x + shakeX, pl.y, pl.w, pl.h);
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(pl.x + shakeX, pl.y, pl.w, pl.h);
+
+                // Szentély oszlopok a célszigeten
+                if (pl.shrine) {
+                    ctx.fillStyle = '#c88a36';
+                    ctx.fillRect(pl.x + 85, pl.y - 52, 14, 52);
+                    ctx.fillRect(pl.x + pl.w - 99, pl.y - 52, 14, 52);
+                    ctx.fillStyle = '#ffd166';
+                    ctx.beginPath();
+                    ctx.arc(pl.x + pl.w / 2, pl.y - 44, 14, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 5. Égi rúnák
+            for (const r of state.runes) {
+                if (r.collected) continue;
+                const floatY = r.y + Math.sin(Date.now() * 0.005 + r.id) * 5;
+                ctx.fillStyle = 'rgba(255, 209, 102, 0.25)';
+                ctx.beginPath();
+                ctx.arc(r.x, floatY, 18, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffd166';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('✦', r.x, floatY + 7);
+            }
+
+            // 6. Játékos (Égi utazó)
+            const p = state.player;
+            ctx.fillStyle = '#c88a36';
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#0b1912';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Sál / szárny-kendő
+            ctx.fillStyle = '#f4ece1';
+            const scarfX = p.dir === 'right' ? p.x - 8 : p.x + p.w;
+            ctx.fillRect(scarfX, p.y + 8, 8, 5);
+
+            // 7. Alsó felhőtenger
+            const cloudSea = ctx.createLinearGradient(0, state.worldH - 70, 0, state.worldH);
+            cloudSea.addColorStop(0, 'rgba(244, 236, 225, 0.25)');
+            cloudSea.addColorStop(1, 'rgba(244, 236, 225, 0.92)');
+            ctx.fillStyle = cloudSea;
+            ctx.fillRect(0, state.worldH - 70, state.worldW, 70);
+
+            ctx.restore();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        updateHUD();
+        loop();
+    </script>
+</body>
+</html>

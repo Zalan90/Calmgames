@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Árnyak Városa: Menekülés</title>
+    <style>
+        :root {
+            --bg-dark: #0b1912;
+            --panel-bg: #1e3529;
+            --card-bg: #2c4c3b;
+            --gold: #c88a36;
+            --gold-hover: #e0a34c;
+            --text-light: #f4ece1;
+            --text-muted: #e6d5b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .top-bar {
+            width: 100%;
+            background-color: var(--panel-bg);
+            border-bottom: 3px solid var(--gold);
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+        }
+
+        .game-title {
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .btn-gold {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.92rem;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-gold:hover {
+            background-color: var(--gold-hover);
+        }
+
+        .btn-gold:active {
+            transform: scale(0.97);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 1020px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            border: 3px solid var(--gold);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
+            background-color: #070d0a;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+        }
+
+        .zone-banner {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background-color: rgba(11, 25, 18, 0.88);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.92rem;
+            pointer-events: none;
+        }
+
+        .stealth-pill {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background-color: rgba(11, 25, 18, 0.88);
+            border: 2px solid #5cb85c;
+            color: #d8f5d8;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        .stealth-pill.warn {
+            border-color: #e06d53;
+            color: #ffd6cc;
+        }
+
+        .hint-pill {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(11, 25, 18, 0.92);
+            border: 2px solid var(--gold);
+            color: var(--text-light);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            pointer-events: none;
+            display: none;
+            white-space: nowrap;
+        }
+
+        .controls-bar {
+            width: 100%;
+            max-width: 960px;
+            background-color: var(--card-bg);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .mobile-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .dpad-btn {
+            width: 40px;
+            height: 40px;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(5, 12, 8, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background-color: var(--card-bg);
+            border: 3px solid var(--gold);
+            border-radius: 14px;
+            max-width: 560px;
+            width: 100%;
+            padding: 22px;
+            color: var(--text-light);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            color: var(--text-muted);
+            font-size: 1.3rem;
+        }
+
+        .doc-paper {
+            background-color: #f4e8cf;
+            color: #2b1d0e;
+            border: 2px dashed #8c5a2b;
+            border-radius: 8px;
+            padding: 14px;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .story-box {
+            background-color: rgba(11, 25, 18, 0.7);
+            border-left: 4px solid var(--gold);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="game-title">🗡️ Árnyak Városa: Menekülés</div>
+        <div class="stats-bar">
+            <div class="stat-badge" id="stat-docs">📜 Titkos iratok: 0 / 3</div>
+            <div class="stat-badge" id="stat-torches">🔥 Égő fáklyák: 5</div>
+            <div class="stat-badge" id="stat-lives">❤️ Lebukás esély: 3 / 3</div>
+            <button class="btn-gold" onclick="openDocs()">📜 Iratok</button>
+            <a href="index.html" class="btn-gold">⬅ Vissza</a>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="960" height="540"></canvas>
+            <div class="zone-banner" id="zoneBanner">🏙️ Sötét Sikátorok</div>
+            <div class="stealth-pill" id="stealthPill">🌑 Árnyékban rejtőzve</div>
+            <div class="hint-pill" id="hintPill">Nyomj E-t az akcióhoz!</div>
+        </div>
+
+        <div class="controls-bar">
+            <div>
+                <strong>Irányítás:</strong> WASD / Nyilak vagy kattintás • <strong>E:</strong> Fáklya oltása / Irat felvétele / Kapu • <strong>G:</strong> Csáklya (háztetőre / kötélre)
+            </div>
+            <div class="mobile-controls">
+                <button class="dpad-btn" onmousedown="setKey('ArrowLeft',true)" onmouseup="setKey('ArrowLeft',false)" ontouchstart="setKey('ArrowLeft',true)" ontouchend="setKey('ArrowLeft',false)">◀</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowUp',true)" onmouseup="setKey('ArrowUp',false)" ontouchstart="setKey('ArrowUp',true)" ontouchend="setKey('ArrowUp',false)">▲</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowDown',true)" onmouseup="setKey('ArrowDown',false)" ontouchstart="setKey('ArrowDown',true)" ontouchend="setKey('ArrowDown',false)">▼</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowRight',true)" onmouseup="setKey('ArrowRight',false)" ontouchstart="setKey('ArrowRight',true)" ontouchend="setKey('ArrowRight',false)">▶</button>
+                <button class="btn-gold" onclick="useGrapple()">🪝 Csáklya (G)</button>
+                <button class="btn-gold" onclick="interact()">Akció (E)</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modális ablak -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">Cím</h2>
+                <button class="btn-gold" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modal-actions" id="modalActions">
+                <button class="btn-gold" onclick="closeModal()">Rendben</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Pálya mérete: 2200 x 900 (háztetők, sikátorok és a keleti városfal kijárata)
+        const state = {
+            worldW: 2200,
+            worldH: 900,
+            camera: { x: 0, y: 180 },
+            keys: {},
+            modalOpen: false,
+            caught: 0,
+            maxCaught: 3,
+            invulnTimer: 0,
+            gameOver: false,
+            won: false,
+            grappleAnim: null, // { x1, y1, x2, y2, timer }
+            player: {
+                x: 130,
+                y: 660,
+                r: 14,
+                speed: 3.3,
+                dir: 'right',
+                step: 0,
+                onRoof: false,
+                targetX: null,
+                targetY: null
+            },
+            // Háztetők (csáklyával fel/le lehet jutni róluk, és biztonságosabb a járőrszem elől)
+            roofs: [
+                { id: 'r1', x: 240, y: 420, w: 340, h: 120, name: 'Kovács Háztetője' },
+                { id: 'r2', x: 760, y: 390, w: 380, h: 125, name: 'Őrségi Toronytető' },
+                { id: 'r3', x: 1320, y: 430, w: 350, h: 120, name: 'Kikötői Raktártető' }
+            ],
+            // Csáklyázási pontok (háztető szélei)
+            grapplePoints: [
+                { x: 255, y: 480, roofId: 'r1' },
+                { x: 565, y: 480, roofId: 'r1' },
+                { x: 775, y: 452, roofId: 'r2' },
+                { x: 1125, y: 452, roofId: 'r2' },
+                { x: 1335, y: 490, roofId: 'r3' },
+                { x: 1655, y: 490, roofId: 'r3' }
+            ],
+            // Fáklyák (el lehet oltani -> csökken a fénykör és az őrök észlelési esélye)
+            torches: [
+                { id: 't1', x: 360, y: 650, lit: true, radius: 135 },
+                { id: 't2', x: 680, y: 690, lit: true, radius: 145 },
+                { id: 't3', x: 960, y: 630, lit: true, radius: 145 },
+                { id: 't4', x: 1260, y: 680, lit: true, radius: 140 },
+                { id: 't5', x: 1760, y: 650, lit: true, radius: 150 }
+            ],
+            // Titkos iratok
+            docs: [
+                {
+                    id: 'd1',
+                    x: 410,
+                    y: 475,
+                    onRoof: true,
+                    title: '1. Irat: Városi Őrség Éjszakai Járőrrendje',
+                    collected: false,
+                    content: '„Az éjszakai őrség főkapuja éjfélkor reteszre zárul. A fáklyák fényénél minden mozgás jól látszik, a sötét sikátorokban viszont könnyebb elrejtőzni.”'
+                },
+                {
+                    id: 'd2',
+                    x: 950,
+                    y: 445,
+                    onRoof: true,
+                    title: '2. Irat: A Tanács Titkos Pecsétje',
+                    collected: false,
+                    content: '„A békeszerződés másolata a háztetők feletti őrségi irattárban rejtőzik. Aki kijuttatja a városfalon túlra, megmentheti a völgyet a háborútól.”'
+                },
+                {
+                    id: 'd3',
+                    x: 1540,
+                    y: 675,
+                    onRoof: false,
+                    title: '3. Irat: A Keleti Kapu Kulcsának Helye',
+                    collected: false,
+                    content: '„A keleti kapu zárja csak akkor nyílik meg a menekülőnek, ha mindhárom titkos irat nála van.”'
+                }
+            ],
+            // Őrség járőrök (sikátorokban járkálnak, látókúppal keresnek)
+            guards: [
+                { x: 520, y: 660, minX: 300, maxX: 720, dir: 1, speed: 1.55, visionLen: 165, alert: 0 },
+                { x: 980, y: 670, minX: 780, maxX: 1220, dir: -1, speed: 1.7, visionLen: 175, alert: 0 },
+                { x: 1520, y: 650, minX: 1320, maxX: 1780, dir: 1, speed: 1.8, visionLen: 180, alert: 0 }
+            ],
+            // Városfal kapuja (jobb oldalon)
+            gate: { x: 2040, y: 620, w: 65, h: 110 }
+        };
+
+        // Háttér házak a sikátor hangulatához
+        const buildings = [
+            { x: 90, y: 540, w: 140, h: 210 },
+            { x: 590, y: 550, w: 150, h: 200 },
+            { x: 1150, y: 545, w: 155, h: 205 },
+            { x: 1680, y: 540, w: 160, h: 210 }
+        ];
+
+        function setKey(k, val) {
+            state.keys[k] = val;
+            if (val) {
+                state.player.targetX = null;
+                state.player.targetY = null;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (state.modalOpen) {
+                if (e.key === 'Escape') closeModal();
+                return;
+            }
+            const k = e.key.toLowerCase();
+            state.keys[k] = true;
+            state.keys[e.key] = true;
+
+            if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'w', 'a', 's', 'd'].includes(k)) {
+                state.player.targetX = null;
+                state.player.targetY = null;
+            }
+            if (k === 'e' || e.key === ' ') {
+                e.preventDefault();
+                interact();
+            } else if (k === 'g' || k === 'q') {
+                e.preventDefault();
+                useGrapple();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.key.toLowerCase()] = false;
+            state.keys[e.key] = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (state.modalOpen || state.gameOver || state.won) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const wx = (e.clientX - rect.left) * scaleX + state.camera.x;
+            const wy = (e.clientY - rect.top) * scaleY + state.camera.y;
+
+            // Ha a játékos közel van egy csáklyapontra kattintott, csáklyázzon
+            const gp = findNearestGrapplePoint(65);
+            if (gp && Math.hypot(wx - gp.x, wy - gp.y) < 55) {
+                useGrapple();
+                return;
+            }
+
+            state.player.targetX = Math.max(40, Math.min(state.worldW - 40, wx));
+            state.player.targetY = Math.max(360, Math.min(780, wy));
+        });
+
+        function findNearestGrapplePoint(maxDist = 75) {
+            const p = state.player;
+            let best = null;
+            let bestD = maxDist;
+            for (const gp of state.grapplePoints) {
+                const roof = state.roofs.find(r => r.id === gp.roofId);
+                const py = p.onRoof ? (roof.y + roof.h / 2) : p.y;
+                const d = Math.hypot(p.x - gp.x, py - gp.y);
+                if (d < bestD) {
+                    bestD = d;
+                    best = { ...gp, roof };
+                }
+            }
+            return best;
+        }
+
+        function useGrapple() {
+            if (state.modalOpen || state.gameOver || state.won) return;
+            const gp = findNearestGrapplePoint(85);
+            const p = state.player;
+
+            if (!gp) {
+                showModal(
+                    '🪝 Csáklya',
+                    '<div class="story-box">Nincs a közelben megfelelő háztető-perem, amibe beakaszthatnád a csáklyát. Menj a háztetők széléhez!</div>'
+                );
+                return;
+            }
+
+            const startX = p.x;
+            const startY = p.y;
+
+            if (!p.onRoof) {
+                // Felhúzás a háztetőre
+                p.onRoof = true;
+                p.x = gp.x;
+                p.y = gp.roof.y + gp.roof.h * 0.65;
+            } else {
+                // Leereszkedés a sikátorba
+                p.onRoof = false;
+                p.x = gp.x + (gp.x < gp.roof.x + gp.roof.w / 2 ? -25 : 25);
+                p.y = gp.roof.y + gp.roof.h + 45;
+            }
+
+            state.grappleAnim = { x1: startX, y1: startY, x2: p.x, y2: p.y, timer: 18 };
+        }
+
+        function getNearestInteractable() {
+            const p = state.player;
+
+            // Titkos iratok
+            for (const doc of state.docs) {
+                if (doc.collected) continue;
+                if (doc.onRoof === p.onRoof && Math.hypot(p.x - doc.x, p.y - doc.y) < 48) {
+                    return { type: 'doc', data: doc };
+                }
+            }
+
+            // Fáklyák (csak lent a sikátorban)
+            if (!p.onRoof) {
+                for (const t of state.torches) {
+                    if (t.lit && Math.hypot(p.x - t.x, p.y - t.y) < 48) {
+                        return { type: 'torch', data: t };
+                    }
+                }
+            }
+
+            // Városfal kapuja
+            if (!p.onRoof && Math.hypot(p.x - (state.gate.x + state.gate.w / 2), p.y - (state.gate.y + state.gate.h / 2)) < 65) {
+                return { type: 'gate' };
+            }
+
+            return null;
+        }
+
+        function interact() {
+            if (state.modalOpen || state.gameOver || state.won) return;
+            const near = getNearestInteractable();
+            if (!near) return;
+
+            if (near.type === 'torch') {
+                near.data.lit = false;
+                updateHUD();
+            } else if (near.type === 'doc') {
+                const doc = near.data;
+                doc.collected = true;
+                updateHUD();
+                showModal(
+                    `📜 ${doc.title}`,
+                    `<div class="doc-paper">${doc.content}</div>
+                     <div class="story-box">Elrejtetted az iratot a köpenyed alatt. Már <strong>${state.docs.filter(d => d.collected).length} / 3</strong> titkos irat van nálad!</div>`
+                );
+            } else if (near.type === 'gate') {
+                const docCount = state.docs.filter(d => d.collected).length;
+                if (docCount < state.docs.length) {
+                    showModal(
+                        '🔒 Zárt Városkapu',
+                        `<div class="story-box">A keleti városfal hatalmas vaskapuja zárva van. Csak akkor szökhetsz ki a megszerzett iratokkal, ha mind a <strong>3 titkos irat</strong> nálad van!</div>
+                         <p>Jelenleg összegyűjtött iratok: <strong>${docCount} / 3</strong></p>`
+                    );
+                } else {
+                    state.won = true;
+                    showModal(
+                        '🏆 Sikeres Menekülés az Árnyak Városából!',
+                        `<div class="story-box">Kinyitottad a keleti kaput, és a sötét fáklyák mögött észrevétlenül kijutottál a városfalakon kívülre a mindhárom titkos irattal!</div>
+                         <p><strong>Statisztika:</strong></p>
+                         <ul style="margin:10px 0 10px 20px; line-height:1.6;">
+                            <li>Megszerzett titkos iratok: 3 / 3</li>
+                            <li>Eloltott fáklyák: ${state.torches.filter(t => !t.lit).length} / ${state.torches.length}</li>
+                            <li>Megmaradt rejtőzködési esély: ${state.maxCaught - state.caught} / ${state.maxCaught}</li>
+                         </ul>`,
+                        true
+                    );
+                }
+            }
+        }
+
+        function isPlayerInLight() {
+            const p = state.player;
+            if (p.onRoof) return false; // Háztetőn az árnyékban vagy
+            for (const t of state.torches) {
+                if (t.lit && Math.hypot(p.x - t.x, p.y - t.y) < t.radius) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function triggerDetected(guard) {
+            if (state.invulnTimer > 0 || state.modalOpen || state.gameOver || state.won) return;
+            state.caught++;
+            state.invulnTimer = 95;
+            updateHUD();
+
+            if (state.caught >= state.maxCaught) {
+                state.gameOver = true;
+                showModal(
+                    '🚨 Az Őrség Elkapott!',
+                    `<div class="story-box">Egy fáklyafényben megláttak a járőrök, és nem tudtál időben eltűnni az árnyak között. A városfal kapui bezárultak.</div>`,
+                    false,
+                    true
+                );
+            } else {
+                showModal(
+                    '⚠️ Majdnem Lebuktál!',
+                    `<div class="story-box">Az őrség kiszúrt a fáklya fényében! Gyorsan bevetetted magad egy sötét sarokba, de már csak <strong>${state.maxCaught - state.caught}</strong> hibázási lehetőséged maradt.</div>`
+                );
+            }
+        }
+
+        function showModal(title, htmlBody, isVictory = false, isRetry = false) {
+            state.modalOpen = true;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = htmlBody;
+            let btns = `<button class="btn-gold" onclick="closeModal()">Folytatás</button>`;
+            if (isRetry) {
+                btns = `<button class="btn-gold" onclick="restartGame()">Újra a kaputól</button>`;
+            } else if (isVictory) {
+                btns = `<button class="btn-gold" onclick="restartGame()">Új futás</button>
+                        <button class="btn-gold" onclick="closeModal()">Tovább nézelődöm</button>`;
+            }
+            document.getElementById('modalActions').innerHTML = btns;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        function closeModal() {
+            state.modalOpen = false;
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+
+        function restartGame() {
+            state.caught = 0;
+            state.invulnTimer = 0;
+            state.gameOver = false;
+            state.won = false;
+            state.player.x = 130;
+            state.player.y = 660;
+            state.player.onRoof = false;
+            state.player.targetX = null;
+            state.player.targetY = null;
+            state.docs.forEach(d => d.collected = false);
+            state.torches.forEach(t => t.lit = true);
+            updateHUD();
+            closeModal();
+        }
+
+        function openDocs() {
+            const collected = state.docs.filter(d => d.collected);
+            const html = collected.length === 0
+                ? '<p style="color:#e6d5b8;">Még nem szereztél meg egyetlen titkos iratot sem a háztetőkön és sikátorokban.</p>'
+                : collected.map(d => `<div class="doc-paper"><strong>${d.title}</strong><br>${d.content}</div>`).join('');
+            showModal('📜 Megszerzett Titkos Iratok', html);
+        }
+
+        function updateHUD() {
+            document.getElementById('stat-docs').textContent = `📜 Titkos iratok: ${state.docs.filter(d => d.collected).length} / 3`;
+            document.getElementById('stat-torches').textContent = `🔥 Égő fáklyák: ${state.torches.filter(t => t.lit).length}`;
+            document.getElementById('stat-lives').textContent = `❤️ Lebukás esély: ${state.maxCaught - state.caught} / ${state.maxCaught}`;
+        }
+
+        function update() {
+            if (state.invulnTimer > 0) state.invulnTimer--;
+            if (state.grappleAnim) {
+                state.grappleAnim.timer--;
+                if (state.grappleAnim.timer <= 0) state.grappleAnim = null;
+            }
+
+            if (state.modalOpen || state.gameOver || state.won) return;
+
+            const p = state.player;
+            let dx = 0;
+            let dy = 0;
+
+            if (state.keys['ArrowLeft'] || state.keys['a']) dx -= 1;
+            if (state.keys['ArrowRight'] || state.keys['d']) dx += 1;
+            if (state.keys['ArrowUp'] || state.keys['w']) dy -= 1;
+            if (state.keys['ArrowDown'] || state.keys['s']) dy += 1;
+
+            if (dx === 0 && dy === 0 && p.targetX !== null) {
+                const tx = p.targetX - p.x;
+                const ty = p.targetY - p.y;
+                const dist = Math.hypot(tx, ty);
+                if (dist > 5) {
+                    dx = tx / dist;
+                    dy = ty / dist;
+                } else {
+                    p.targetX = null;
+                    p.targetY = null;
+                }
+            } else if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+            }
+
+            if (dx !== 0 || dy !== 0) {
+                if (Math.abs(dx) > 0.1) p.dir = dx > 0 ? 'right' : 'left';
+                p.step += 0.2;
+                let nx = p.x + dx * p.speed;
+                let ny = p.y + dy * p.speed;
+
+                if (p.onRoof) {
+                    const roof = state.roofs.find(r => nx >= r.x + 15 && nx <= r.x + r.w - 15);
+                    if (roof) {
+                        p.x = nx;
+                        p.y = Math.max(roof.y + 22, Math.min(roof.y + roof.h - 14, ny));
+                    }
+                } else {
+                    p.x = Math.max(35, Math.min(state.worldW - 45, nx));
+                    p.y = Math.max(585, Math.min(785, ny));
+                }
+            }
+
+            // Őrség mozgása és látókúp ellenőrzése
+            const inLight = isPlayerInLight();
+            for (const g of state.guards) {
+                g.x += g.dir * g.speed;
+                if (g.x >= g.maxX) { g.x = g.maxX; g.dir = -1; }
+                if (g.x <= g.minX) { g.x = g.minX; g.dir = 1; }
+
+                // Csak akkor vesz észre a sikátorban, ha a játékos nincs háztetőn, és vagy fáklyafényben van, vagy nagyon közel jár
+                if (!p.onRoof) {
+                    const distX = (p.x - g.x) * g.dir;
+                    const distY = Math.abs(p.y - g.y);
+                    const effLen = inLight ? g.visionLen : g.visionLen * 0.42;
+                    if (distX > 0 && distX < effLen && distY < 32) {
+                        triggerDetected(g);
+                    }
+                }
+            }
+
+            // Kamera követés
+            state.camera.x = Math.max(0, Math.min(state.worldW - canvas.width, p.x - canvas.width * 0.38));
+            state.camera.y = Math.max(0, Math.min(state.worldH - canvas.height, p.y - canvas.height * 0.62));
+
+            // Zóna és rejtőzködés kijelző
+            document.getElementById('zoneBanner').textContent = p.onRoof
+                ? '🏠 Háztetők (Magaslat)'
+                : (p.x > 1820 ? '🏰 Keleti Városfal' : '🏙️ Sötét Sikátorok');
+
+            const sp = document.getElementById('stealthPill');
+            if (p.onRoof) {
+                sp.textContent = '🏠 Háztetőn (Biztonságban)';
+                sp.className = 'stealth-pill';
+            } else if (inLight) {
+                sp.textContent = '🔥 Fáklyafényben (Látható!)';
+                sp.className = 'stealth-pill warn';
+            } else {
+                sp.textContent = '🌑 Árnyékban rejtőzve';
+                sp.className = 'stealth-pill';
+            }
+
+            // Interakciós tipp
+            const near = getNearestInteractable();
+            const gp = findNearestGrapplePoint(85);
+            const hint = document.getElementById('hintPill');
+            if (near) {
+                hint.style.display = 'block';
+                if (near.type === 'torch') hint.textContent = '[E] Fáklya eloltása a sötétségért';
+                else if (near.type === 'doc') hint.textContent = `[E] Titkos irat felvétele`;
+                else if (near.type === 'gate') hint.textContent = '[E] Városkapu kinyitása a meneküléshez';
+            } else if (gp) {
+                hint.style.display = 'block';
+                hint.textContent = p.onRoof ? '[G] Csáklyával leereszkedés a sikátorba' : '[G] Csáklya kilövése a háztetőre';
+            } else {
+                hint.style.display = 'none';
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(-state.camera.x, -state.camera.y);
+
+            // 1. Éjszakai égbolt és holdfény
+            const sky = ctx.createLinearGradient(0, 0, 0, 560);
+            sky.addColorStop(0, '#060c10');
+            sky.addColorStop(1, '#12221b');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, state.worldW, 560);
+
+            // Sikátor talaja (macskakő)
+            ctx.fillStyle = '#1b2621';
+            ctx.fillRect(0, 555, state.worldW, 345);
+            ctx.strokeStyle = '#2a3b33';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 555);
+            ctx.lineTo(state.worldW, 555);
+            ctx.stroke();
+
+            // 2. Háttér épületek
+            for (const b of buildings) {
+                ctx.fillStyle = '#141e19';
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+                ctx.strokeStyle = '#2d3f36';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(b.x, b.y, b.w, b.h);
+            }
+
+            // 3. Háztetők
+            for (const r of state.roofs) {
+                ctx.fillStyle = '#25362e';
+                ctx.fillRect(r.x, r.y, r.w, r.h);
+                ctx.fillStyle = '#6e3b23';
+                ctx.fillRect(r.x - 6, r.y - 10, r.w + 12, 16);
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(r.x, r.y, r.w, r.h);
+            }
+
+            // Csáklyázási pontok jelölése
+            for (const gp of state.grapplePoints) {
+                ctx.fillStyle = '#c88a36';
+                ctx.beginPath();
+                ctx.arc(gp.x, gp.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 4. Városfal és keleti kijárat
+            ctx.fillStyle = '#2e3833';
+            ctx.fillRect(1980, 340, 180, 410);
+            ctx.strokeStyle = '#c88a36';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(1980, 340, 180, 410);
+
+            const allDocs = state.docs.every(d => d.collected);
+            ctx.fillStyle = allDocs ? '#2d6a4f' : '#3d1f1f';
+            ctx.fillRect(state.gate.x, state.gate.y, state.gate.w, state.gate.h);
+            ctx.fillStyle = '#f4ece1';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(allDocs ? 'NYITVA' : 'ZÁRVA', state.gate.x + state.gate.w / 2, state.gate.y + 58);
+
+            // 5. Fáklyák és fénykörök
+            for (const t of state.torches) {
+                if (t.lit) {
+                    const grad = ctx.createRadialGradient(t.x, t.y, 10, t.x, t.y, t.radius);
+                    grad.addColorStop(0, 'rgba(255, 195, 77, 0.36)');
+                    grad.addColorStop(1, 'rgba(255, 195, 77, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.fillStyle = '#5c3a21';
+                ctx.fillRect(t.x - 3, t.y - 12, 6, 22);
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(t.lit ? '🔥' : '💨', t.x, t.y - 14);
+            }
+
+            // 6. Titkos iratok
+            for (const doc of state.docs) {
+                if (doc.collected) continue;
+                ctx.fillStyle = 'rgba(200, 138, 54, 0.25)';
+                ctx.beginPath();
+                ctx.arc(doc.x, doc.y, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('📜', doc.x, doc.y + 6);
+            }
+
+            // 7. Őrség járőrök és látókúpjuk
+            for (const g of state.guards) {
+                const effLen = isPlayerInLight() ? g.visionLen : g.visionLen * 0.42;
+                ctx.save();
+                ctx.fillStyle = 'rgba(224, 109, 83, 0.18)';
+                ctx.beginPath();
+                ctx.moveTo(g.x, g.y - 8);
+                ctx.lineTo(g.x + g.dir * effLen, g.y - 38);
+                ctx.lineTo(g.x + g.dir * effLen, g.y + 24);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // Őr teste
+                ctx.fillStyle = '#7a2828';
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#f4ece1';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Sisak
+                ctx.fillStyle = '#8d99ae';
+                ctx.fillRect(g.x - 10, g.y - 20, 20, 8);
+            }
+
+            // 8. Csáklya animáció (ha épp használva volt)
+            if (state.grappleAnim) {
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(state.grappleAnim.x1, state.grappleAnim.y1);
+                ctx.lineTo(state.grappleAnim.x2, state.grappleAnim.y2);
+                ctx.stroke();
+            }
+
+            // 9. Játékos (Árnyék-lopakodó)
+            const p = state.player;
+            const bob = Math.sin(p.step) * 2;
+            ctx.fillStyle = (state.invulnTimer > 0 && state.invulnTimer % 10 < 5) ? '#e06d53' : '#1b3b2b';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y + bob, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#c88a36';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Kapucni csúcsa
+            ctx.fillStyle = '#12261c';
+            ctx.beginPath();
+            ctx.moveTo(p.x - 12, p.y - 6 + bob);
+            ctx.lineTo(p.x, p.y - 22 + bob);
+            ctx.lineTo(p.x + 12, p.y - 6 + bob);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        updateHUD();
+        loop();
+    </script>
+</body>
+</html>
