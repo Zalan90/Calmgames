@@ -116,7 +116,31 @@ function randomjatek2() {
 }
 randomjatek2();
 
-function ora() {
+document.addEventListener("DOMContentLoaded", () => {
+
+    const tetejereGomb = document.getElementById("tetejere");
+
+    if (tetejereGomb) {
+
+        window.addEventListener("scroll", () => {
+            if (window.scrollY > 250) {
+                tetejereGomb.classList.add("show");
+            } else {
+                tetejereGomb.classList.remove("show");
+            }
+        });
+
+        tetejereGomb.addEventListener("click", () => {
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+        });
+    }
+});
+
+function ora() 
+{
     const most = new Date();
     const oraElem = document.getElementById("ora");
     if (oraElem) {
@@ -124,7 +148,8 @@ function ora() {
     }
 }
 
-randomjatek2();
+ora();
+setInterval(idojaras, 60 * 1000);
 
 function randomjatek3() {
     let szam = Math.floor(Math.random() * 8) + 1;
@@ -165,3 +190,4 @@ function randomjatek3() {
 }
 
 randomjatek3();
+
