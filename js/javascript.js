@@ -216,3 +216,43 @@ function randomjatek2() {
 }
 
 randomjatek2();
+
+function randomjatek3() {
+    let szam = Math.floor(Math.random() * 8) + 1;
+
+    switch (szam) {
+        case 1:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure1.html">Az Elveszett Templom Titka</a>';
+            break;
+
+        case 2:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure2.html">Suttogó Erdő Krónikái</a>';
+            break;
+
+        case 3:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure3.html">Elfeledett Szigetek</a>';
+            break;
+
+        case 4:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure4.html">Völgyi Futár Kalandja</a>';
+            break;
+
+        case 5:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure5.html">Éjféli Világítótorony</a>';
+            break;
+
+        case 6:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure6.html">Árnyak Városa: Menekülés</a>';
+            break;
+
+        case 7:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure7.html">Felhők Feletti Ugrás</a>';
+            break;
+
+        case 8:
+            document.getElementById("kiiras").innerHTML = '<a href="adventure8.html">A Kazamata Próbája</a>';
+            break;
+    }
+}
+
+randomjatek3();

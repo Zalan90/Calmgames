@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Éjféli Világítótorony</title>
+    <style>
+        :root {
+            --bg-dark: #0b1912;
+            --panel-bg: #1e3529;
+            --card-bg: #2c4c3b;
+            --gold: #c88a36;
+            --gold-hover: #e0a34c;
+            --text-light: #f4ece1;
+            --text-muted: #e6d5b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .top-bar {
+            width: 100%;
+            background-color: var(--panel-bg);
+            border-bottom: 3px solid var(--gold);
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .btn-gold {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.92rem;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-gold:hover {
+            background-color: var(--gold-hover);
+        }
+
+        .btn-gold:active {
+            transform: scale(0.97);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 1020px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            border: 3px solid var(--gold);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.75);
+            background-color: #071018;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+        }
+
+        .floor-banner {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background-color: rgba(11, 25, 18, 0.88);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.92rem;
+            pointer-events: none;
+        }
+
+        .hint-pill {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(11, 25, 18, 0.92);
+            border: 2px solid var(--gold);
+            color: var(--text-light);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            pointer-events: none;
+            display: none;
+            white-space: nowrap;
+        }
+
+        .controls-bar {
+            width: 100%;
+            max-width: 960px;
+            background-color: var(--card-bg);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .mobile-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .dpad-btn {
+            width: 40px;
+            height: 40px;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(5, 12, 8, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background-color: var(--card-bg);
+            border: 3px solid var(--gold);
+            border-radius: 14px;
+            max-width: 580px;
+            width: 100%;
+            padding: 22px;
+            color: var(--text-light);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            color: var(--text-muted);
+            font-size: 1.3rem;
+        }
+
+        .log-paper {
+            background-color: #f4e8cf;
+            color: #2b1d0e;
+            border: 2px dashed #8c5a2b;
+            border-radius: 8px;
+            padding: 14px;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .story-box {
+            background-color: rgba(11, 25, 18, 0.68);
+            border-left: 4px solid var(--gold);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .signal-display {
+            background-color: #071018;
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+            margin: 12px 0;
+        }
+
+        .signal-lamp {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #1f2b33;
+            margin: 0 auto 10px;
+            border: 2px solid #555;
+            transition: all 0.1s;
+        }
+
+        .signal-lamp.on {
+            background-color: #ffd166;
+            box-shadow: 0 0 24px #ffd166, 0 0 48px #f77f00;
+            border-color: #fff;
+        }
+
+        .signal-pattern {
+            font-size: 1.5rem;
+            letter-spacing: 6px;
+            color: #ffd166;
+            font-weight: bold;
+            margin-top: 6px;
+        }
+
+        .choice-btn {
+            width: 100%;
+            text-align: left;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            color: var(--text-light);
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: background-color 0.15s;
+        }
+
+        .choice-btn:hover {
+            background-color: var(--panel-bg);
+            border-color: var(--gold-hover);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="game-title">🗼 Éjféli Világítótorony</div>
+        <div class="stats-bar">
+            <div class="stat-badge" id="stat-logs">📜 Naplók: 0 / 3</div>
+            <div class="stat-badge" id="stat-parts">⚙️ Alkatrészek: 0 / 3</div>
+            <div class="stat-badge" id="stat-lamp">🔦 Lámpás: Sötét</div>
+            <div class="stat-badge" id="stat-signals">🚢 Fényjelek: 0 / 3</div>
+            <button class="btn-gold" onclick="openJournal()">📖 Őrnapló</button>
+            <a href="index.html" class="btn-gold">⬅ Vissza</a>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="960" height="540"></canvas>
+            <div class="floor-banner" id="floorBanner">1. szint: Földszinti Előcsarnok</div>
+            <div class="hint-pill" id="hintPill">Nyomj E-t a vizsgálathoz!</div>
+        </div>
+
+        <div class="controls-bar">
+            <div>
+                <strong>Irányítás:</strong> A/D vagy ◀/▶ séta • W/S vagy ▲/▼ lépcsőzés • Kattintás bárhová • <strong>E:</strong> Vizsgálat / Javítás
+            </div>
+            <div class="mobile-controls">
+                <button class="dpad-btn" onmousedown="setKey('ArrowLeft',true)" onmouseup="setKey('ArrowLeft',false)" ontouchstart="setKey('ArrowLeft',true)" ontouchend="setKey('ArrowLeft',false)">◀</button>
+                <button class="dpad-btn" onclick="useStairs('up')">▲</button>
+                <button class="dpad-btn" onclick="useStairs('down')">▼</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowRight',true)" onmouseup="setKey('ArrowRight',false)" ontouchstart="setKey('ArrowRight',true)" ontouchend="setKey('ArrowRight',false)">▶</button>
+                <button class="btn-gold" onclick="interact()">Akció (E)</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modális ablak -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">Cím</h2>
+                <button class="btn-gold" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modal-actions" id="modalActions">
+                <button class="btn-gold" onclick="closeModal()">Bezárás</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Torony geometria (4 emelet metszetben)
+        // Szintek alulról felfelé: 0 (Földszint), 1 (Lakószoba), 2 (Gépház), 3 (Lámpásterem)
+        const tower = {
+            left: 250,
+            right: 650,
+            floorYs: [495, 385, 275, 165], // Padló Y koordináták
+            floorNames: [
+                '1. szint: Földszinti Előcsarnok',
+                '2. szint: Toronyőr Lakószobája',
+                '3. szint: Óramű és Gépház',
+                '4. szint: Forgó Lámpásterem'
+            ],
+            // Lépcsők összeköttetései
+            stairs: [
+                { fromFloor: 0, toFloor: 1, x: 580 },
+                { fromFloor: 1, toFloor: 2, x: 320 },
+                { fromFloor: 2, toFloor: 3, x: 580 }
+            ]
+        };
+
+        const state = {
+            player: {
+                floor: 0,
+                x: 340,
+                targetX: null,
+                targetFloor: null,
+                dir: 'right',
+                step: 0
+            },
+            keys: {},
+            modalOpen: false,
+            lampFixed: false,
+            lampAngle: 0,
+            lightningAlpha: 0,
+            lightningTimer: 180,
+            logs: [
+                {
+                    id: 'log1',
+                    floor: 0,
+                    x: 410,
+                    title: '1894. november 12. – Az öreg őr feljegyzése',
+                    read: false,
+                    codeHint: '● ● ● (Három rövid villanás) = „Segítséget kérünk, zátony közelében vagyunk!”',
+                    text: '„A vihar egyre erősebb. A gépházban elszakadt a fő kanóc, elfogyott a bálnaolaj, és eltört a nagy sárgaréz fogaskerék. Ha valaki megtalálja ezeket a toronyban, indítsa újra a lámpást! A tengeri jelzőkód első szabálya: <strong>● ● ● (három rövid villanás)</strong> azt jelenti, hogy egy hajó zátony közelébe sodródott.”'
+                },
+                {
+                    id: 'log2',
+                    floor: 1,
+                    x: 470,
+                    title: '1894. november 14. – Tengerészeti Kódkönyv',
+                    read: false,
+                    codeHint: '▬ ● ▬ (Hosszú – Rövid – Hosszú) = „Utánpótlást hozó postahajó közeledik”',
+                    text: '„Az éjszakai őrség számára kötelező ismerni a parti fényjeleket. Ha a sötét horizonton <strong>▬ ● ▬ (hosszú, rövid, hosszú)</strong> villanást látsz, az a királyi postahajó, amely biztonságos révkalauzt kér a kikötőhöz.”'
+                },
+                {
+                    id: 'log3',
+                    floor: 2,
+                    x: 420,
+                    title: '1894. november 15. – Titkos Csempész-figyelés',
+                    read: false,
+                    codeHint: '● ▬ ▬ ● (Rövid – Hosszú – Hosszú – Rövid) = „Az Elveszett Expedíció visszatért!”',
+                    text: '„Hónapok óta várjuk a Sarkcsillag kutatóhajót, amely az ősi szigetvilág kincseit kereste. Megbeszélt titkos azonosítójuk: <strong>● ▬ ▬ ● (rövid, hosszú, hosszú, rövid)</strong>. Ha ezt látod a viharban, azonnal válaszolj nekik a zsaluval!”'
+                }
+            ],
+            parts: [
+                {
+                    id: 'wick',
+                    floor: 0,
+                    x: 500,
+                    name: '🕯️ Vastag gyújtókanóc',
+                    collected: false,
+                    desc: 'Viaszba mártott, szélálló fonott kanóc a földszinti ládából.'
+                },
+                {
+                    id: 'oil',
+                    floor: 1,
+                    x: 380,
+                    name: '🛢️ Tiszta lámpaolaj',
+                    collected: false,
+                    desc: 'Rézkannában tárolt, nagy fényerejű lámpaolaj az íróasztal mellől.'
+                },
+                {
+                    id: 'gear',
+                    floor: 2,
+                    x: 500,
+                    name: '⚙️ Sárgaréz fogaskerék',
+                    collected: false,
+                    desc: 'Precízen megmunkált fogaskerék a forgatószerkezet óraművéhez.'
+                }
+            ],
+            ships: [
+                {
+                    id: 0,
+                    name: '1. Jelzés a keleti zátonyról',
+                    pattern: '● ● ●',
+                    timings: [220, 220, 220],
+                    solved: false,
+                    question: 'A távoli hullámok közül három gyors, rövid felvillanás érkezik: ● ● ●. Ki küldi a jelet?',
+                    options: [
+                        { text: 'Zátony közelébe sodródott halászhajó (Fényjel válasz: biztonságos irány mutatása)', correct: true },
+                        { text: 'Utánpótlást szállító postahajó', correct: false },
+                        { text: 'Kalózhajó hamis jelzése', correct: false }
+                    ],
+                    replyStory: 'Visszavillantottad a biztonságos átjáró irányát! A halászhajó kürtje hálásan felbúg a viharban, és sikeresen kikerüli a sziklákat.'
+                },
+                {
+                    id: 1,
+                    name: '2. Jelzés a déli látóhatárról',
+                    pattern: '▬ ● ▬',
+                    timings: [650, 220, 650],
+                    solved: false,
+                    question: 'Az esőfüggönyön át egy hosszú, egy rövid, majd újra egy hosszú fénycsóva villan: ▬ ● ▬. Mi ez?',
+                    options: [
+                        { text: 'A Völgyi Postahajó, amely révkalauz-fényt kér a kikötéshez', correct: true },
+                        { text: 'Viharjelző bója a szirt mellett', correct: false },
+                        { text: 'Zátonyra futott teherhajó', correct: false }
+                    ],
+                    replyStory: 'Megadtad a kikötői bevezető fényjelet! A postahajó kapitánya lámpással integet a hídról, miközben befut a védett öbölbe.'
+                },
+                {
+                    id: 2,
+                    name: '3. Titokzatos fény a mélytenger felől',
+                    pattern: '● ▬ ▬ ●',
+                    timings: [220, 650, 650, 220],
+                    solved: false,
+                    question: 'Éjfélkor egy különös ritmusú jelzés érkezik a sötét tengerből: ● ▬ ▬ ●. Ki tért vissza a viharban?',
+                    options: [
+                        { text: 'A hónapok óta eltűntnek hitt Sarkcsillag kutatóexpedíció!', correct: true },
+                        { text: 'Egy eltévedt vitorlás', correct: false },
+                        { text: 'A parti őrség járőrhajója', correct: false }
+                    ],
+                    replyStory: 'Ledöntötted az üdvözlő fényzsalut! A Sarkcsillag expedíció sértetlenül megérkezett a legendás szigetvilág térképeivel – megfejtetted az éjszaka legnagyobb titkát!'
+                }
+            ],
+            signalInterval: null,
+            victoryShown: false
+        };
+
+        // Esőcseppek generálása
+        const raindrops = Array.from({ length: 130 }, () => ({
+            x: Math.random() * 960,
+            y: Math.random() * 540,
+            len: 10 + Math.random() * 14,
+            speed: 9 + Math.random() * 6
+        }));
+
+        function setKey(k, val) {
+            state.keys[k] = val;
+            if (val) {
+                state.player.targetX = null;
+                state.player.targetFloor = null;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (state.modalOpen) {
+                if (e.key === 'Escape') closeModal();
+                return;
+            }
+            const k = e.key.toLowerCase();
+            state.keys[k] = true;
+            state.keys[e.key] = true;
+
+            if (['arrowleft', 'arrowright', 'a', 'd'].includes(k)) {
+                state.player.targetX = null;
+                state.player.targetFloor = null;
+            }
+            if (k === 'w' || e.key === 'ArrowUp') {
+                useStairs('up');
+            } else if (k === 's' || e.key === 'ArrowDown') {
+                useStairs('down');
+            } else if (k === 'e' || e.key === ' ') {
+                e.preventDefault();
+                interact();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.key.toLowerCase()] = false;
+            state.keys[e.key] = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (state.modalOpen) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const cx = (e.clientX - rect.left) * scaleX;
+            const cy = (e.clientY - rect.top) * scaleY;
+
+            // Melyik szintre kattintott?
+            let clickedFloor = 0;
+            if (cy < 210) clickedFloor = 3;
+            else if (cy < 320) clickedFloor = 2;
+            else if (cy < 430) clickedFloor = 1;
+            else clickedFloor = 0;
+
+            const clampedX = Math.max(tower.left + 30, Math.min(tower.right - 30, cx));
+
+            if (clickedFloor === state.player.floor) {
+                state.player.targetX = clampedX;
+                state.player.targetFloor = null;
+                // Ha nagyon közel kattintott egy interaktív tárgyhoz
+                if (Math.abs(state.player.x - clampedX) < 35) {
+                    interact();
+                }
+            } else {
+                state.player.targetFloor = clickedFloor;
+                state.player.targetX = clampedX;
+            }
+        });
+
+        function useStairs(dir) {
+            if (state.modalOpen) return;
+            const p = state.player;
+            if (dir === 'up') {
+                const st = tower.stairs.find(s => s.fromFloor === p.floor);
+                if (st && Math.abs(p.x - st.x) < 55) {
+                    p.floor = st.toFloor;
+                    p.x = st.x;
+                }
+            } else if (dir === 'down') {
+                const st = tower.stairs.find(s => s.toFloor === p.floor);
+                if (st && Math.abs(p.x - st.x) < 55) {
+                    p.floor = st.fromFloor;
+                    p.x = st.x;
+                }
+            }
+        }
+
+        function getNearestInteractable() {
+            const p = state.player;
+            const maxDist = 48;
+
+            // Naplók
+            for (const log of state.logs) {
+                if (log.floor === p.floor && Math.abs(p.x - log.x) < maxDist) {
+                    return { type: 'log', data: log };
+                }
+            }
+
+            // Alkatrészek
+            for (const part of state.parts) {
+                if (!part.collected && part.floor === p.floor && Math.abs(p.x - part.x) < maxDist) {
+                    return { type: 'part', data: part };
+                }
+            }
+
+            // Gépház (3. szint, x = 350)
+            if (p.floor === 2 && Math.abs(p.x - 365) < 55) {
+                return { type: 'engine' };
+            }
+
+            // Forgó lámpás és távcső (4. szint, x = 450)
+            if (p.floor === 3 && Math.abs(p.x - 450) < 70) {
+                return { type: 'lantern' };
+            }
+
+            // Lépcső tipp
+            const upStair = tower.stairs.find(s => s.fromFloor === p.floor && Math.abs(p.x - s.x) < 48);
+            if (upStair) return { type: 'stair_up' };
+
+            const downStair = tower.stairs.find(s => s.toFloor === p.floor && Math.abs(p.x - s.x) < 48);
+            if (downStair) return { type: 'stair_down' };
+
+            return null;
+        }
+
+        function interact() {
+            if (state.modalOpen) return;
+            const near = getNearestInteractable();
+            if (!near) return;
+
+            if (near.type === 'stair_up') {
+                useStairs('up');
+                return;
+            }
+            if (near.type === 'stair_down') {
+                useStairs('down');
+                return;
+            }
+
+            if (near.type === 'log') {
+                const log = near.data;
+                log.read = true;
+                updateHUD();
+                showModal(
+                    `📜 ${log.title}`,
+                    `<div class="log-paper">${log.text}</div>
+                     <div class="story-box"><strong>Jelzőkód feljegyezve az Őrnaplóba:</strong><br>${log.codeHint}</div>`
+                );
+            } else if (near.type === 'part') {
+                const part = near.data;
+                part.collected = true;
+                updateHUD();
+                showModal(
+                    `Alkatrész megtalálva: ${part.name}`,
+                    `<div class="story-box">${part.desc}</div>
+                     <p>Eltetted a szerszámos táskádba. Vidd fel a <strong>3. szinten található Gépházba</strong>!</p>`
+                );
+            } else if (near.type === 'engine') {
+                const allParts = state.parts.every(pt => pt.collected);
+                if (state.lampFixed) {
+                    showModal(
+                        '⚙️ Óramű és Gépház',
+                        `<div class="story-box">A sárgaréz fogaskerekek egyenletesen kattognak, az olajégő pedig teljes erővel táplálja a legfelső szinten forgó lámpást!</div>
+                         <p>Menj fel a <strong>4. szintre (Forgó Lámpásterem)</strong>, és figyeld meg a tenger felől érkező fényjeleket!</p>`
+                    );
+                } else if (allParts) {
+                    state.lampFixed = true;
+                    updateHUD();
+                    showModal(
+                        '🔦 A Forgó Lámpás Újraindult!',
+                        `<div class="story-box">Behelyezted az új <strong>gyújtókanócot</strong>, feltöltötted a tartályt <strong>lámpaolajjal</strong>, és a helyére illesztetted a <strong>sárgaréz fogaskereket</strong>. A hatalmas lencse forogni kezdett, és erős fénysugár hasít bele a viharos éjszakába!</div>
+                         <p>Most már láthatod a távoli hajók válaszjeleit a <strong>4. szinten</strong>!</p>`
+                    );
+                } else {
+                    const list = state.parts.map(pt =>
+                        `<li style="margin:6px 0;">${pt.name}: <strong>${pt.collected ? '✅ Megvan' : '❌ Hiányzik'}</strong></li>`
+                    ).join('');
+                    showModal(
+                        '⚠️ Leállt Gépház',
+                        `<div class="story-box">A lámpás forgatószerkezete megállt, a láng pedig kialudt. A javításhoz mindhárom alkatrészre szükséged van:</div>
+                         <ul style="margin-left:20px;">${list}</ul>`
+                    );
+                }
+            } else if (near.type === 'lantern') {
+                if (!state.lampFixed) {
+                    showModal(
+                        '🔦 Sötét Lámpásterem',
+                        `<div class="story-box">A hatalmas Fresnel-lencse mozdulatlan, az eső pedig vadul veri az üvegkupolát. A sötét tengeren csak homályos villanások látszanak – előbb meg kell javítanod a lámpást a <strong>3. szinten lévő Gépházban</strong>!</div>`
+                    );
+                    return;
+                }
+                openSignalDecoder();
+            }
+        }
+
+        function openSignalDecoder() {
+            const nextShip = state.ships.find(s => !s.solved);
+            if (!nextShip) {
+                showModal(
+                    '🗼 Minden Fényjel Megfejtve!',
+                    `<div class="story-box">A világítótorony fénysugara biztonságban tartja az egész öblöt, és minden hajó megkapta a megfelelő választ a viharban.</div>`
+                );
+                return;
+            }
+
+            const optionsHtml = nextShip.options.map((opt, idx) =>
+                `<button class="choice-btn" onclick="answerSignal(${nextShip.id}, ${idx})">🔦 ${opt.text}</button>`
+            ).join('');
+
+            showModal(
+                `🔭 ${nextShip.name}`,
+                `<div class="signal-display">
+                    <div class="signal-lamp" id="simLamp"></div>
+                    <div style="font-size:0.88rem; color:#e6d5b8;">Beérkező fényjel ritmusa:</div>
+                    <div class="signal-pattern">${nextShip.pattern}</div>
+                 </div>
+                 <div class="story-box">${nextShip.question}</div>
+                 <div>${optionsHtml}</div>
+                 <p style="font-size:0.85rem; color:#e6d5b8; margin-top:8px;">Tipp: Ha nem emlékszel a kódra, nyisd meg a felső sávban az <strong>📖 Őrnaplót</strong>!</p>`
+            );
+
+            startLampBlink(nextShip.timings);
+        }
+
+        function startLampBlink(timings) {
+            stopLampBlink();
+            let step = 0;
+            const playStep = () => {
+                const lamp = document.getElementById('simLamp');
+                if (!lamp) return;
+                const dur = timings[step % timings.length];
+                lamp.classList.add('on');
+                state.signalInterval = setTimeout(() => {
+                    if (lamp) lamp.classList.remove('on');
+                    step++;
+                    const pause = (step % timings.length === 0) ? 950 : 280;
+                    state.signalInterval = setTimeout(playStep, pause);
+                }, dur);
+            };
+            playStep();
+        }
+
+        function stopLampBlink() {
+            if (state.signalInterval) {
+                clearTimeout(state.signalInterval);
+                state.signalInterval = null;
+            }
+        }
+
+        function answerSignal(shipId, optionIdx) {
+            const ship = state.ships[shipId];
+            const chosen = ship.options[optionIdx];
+            if (chosen.correct) {
+                stopLampBlink();
+                ship.solved = true;
+                updateHUD();
+                const allSolved = state.ships.every(s => s.solved);
+                showModal(
+                    '✅ Sikeres Fényjel-válasz!',
+                    `<div class="story-box">${ship.replyStory}</div>`,
+                    allSolved
+                );
+            } else {
+                const box = document.getElementById('modalBody');
+                const warn = document.createElement('div');
+                warn.style.cssText = 'background:#5c1d1d; border:1px solid #e06d53; padding:8px 12px; border-radius:6px; margin-top:8px; font-size:0.9rem;';
+                warn.textContent = '⚠️ Ez a jelzés nem egyezik a kódkönyvvel! Nézd meg újra a villanásokat vagy az Őrnaplót.';
+                box.appendChild(warn);
+            }
+        }
+
+        function showModal(title, htmlBody, checkVictory = false) {
+            stopLampBlink();
+            state.modalOpen = true;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = htmlBody;
+            document.getElementById('modalActions').innerHTML =
+                `<button class="btn-gold" onclick="closeModal(${checkVictory})">Folytatás</button>`;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        function closeModal(checkVictory = false) {
+            stopLampBlink();
+            state.modalOpen = false;
+            document.getElementById('modalOverlay').style.display = 'none';
+
+            if (checkVictory && !state.victoryShown) {
+                state.victoryShown = true;
+                setTimeout(() => {
+                    showModal(
+                        '🏆 Az Éjféli Világítótorony Hőse!',
+                        `<div class="story-box">Átvészelted a tomboló vihart, megjavítottad a torony ősi lámpását, és minden egyes hajónak helyes fényjellel válaszoltál a sötét tenger felől!</div>
+                         <p><strong>Éjszakai összegzés:</strong></p>
+                         <ul style="margin:10px 0 10px 20px; line-height:1.6;">
+                            <li>Átvizsgált őrnaplók: ${state.logs.filter(l => l.read).length} / 3</li>
+                            <li>Megjavított forgó lámpás: ✅ Aktív</li>
+                            <li>Megfejtett tengeri fényjelek: 3 / 3</li>
+                         </ul>`
+                    );
+                }, 200);
+            }
+        }
+
+        function openJournal() {
+            const readLogs = state.logs.filter(l => l.read);
+            const logsHtml = readLogs.length === 0
+                ? '<p style="color:#e6d5b8;">Még nem olvastál el egyetlen régi naplót sem a toronyban.</p>'
+                : readLogs.map(l => `<div class="log-paper"><strong>${l.title}</strong><br>${l.codeHint}</div>`).join('');
+
+            const partsHtml = state.parts.map(pt =>
+                `<span class="stat-badge" style="display:inline-block; margin:3px; opacity:${pt.collected ? 1 : 0.45};">
+                    ${pt.name} ${pt.collected ? '✔' : '(hiányzik)'}
+                </span>`
+            ).join('');
+
+            showModal(
+                '📖 Toronyőr Naplója és Kódtáblázat',
+                `<p style="margin-bottom:8px; color:#e6d5b8;"><strong>Megismert fényjel-kódok:</strong></p>
+                 ${logsHtml}
+                 <p style="margin:12px 0 6px; color:#e6d5b8;"><strong>Összegyűjtött alkatrészek:</strong></p>
+                 <div>${partsHtml}</div>`
+            );
+        }
+
+        function updateHUD() {
+            document.getElementById('stat-logs').textContent = `📜 Naplók: ${state.logs.filter(l => l.read).length} / 3`;
+            document.getElementById('stat-parts').textContent = `⚙️ Alkatrészek: ${state.parts.filter(p => p.collected).length} / 3`;
+            document.getElementById('stat-lamp').textContent = `🔦 Lámpás: ${state.lampFixed ? 'Világít' : 'Sötét'}`;
+            document.getElementById('stat-signals').textContent = `🚢 Fényjelek: ${state.ships.filter(s => s.solved).length} / 3`;
+        }
+
+        function update() {
+            // Eső és villámlás animáció
+            for (const r of raindrops) {
+                r.x -= 2.5;
+                r.y += r.speed;
+                if (r.y > 540) {
+                    r.y = -20;
+                    r.x = Math.random() * 1000;
+                }
+            }
+
+            state.lightningTimer--;
+            if (state.lightningTimer <= 0) {
+                state.lightningAlpha = 0.55;
+                state.lightningTimer = 260 + Math.floor(Math.random() * 320);
+            }
+            if (state.lightningAlpha > 0) {
+                state.lightningAlpha = Math.max(0, state.lightningAlpha - 0.03);
+            }
+
+            if (state.lampFixed) {
+                state.lampAngle += 0.025;
+            }
+
+            if (state.modalOpen) return;
+
+            const p = state.player;
+            let moveX = 0;
+
+            if (state.keys['ArrowLeft'] || state.keys['a']) moveX -= 1;
+            if (state.keys['ArrowRight'] || state.keys['d']) moveX += 1;
+
+            // Automatikus lépcsőzés, ha másik szintre kattintott
+            if (moveX === 0 && p.targetFloor !== null && p.targetFloor !== p.floor) {
+                const goingUp = p.targetFloor > p.floor;
+                const stair = goingUp
+                    ? tower.stairs.find(s => s.fromFloor === p.floor)
+                    : tower.stairs.find(s => s.toFloor === p.floor);
+
+                if (stair) {
+                    const diff = stair.x - p.x;
+                    if (Math.abs(diff) > 4) {
+                        moveX = Math.sign(diff);
+                    } else {
+                        p.x = stair.x;
+                        p.floor = goingUp ? stair.toFloor : stair.fromFloor;
+                    }
+                }
+            } else if (moveX === 0 && p.targetX !== null) {
+                const diff = p.targetX - p.x;
+                if (Math.abs(diff) > 4) {
+                    moveX = Math.sign(diff);
+                } else {
+                    p.targetX = null;
+                    p.targetFloor = null;
+                }
+            }
+
+            if (moveX !== 0) {
+                p.dir = moveX > 0 ? 'right' : 'left';
+                p.x += moveX * 3.2;
+                p.x = Math.max(tower.left + 26, Math.min(tower.right - 26, p.x));
+                p.step += 0.2;
+            }
+
+            document.getElementById('floorBanner').textContent = tower.floorNames[p.floor];
+
+            const near = getNearestInteractable();
+            const hint = document.getElementById('hintPill');
+            if (near) {
+                hint.style.display = 'block';
+                if (near.type === 'log') hint.textContent = '[E] Napló elolvasása';
+                else if (near.type === 'part') hint.textContent = `[E] Felvétel: ${near.data.name}`;
+                else if (near.type === 'engine') hint.textContent = '[E] Gépház és óramű vizsgálata';
+                else if (near.type === 'lantern') hint.textContent = '[E] Forgó lámpás és távcső használata';
+                else if (near.type === 'stair_up') hint.textContent = '[W / ▲ / E] Felmenetel a lépcsőn';
+                else if (near.type === 'stair_down') hint.textContent = '[S / ▼ / E] Lemenetel a lépcsőn';
+            } else {
+                hint.style.display = 'none';
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Viharos éjszakai égbolt
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, 540);
+            skyGrad.addColorStop(0, '#050b12');
+            skyGrad.addColorStop(0.65, '#0d1f2d');
+            skyGrad.addColorStop(1, '#122938');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, 960, 540);
+
+            // Villámlás felvillanás
+            if (state.lightningAlpha > 0) {
+                ctx.fillStyle = `rgba(210, 230, 255, ${state.lightningAlpha})`;
+                ctx.fillRect(0, 0, 960, 540);
+            }
+
+            // 2. Háborgó tenger a háttérben
+            ctx.fillStyle = '#091a24';
+            ctx.fillRect(0, 445, 960, 95);
+            ctx.strokeStyle = '#1f4961';
+            ctx.lineWidth = 2;
+            for (let wx = 0; wx < 960; wx += 60) {
+                ctx.beginPath();
+                ctx.arc(wx + 30, 455, 25, Math.PI, 0);
+                ctx.stroke();
+            }
+
+            // Távoli hajók fényei a horizonton
+            const shipPositions = [90, 810, 895];
+            state.ships.forEach((s, idx) => {
+                const sx = shipPositions[idx];
+                const sy = 438;
+                ctx.fillStyle = '#1b2631';
+                ctx.fillRect(sx - 16, sy - 6, 32, 8);
+                // Villogó jelzőfény
+                const blink = Math.sin(Date.now() / (220 + idx * 90)) > 0;
+                ctx.fillStyle = s.solved ? '#5cb85c' : (blink ? '#ffd166' : '#554422');
+                ctx.beginPath();
+                ctx.arc(sx, sy - 10, s.solved ? 5 : 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 3. Forgó lámpás fénysugara (ha meg van javítva)
+            if (state.lampFixed) {
+                const beamWidth = Math.cos(state.lampAngle) * 480;
+                ctx.save();
+                const beamGrad = ctx.createLinearGradient(450, 115, 450 + beamWidth, 180);
+                beamGrad.addColorStop(0, 'rgba(255, 225, 130, 0.55)');
+                beamGrad.addColorStop(1, 'rgba(255, 225, 130, 0)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(450, 115);
+                ctx.lineTo(450 + beamWidth, 40);
+                ctx.lineTo(450 + beamWidth, 240);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 4. Sziklaszirt alapzat
+            ctx.fillStyle = '#1b2421';
+            ctx.beginPath();
+            ctx.moveTo(170, 540);
+            ctx.lineTo(220, 495);
+            ctx.lineTo(680, 495);
+            ctx.lineTo(740, 540);
+            ctx.closePath();
+            ctx.fill();
+
+            // 5. Világítótorony külső falai és üvegkupolája
+            // Üvegkupola (4. szint)
+            ctx.fillStyle = state.lampFixed ? 'rgba(255, 215, 110, 0.25)' : 'rgba(130, 170, 190, 0.15)';
+            ctx.fillRect(tower.left + 20, 80, tower.right - tower.left - 40, 85);
+            ctx.strokeStyle = '#c88a36';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(tower.left + 20, 80, tower.right - tower.left - 40, 85);
+
+            // Tetőkúp
+            ctx.fillStyle = '#7a2828';
+            ctx.beginPath();
+            ctx.moveTo(tower.left + 10, 80);
+            ctx.lineTo(450, 32);
+            ctx.lineTo(tower.right - 10, 80);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Torony törzse (1-3. szint)
+            ctx.fillStyle = '#182620';
+            ctx.fillRect(tower.left, 165, tower.right - tower.left, 330);
+            ctx.strokeStyle = '#c88a36';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(tower.left, 165, tower.right - tower.left, 330);
+
+            // Emeletválasztó födémek
+            for (let i = 0; i < 4; i++) {
+                const fy = tower.floorYs[i];
+                ctx.fillStyle = '#3d2b1f';
+                ctx.fillRect(tower.left + 2, fy, tower.right - tower.left - 4, 8);
+            }
+
+            // 6. Lépcsők rajzolása
+            for (const st of tower.stairs) {
+                const yBottom = tower.floorYs[st.fromFloor];
+                const yTop = tower.floorYs[st.toFloor];
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(st.x - 14, yBottom);
+                ctx.lineTo(st.x - 14, yTop);
+                ctx.moveTo(st.x + 14, yBottom);
+                ctx.lineTo(st.x + 14, yTop);
+                for (let ry = yTop + 14; ry < yBottom; ry += 14) {
+                    ctx.moveTo(st.x - 14, ry);
+                    ctx.lineTo(st.x + 14, ry);
+                }
+                ctx.stroke();
+            }
+
+            // 7. Berendezések, naplók és alkatrészek
+            // Gépház (3. szint)
+            const gy = tower.floorYs[2];
+            ctx.fillStyle = '#2c3e35';
+            ctx.fillRect(325, gy - 48, 70, 48);
+            ctx.strokeStyle = state.lampFixed ? '#5cb85c' : '#e06d53';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(325, gy - 48, 70, 48);
+            ctx.fillStyle = '#f4ece1';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('GÉPHÁZ', 360, gy - 20);
+
+            // Forgó lámpás (4. szint)
+            const ly = tower.floorYs[3];
+            ctx.fillStyle = '#5c4028';
+            ctx.fillRect(432, ly - 32, 36, 32);
+            ctx.fillStyle = state.lampFixed ? '#ffd166' : '#3a4a52';
+            ctx.beginPath();
+            ctx.arc(450, ly - 48, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#c88a36';
+            ctx.stroke();
+
+            // Naplók
+            for (const log of state.logs) {
+                const y = tower.floorYs[log.floor];
+                ctx.fillStyle = '#4a3222';
+                ctx.fillRect(log.x - 16, y - 22, 32, 22);
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('📜', log.x, y - 26);
+                if (!log.read) {
+                    ctx.fillStyle = '#ffd166';
+                    ctx.font = 'bold 13px sans-serif';
+                    ctx.fillText('!', log.x + 14, y - 34);
+                }
+            }
+
+            // Alkatrészek
+            for (const pt of state.parts) {
+                if (pt.collected) continue;
+                const y = tower.floorYs[pt.floor];
+                ctx.fillStyle = 'rgba(200, 138, 54, 0.25)';
+                ctx.beginPath();
+                ctx.arc(pt.x, y - 16, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(pt.name.split(' ')[0], pt.x, y - 10);
+            }
+
+            // 8. Játékos (Toronyőr)
+            const p = state.player;
+            const py = tower.floorYs[p.floor];
+            const bob = Math.abs(Math.sin(p.step)) * 2;
+
+            // Esőkabátos test
+            ctx.fillStyle = '#c88a36';
+            ctx.beginPath();
+            ctx.roundRect(p.x - 10, py - 34 - bob, 20, 26, 5);
+            ctx.fill();
+            ctx.strokeStyle = '#0b1912';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Fej és vihar-kalap
+            ctx.fillStyle = '#f4d5b8';
+            ctx.beginPath();
+            ctx.arc(p.x, py - 42 - bob, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1e3529';
+            ctx.beginPath();
+            ctx.ellipse(p.x, py - 47 - bob, 13, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kézi lámpás fénye a játékosnál
+            const handX = p.dir === 'right' ? p.x + 13 : p.x - 13;
+            ctx.fillStyle = 'rgba(255, 220, 120, 0.28)';
+            ctx.beginPath();
+            ctx.arc(handX, py - 20 - bob, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.arc(handX, py - 20 - bob, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 9. Zuogó eső a legfelső rétegen
+            ctx.strokeStyle = 'rgba(170, 210, 235, 0.35)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            for (const r of raindrops) {
+                ctx.moveTo(r.x, r.y);
+                ctx.lineTo(r.x - 3, r.y + r.len);
+            }
+            ctx.stroke();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        updateHUD();
+        loop();
+    </script>
+</body>
+</html>

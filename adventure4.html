@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Völgyi Futár Kalandja</title>
+    <style>
+        :root {
+            --bg-dark: #0b1912;
+            --panel-bg: #1e3529;
+            --card-bg: #2c4c3b;
+            --gold: #c88a36;
+            --gold-hover: #e0a34c;
+            --text-light: #f4ece1;
+            --text-muted: #e6d5b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Felső sáv */
+        .top-bar {
+            width: 100%;
+            background-color: var(--panel-bg);
+            border-bottom: 3px solid var(--gold);
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .btn-gold {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-gold:hover {
+            background-color: var(--gold-hover);
+        }
+
+        .btn-gold:active {
+            transform: scale(0.97);
+        }
+
+        /* Fő játéktér */
+        .game-wrapper {
+            width: 100%;
+            max-width: 1020px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            border: 3px solid var(--gold);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7);
+            background-color: #162a20;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+        }
+
+        .zone-banner {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background-color: rgba(11, 25, 18, 0.85);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            pointer-events: none;
+        }
+
+        .hint-pill {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(11, 25, 18, 0.9);
+            border: 2px solid var(--gold);
+            color: var(--text-light);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            pointer-events: none;
+            display: none;
+            white-space: nowrap;
+        }
+
+        /* Alsó irányítás és infó */
+        .controls-bar {
+            width: 100%;
+            max-width: 960px;
+            background-color: var(--card-bg);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+        }
+
+        .mobile-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .dpad-btn {
+            width: 42px;
+            height: 42px;
+            background-color: var(--bg-dark);
+            border: 2px solid var(--gold);
+            color: var(--text-muted);
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+        }
+
+        /* Modális ablakok */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(5, 12, 8, 0.82);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            z-index: 100;
+        }
+
+        .modal-box {
+            background-color: var(--card-bg);
+            border: 3px solid var(--gold);
+            border-radius: 14px;
+            max-width: 560px;
+            width: 100%;
+            padding: 22px;
+            color: var(--text-light);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+            max-height: 88vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            color: var(--text-muted);
+            font-size: 1.35rem;
+        }
+
+        .letter-paper {
+            background-color: #f4e8cf;
+            color: #2b1d0e;
+            border: 2px dashed #8c5a2b;
+            border-radius: 8px;
+            padding: 14px;
+            margin: 12px 0;
+            font-style: italic;
+            line-height: 1.5;
+        }
+
+        .npc-speech {
+            background-color: rgba(11, 25, 18, 0.65);
+            border-left: 4px solid var(--gold);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .task-item {
+            background-color: rgba(11, 25, 18, 0.6);
+            border: 1px solid var(--gold);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .task-done {
+            opacity: 0.7;
+            border-color: #5cb85c;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-bar">
+        <div class="game-title">📯 Völgyi Futár Kalandja</div>
+        <div class="stats-bar">
+            <div class="stat-badge" id="stat-letters">✉️ Levelek: 0 / 5</div>
+            <div class="stat-badge" id="stat-bridges">🌉 Hidak: 0 / 2</div>
+            <div class="stat-badge" id="stat-secrets">🌿 Titkos ösvények: 0 / 2</div>
+            <button class="btn-gold" onclick="openLogbook()">📖 Postástáska</button>
+            <a href="index.html" class="btn-gold">⬅ Vissza</a>
+        </div>
+    </header>
+
+    <main class="game-wrapper">
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="960" height="540"></canvas>
+            <div class="zone-banner" id="zoneBanner">🌸 Hajnali-völgy</div>
+            <div class="hint-pill" id="hintPill">Nyomj E-t vagy kattints a interakcióhoz!</div>
+        </div>
+
+        <div class="controls-bar">
+            <div>
+                <strong>Irányítás:</strong> WASD / Nyilak vagy kattintás a térképre • <strong>E / Szóköz:</strong> Beszélgetés, hídjavítás, gyűjtés
+            </div>
+            <div class="mobile-controls">
+                <button class="dpad-btn" onmousedown="setKey('ArrowLeft',true)" onmouseup="setKey('ArrowLeft',false)" ontouchstart="setKey('ArrowLeft',true)" ontouchend="setKey('ArrowLeft',false)">◀</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowUp',true)" onmouseup="setKey('ArrowUp',false)" ontouchstart="setKey('ArrowUp',true)" ontouchend="setKey('ArrowUp',false)">▲</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowDown',true)" onmouseup="setKey('ArrowDown',false)" ontouchstart="setKey('ArrowDown',true)" ontouchend="setKey('ArrowDown',false)">▼</button>
+                <button class="dpad-btn" onmousedown="setKey('ArrowRight',true)" onmouseup="setKey('ArrowRight',false)" ontouchstart="setKey('ArrowRight',true)" ontouchend="setKey('ArrowRight',false)">▶</button>
+                <button class="btn-gold" onclick="interact()">Akció (E)</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modális ablak -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">Cím</h2>
+                <button class="btn-gold" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modalBody"></div>
+            <div class="modal-actions" id="modalActions">
+                <button class="btn-gold" onclick="closeModal()">Rendben</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Játék állapot
+        const state = {
+            player: { x: 140, y: 1220, r: 16, speed: 3.4, targetX: null, targetY: null, dir: 'right', step: 0 },
+            camera: { x: 0, y: 860 },
+            worldW: 1600,
+            worldH: 1400,
+            keys: {},
+            inventory: {
+                planks: false,
+                rope: false,
+                beams: false,
+                iron: false
+            },
+            bridges: [
+                {
+                    id: 'bridge1',
+                    name: 'Patakparti Öreg Fahíd',
+                    x: 680, y: 1010, w: 120, h: 60,
+                    repaired: false,
+                    reqText: 'Szükséges: 🪵 Tölgyfa deszkák és 🪢 Erős kenderkötél',
+                    canRepair: () => state.inventory.planks && state.inventory.rope
+                },
+                {
+                    id: 'bridge2',
+                    name: 'Szurdok Függőhíd',
+                    x: 840, y: 550, w: 130, h: 60,
+                    repaired: false,
+                    reqText: 'Szükséges: 🌲 Fenyőgerendák és 🔩 Kovácsolt vasveret',
+                    canRepair: () => state.inventory.beams && state.inventory.iron
+                }
+            ],
+            items: [
+                { id: 'planks', name: '🪵 Tölgyfa deszkák', x: 430, y: 1240, collected: false, desc: 'Masszív, száraz tölgyfa deszkák a fűrészbak mellett.' },
+                { id: 'rope', name: '🪢 Erős kenderkötél', x: 240, y: 970, collected: false, desc: 'Vastag, fonott kötél a pajta tornácáról.' },
+                { id: 'beams', name: '🌲 Fenyőgerendák', x: 350, y: 740, collected: false, desc: 'Gyantás, erős fenyőgerendák az erdőszélről.' },
+                { id: 'iron', name: '🔩 Kovácsolt vasveret', x: 1280, y: 760, collected: false, desc: 'Rozsdamentes vaspántok és szegek a régi bányakunyhónál.' }
+            ],
+            secrets: [
+                {
+                    id: 'secret1',
+                    name: 'Vízesés Mögötti Ösvény',
+                    x: 1420, y: 950,
+                    found: false,
+                    badge: '🥉 Bronz Postakürt',
+                    story: 'A zubogó vízesés párafüggönye mögött egy mohával borított kőlépcsőre bukkantál! A sziklamélyedésben egy régi postás-jelvény csillog.'
+                },
+                {
+                    id: 'secret2',
+                    name: 'Ősfenyves Titkos Átjáró',
+                    x: 210, y: 430,
+                    found: false,
+                    badge: '🥇 Arany Postakürt',
+                    story: 'A sűrű fenyőágakat félrehajtva megtaláltad a hegyi pásztorok elfeledett ösvényét, amely közvetlenül a magaslatra vezet!'
+                }
+            ],
+            npcs: [
+                {
+                    id: 'marta',
+                    name: 'Márta néni',
+                    role: 'Virágárus • Hajnali-völgy',
+                    x: 340, y: 1150,
+                    color: '#d96b8a',
+                    delivered: false,
+                    letterTitle: 'Levél a városi unokától',
+                    letterText: '„Drága Nagyi! Jövő vasárnap megérkezünk a reggeli vonattal, és viszünk friss mézeskalácsot is. Ölel: Anna”',
+                    thanksText: '„Jaj, de rég vártam ezt a hírt! Köszönöm, fiam! Ha a patakon túlra mész, a régi fahídhoz deszkát a farakásnál, kötelet pedig az északi pajtánál találsz.”'
+                },
+                {
+                    id: 'benedek',
+                    name: 'Benedek bácsi',
+                    role: 'Méhész • Túlparti Rét',
+                    x: 1120, y: 1090,
+                    color: '#e09f3e',
+                    delivered: false,
+                    letterTitle: 'Méhészeti szaklap és csomag',
+                    letterText: '„Tisztelt Benedek úr! Mellékeljük az idei akácméz-verseny aranyérmét és az elismerő oklevelet!”',
+                    thanksText: '„Hát megjött az oklevél! Ezt megünnepeljük! Hallottam, hogy a vízesés mögött van egy rejtett ösvény – nézz be mögé, ha arra jársz!”'
+                },
+                {
+                    id: 'lilla',
+                    name: 'Lilla',
+                    role: 'Madárleső • Fenyves-szurdok',
+                    x: 620, y: 730,
+                    color: '#5aa9e6',
+                    delivered: false,
+                    letterTitle: 'Távcső-lencse és madárhatározó',
+                    letterText: '„Kedves Lilla! Megérkezett a megrendelt kristálylencse, ezzel már a szirti sasokat is tisztán láthatod.”',
+                    thanksText: '„Csodás! Végre láthatom a Felhőleső-csúcs sasait! A szurdok hídjához keleten, a régi kunyhónál találsz vasveretet, nyugaton pedig gerendákat.”'
+                },
+                {
+                    id: 'gaspar',
+                    name: 'Gáspár',
+                    role: 'Kőfaragó • Sziklás-bérc',
+                    x: 1240, y: 410,
+                    color: '#8d99ae',
+                    delivered: false,
+                    letterTitle: 'Tervrajzok a kilátóhoz',
+                    letterText: '„Gáspár mester! A völgy tanácsa jóváhagyta a kőkilátó tervét, indulhat a faragás!”',
+                    thanksText: '„Remek hír, már készül is a vésőm! Már csak egyetlen leveled maradt hátra: Ignác atya várja fent a havas Felhőleső-csúcson!”'
+                },
+                {
+                    id: 'ignac',
+                    name: 'Ignác atya',
+                    role: 'Csúcsi Remete • Felhőleső-csúcs',
+                    x: 780, y: 150,
+                    color: '#f4f1de',
+                    delivered: false,
+                    letterTitle: 'A Völgy Lakóinak Közös Üzenete',
+                    letterText: '„Kedves Ignác atya! Köszönjük, hogy minden este meggyújtod a csúcsi lámpást, amely hazavezeti a vándorokat. Szeretettel: A Völgy népe”',
+                    thanksText: '„Milyen melegség tölti el a szívemet itt a felhők felett! Igazi hős vagy, völgyi futár, hogy minden egyes levelet elhoztál!”'
+                }
+            ],
+            modalOpen: false,
+            victoryShown: false
+        };
+
+        // Sziklák / akadályok a terepen
+        const obstacles = [
+            // Patak (alsó folyószakasz, csak a 1. hídon átjárható)
+            { x: 0, y: 1015, w: 680, h: 48, type: 'water' },
+            { x: 800, y: 1015, w: 800, h: 48, type: 'water' },
+            // Szurdok szakadék (csak a 2. hídon és a titkos ösvényen átjárható)
+            { x: 0, y: 555, w: 170, h: 48, type: 'chasm' },
+            { x: 255, y: 555, w: 585, h: 48, type: 'chasm' },
+            { x: 970, y: 555, w: 630, h: 48, type: 'chasm' },
+            // Dekoratív sziklafalak
+            { x: 480, y: 840, w: 140, h: 55, type: 'rock' },
+            { x: 980, y: 820, w: 160, h: 55, type: 'rock' },
+            { x: 450, y: 310, w: 180, h: 55, type: 'rock' },
+            { x: 960, y: 290, w: 180, h: 55, type: 'rock' }
+        ];
+
+        // Dekor fák generálása
+        const trees = [];
+        for (let i = 0; i < 65; i++) {
+            const tx = (i * 239) % 1520 + 40;
+            const ty = (i * 173) % 1300 + 50;
+            // Ne kerüljön út vagy híd közepére
+            const nearWater = (ty > 970 && ty < 1100) || (ty > 510 && ty < 640);
+            const nearStart = Math.hypot(tx - 140, ty - 1220) < 90;
+            if (!nearWater && !nearStart) {
+                trees.push({ x: tx, y: ty, size: 18 + (i % 10) });
+            }
+        }
+
+        function setKey(k, val) {
+            state.keys[k] = val;
+            if (val) {
+                state.player.targetX = null;
+                state.player.targetY = null;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (state.modalOpen) {
+                if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+                    closeModal();
+                }
+                return;
+            }
+            state.keys[e.key.toLowerCase()] = true;
+            state.keys[e.key] = true;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(e.key) ||
+                ['w', 'a', 's', 'd'].includes(e.key.toLowerCase())) {
+                state.player.targetX = null;
+                state.player.targetY = null;
+            }
+            if (e.key.toLowerCase() === 'e' || e.key === ' ') {
+                e.preventDefault();
+                interact();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.key.toLowerCase()] = false;
+            state.keys[e.key] = false;
+        });
+
+        canvas.addEventListener('click', (e) => {
+            if (state.modalOpen) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX + state.camera.x;
+            const clickY = (e.clientY - rect.top) * scaleY + state.camera.y;
+
+            // Ha közel kattintott interaktív elemhez, lépjen oda és lépjen interakcióba
+            const nearObj = findInteractableAt(clickX, clickY, 45);
+            if (nearObj && Math.hypot(state.player.x - clickX, state.player.y - clickY) < 75) {
+                interact();
+                return;
+            }
+            state.player.targetX = Math.max(25, Math.min(state.worldW - 25, clickX));
+            state.player.targetY = Math.max(25, Math.min(state.worldH - 25, clickY));
+        });
+
+        function canMoveTo(nx, ny) {
+            if (nx < 20 || nx > state.worldW - 20 || ny < 20 || ny > state.worldH - 20) return false;
+            const r = state.player.r - 4;
+
+            for (const obs of obstacles) {
+                if (nx + r > obs.x && nx - r < obs.x + obs.w &&
+                    ny + r > obs.y && ny - r < obs.y + obs.h) {
+                    return false;
+                }
+            }
+
+            for (const b of state.bridges) {
+                if (!b.repaired) {
+                    if (nx + r > b.x && nx - r < b.x + b.w &&
+                        ny + r > b.y + 5 && ny - r < b.y + b.h - 5) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function findNearestInteractable(maxDist = 68) {
+            const p = state.player;
+            let best = null;
+            let bestDist = maxDist;
+
+            for (const item of state.items) {
+                if (item.collected) continue;
+                const d = Math.hypot(p.x - item.x, p.y - item.y);
+                if (d < bestDist) { bestDist = d; best = { type: 'item', data: item }; }
+            }
+
+            for (const b of state.bridges) {
+                if (b.repaired) continue;
+                const bx = b.x + b.w / 2;
+                const by = b.y + b.h / 2;
+                const d = Math.hypot(p.x - bx, p.y - by);
+                if (d < maxDist + 22) { bestDist = d; best = { type: 'bridge', data: b }; }
+            }
+
+            for (const npc of state.npcs) {
+                const d = Math.hypot(p.x - npc.x, p.y - npc.y);
+                if (d < bestDist) { bestDist = d; best = { type: 'npc', data: npc }; }
+            }
+
+            for (const sec of state.secrets) {
+                const d = Math.hypot(p.x - sec.x, p.y - sec.y);
+                if (d < bestDist) { bestDist = d; best = { type: 'secret', data: sec }; }
+            }
+
+            return best;
+        }
+
+        function findInteractableAt(x, y, radius) {
+            for (const npc of state.npcs) if (Math.hypot(x - npc.x, y - npc.y) < radius) return npc;
+            for (const item of state.items) if (!item.collected && Math.hypot(x - item.x, y - item.y) < radius) return item;
+            for (const b of state.bridges) if (!b.repaired && Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2)) < radius + 25) return b;
+            for (const s of state.secrets) if (Math.hypot(x - s.x, y - s.y) < radius) return s;
+            return null;
+        }
+
+        function interact() {
+            if (state.modalOpen) return;
+            const target = findNearestInteractable();
+            if (!target) return;
+
+            if (target.type === 'item') {
+                const item = target.data;
+                item.collected = true;
+                state.inventory[item.id] = true;
+                showModal(
+                    `Alapanyag megtalálva: ${item.name}`,
+                    `<div class="npc-speech">${item.desc}</div><p>Eltetted a postástáskádba. Most már felhasználhatod a megfelelő fahíd megjavításához!</p>`
+                );
+            } else if (target.type === 'bridge') {
+                const b = target.data;
+                if (b.canRepair()) {
+                    b.repaired = true;
+                    updateHUD();
+                    showModal(
+                        `🌉 ${b.name} megjavítva!`,
+                        `<div class="npc-speech">Ügyesen helyére illesztetted az új faelemeket és szorosra húztad a kötéseket. A híd újra biztonságos és átjárható!</div>`
+                    );
+                } else {
+                    showModal(
+                        `⚠️ Sérült híd: ${b.name}`,
+                        `<div class="npc-speech">A híd deszkái elkorhadtak, így jelenleg nem lehet átkelni rajta.</div><p><strong>${b.reqText}</strong></p>`
+                    );
+                }
+            } else if (target.type === 'secret') {
+                const sec = target.data;
+                const firstTime = !sec.found;
+                sec.found = true;
+                updateHUD();
+                showModal(
+                    `🌿 Rejtett ösvény: ${sec.name}`,
+                    `<div class="npc-speech">${sec.story}</div><p><strong>Megszerzett emlék:</strong> ${sec.badge}</p>`,
+                    firstTime
+                );
+            } else if (target.type === 'npc') {
+                const npc = target.data;
+                const firstDelivery = !npc.delivered;
+                npc.delivered = true;
+                updateHUD();
+                showModal(
+                    `✉️ Kézbesítve: ${npc.name}`,
+                    `<p style="color:#e6d5b8; margin-bottom:8px;"><strong>${npc.role}</strong></p>
+                     <div class="letter-paper"><strong>${npc.letterTitle}</strong><br>${npc.letterText}</div>
+                     <div class="npc-speech">${npc.thanksText}</div>`,
+                    firstDelivery
+                );
+            }
+        }
+
+        function showModal(title, htmlBody, checkWinAfter = false) {
+            state.modalOpen = true;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalBody').innerHTML = htmlBody;
+            document.getElementById('modalActions').innerHTML =
+                `<button class="btn-gold" onclick="closeModal(${checkWinAfter})">Tovább a völgybe</button>`;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        function closeModal(checkWin = false) {
+            state.modalOpen = false;
+            document.getElementById('modalOverlay').style.display = 'none';
+            if (checkWin) {
+                const deliveredCount = state.npcs.filter(n => n.delivered).length;
+                if (deliveredCount === state.npcs.length && !state.victoryShown) {
+                    state.victoryShown = true;
+                    setTimeout(() => {
+                        showModal(
+                            '🏆 Gratulálunk, Mesterfutár!',
+                            `<div class="npc-speech">Minden egyes levelet eljuttattál a Hajnali-völgytől egészen a havas Felhőleső-csúcsig! A völgy lakói hálásak a kitartásodért.</div>
+                             <p><strong>Teljesített küldetések:</strong></p>
+                             <ul style="margin: 10px 0 10px 20px; line-height:1.6;">
+                                <li>Kézbesített levelek: ${deliveredCount} / 5</li>
+                                <li>Megjavított fahidak: ${state.bridges.filter(b => b.repaired).length} / 2</li>
+                                <li>Felfedezett titkos ösvények: ${state.secrets.filter(s => s.found).length} / 2</li>
+                             </ul>
+                             <p>Ha még nem fedezted fel az összes titkos ösvényt, nyugodtan folytathatod a sétát!</p>`
+                        );
+                    }, 200);
+                }
+            }
+        }
+
+        function openLogbook() {
+            const lettersHtml = state.npcs.map(n => `
+                <div class="task-item ${n.delivered ? 'task-done' : ''}">
+                    <div>
+                        <strong>${n.name}</strong> <span style="font-size:0.85rem; color:#e6d5b8;">(${n.role})</span><br>
+                        <span style="font-size:0.88rem;">${n.letterTitle}</span>
+                    </div>
+                    <div>${n.delivered ? '✅ Kézbesítve' : '✉️ Táskában'}</div>
+                </div>
+            `).join('');
+
+            const itemsHtml = state.items.map(i => `
+                <span class="stat-badge" style="display:inline-block; margin:3px; opacity:${i.collected ? 1 : 0.45};">
+                    ${i.name} ${i.collected ? '✔' : '(hiányzik)'}
+                </span>
+            `).join('');
+
+            showModal(
+                '📖 Postástáska és Útinapló',
+                `<p style="margin-bottom:8px; color:#e6d5b8;"><strong>Címzettek listája:</strong></p>
+                 ${lettersHtml}
+                 <p style="margin:12px 0 6px; color:#e6d5b8;"><strong>Gyűjtött hídjavító anyagok:</strong></p>
+                 <div>${itemsHtml}</div>`
+            );
+        }
+
+        function updateHUD() {
+            const delivered = state.npcs.filter(n => n.delivered).length;
+            const repaired = state.bridges.filter(b => b.repaired).length;
+            const secrets = state.secrets.filter(s => s.found).length;
+
+            document.getElementById('stat-letters').textContent = `✉️ Levelek: ${delivered} / 5`;
+            document.getElementById('stat-bridges').textContent = `🌉 Hidak: ${repaired} / 2`;
+            document.getElementById('stat-secrets').textContent = `🌿 Titkos ösvények: ${secrets} / 2`;
+        }
+
+        function update() {
+            if (state.modalOpen) return;
+
+            let dx = 0;
+            let dy = 0;
+
+            if (state.keys['ArrowLeft'] || state.keys['a']) dx -= 1;
+            if (state.keys['ArrowRight'] || state.keys['d']) dx += 1;
+            if (state.keys['ArrowUp'] || state.keys['w']) dy -= 1;
+            if (state.keys['ArrowDown'] || state.keys['s']) dy += 1;
+
+            if (dx === 0 && dy === 0 && state.player.targetX !== null) {
+                const tx = state.player.targetX - state.player.x;
+                const ty = state.player.targetY - state.player.y;
+                const dist = Math.hypot(tx, ty);
+                if (dist > 5) {
+                    dx = tx / dist;
+                    dy = ty / dist;
+                } else {
+                    state.player.targetX = null;
+                    state.player.targetY = null;
+                }
+            } else if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+            }
+
+            if (dx !== 0 || dy !== 0) {
+                if (Math.abs(dx) > 0.1) state.player.dir = dx > 0 ? 'right' : 'left';
+                state.player.step += 0.18;
+
+                const nextX = state.player.x + dx * state.player.speed;
+                const nextY = state.player.y + dy * state.player.speed;
+
+                if (canMoveTo(nextX, state.player.y)) state.player.x = nextX;
+                if (canMoveTo(state.player.x, nextY)) state.player.y = nextY;
+            }
+
+            // Kamera követés
+            state.camera.x = Math.max(0, Math.min(state.worldW - canvas.width, state.player.x - canvas.width / 2));
+            state.camera.y = Math.max(0, Math.min(state.worldH - canvas.height, state.player.y - canvas.height / 2));
+
+            // Tájzóna kiírása
+            const zb = document.getElementById('zoneBanner');
+            if (state.player.y > 1030) zb.textContent = '🌸 Hajnali-völgy (Falu)';
+            else if (state.player.y > 580) zb.textContent = '🌲 Fenyves-szurdok';
+            else if (state.player.y > 260) zb.textContent = '⛰️ Sziklás-bérc';
+            else zb.textContent = '❄️ Felhőleső-csúcs';
+
+            // Interakciós tipp
+            const near = findNearestInteractable();
+            const hint = document.getElementById('hintPill');
+            if (near) {
+                hint.style.display = 'block';
+                if (near.type === 'item') hint.textContent = `[E] Felvétel: ${near.data.name}`;
+                else if (near.type === 'bridge') hint.textContent = `[E] Vizsgálat / Javítás: ${near.data.name}`;
+                else if (near.type === 'npc') hint.textContent = `[E] Beszélgetés / Levél: ${near.data.name}`;
+                else if (near.type === 'secret') hint.textContent = `[E] Felfedezés: ${near.data.name}`;
+            } else {
+                hint.style.display = 'none';
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(-state.camera.x, -state.camera.y);
+
+            // 1. Tájzónák háttere
+            // Felhőleső-csúcs (havas)
+            ctx.fillStyle = '#dce6ec';
+            ctx.fillRect(0, 0, state.worldW, 270);
+            // Sziklás-bérc
+            ctx.fillStyle = '#5c6b63';
+            ctx.fillRect(0, 270, state.worldW, 310);
+            // Fenyves-szurdok
+            ctx.fillStyle = '#264d36';
+            ctx.fillRect(0, 580, state.worldW, 450);
+            // Hajnali-völgy
+            ctx.fillStyle = '#3b7345';
+            ctx.fillRect(0, 1030, state.worldW, 370);
+
+            // Zónák közötti lágy átmenetek
+            const grad1 = ctx.createLinearGradient(0, 240, 0, 300);
+            grad1.addColorStop(0, '#dce6ec');
+            grad1.addColorStop(1, '#5c6b63');
+            ctx.fillStyle = grad1;
+            ctx.fillRect(0, 240, state.worldW, 60);
+
+            // 2. Kanyargós földutak
+            ctx.strokeStyle = '#b59363';
+            ctx.lineWidth = 34;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(140, 1220);
+            ctx.lineTo(340, 1150);
+            ctx.lineTo(740, 1150);
+            ctx.lineTo(740, 950);
+            ctx.lineTo(1120, 1090);
+            ctx.moveTo(740, 950);
+            ctx.lineTo(620, 730);
+            ctx.lineTo(905, 730);
+            ctx.lineTo(905, 450);
+            ctx.lineTo(1240, 410);
+            ctx.moveTo(905, 450);
+            ctx.lineTo(780, 150);
+            ctx.stroke();
+
+            // Titkos ösvények halvány szaggatott vonala
+            ctx.save();
+            ctx.setLineDash([8, 10]);
+            ctx.strokeStyle = 'rgba(200, 138, 54, 0.45)';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(210, 680);
+            ctx.lineTo(210, 430);
+            ctx.lineTo(450, 430);
+            ctx.moveTo(1180, 1080);
+            ctx.lineTo(1420, 950);
+            ctx.stroke();
+            ctx.restore();
+
+            // 3. Akadályok (patak, szurdok, sziklák)
+            for (const obs of obstacles) {
+                if (obs.type === 'water') {
+                    ctx.fillStyle = '#2d8bb8';
+                    ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+                    ctx.fillRect(obs.x, obs.y + 10, obs.w, 6);
+                } else if (obs.type === 'chasm') {
+                    ctx.fillStyle = '#141c18';
+                    ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                    ctx.strokeStyle = '#36453e';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+                } else {
+                    ctx.fillStyle = '#434d48';
+                    ctx.beginPath();
+                    ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 14);
+                    ctx.fill();
+                }
+            }
+
+            // Vízesés dekoráció a jobb szélen
+            ctx.fillStyle = '#4fb3e8';
+            ctx.fillRect(1400, 860, 45, 165);
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.fillRect(1410, 860, 10, 165);
+
+            // 4. Hidak
+            for (const b of state.bridges) {
+                if (b.repaired) {
+                    ctx.fillStyle = '#8c5828';
+                    ctx.fillRect(b.x, b.y, b.w, b.h);
+                    ctx.strokeStyle = '#c88a36';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(b.x, b.y, b.w, b.h);
+                    // Deszkák vonalai
+                    ctx.beginPath();
+                    for (let px = b.x + 15; px < b.x + b.w; px += 18) {
+                        ctx.moveTo(px, b.y);
+                        ctx.lineTo(px, b.y + b.h);
+                    }
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = 'rgba(20, 28, 24, 0.85)';
+                    ctx.fillRect(b.x, b.y, b.w, b.h);
+                    ctx.setLineDash([6, 6]);
+                    ctx.strokeStyle = '#e06d53';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(b.x, b.y, b.w, b.h);
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = '#f4ece1';
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⚠️ Sérült híd', b.x + b.w / 2, b.y + b.h / 2 + 4);
+                }
+            }
+
+            // 5. Titkos ösvény jelzők
+            for (const sec of state.secrets) {
+                ctx.fillStyle = sec.found ? '#c88a36' : 'rgba(200, 138, 54, 0.7)';
+                ctx.beginPath();
+                ctx.arc(sec.x, sec.y, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#0b1912';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(sec.found ? '★' : '?', sec.x, sec.y + 5);
+            }
+
+            // 6. Gyűjthető alapanyagok
+            for (const item of state.items) {
+                if (item.collected) continue;
+                ctx.fillStyle = '#0b1912';
+                ctx.beginPath();
+                ctx.arc(item.x, item.y, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.font = '18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(item.name.split(' ')[0], item.x, item.y + 6);
+            }
+
+            // 7. Lakók (NPC-k) és kis házaik
+            for (const npc of state.npcs) {
+                // Kis kunyhó mögöttük
+                ctx.fillStyle = '#6e472b';
+                ctx.fillRect(npc.x - 24, npc.y - 54, 48, 30);
+                ctx.fillStyle = '#9e2a2b';
+                ctx.beginPath();
+                ctx.moveTo(npc.x - 30, npc.y - 54);
+                ctx.lineTo(npc.x, npc.y - 76);
+                ctx.lineTo(npc.x + 30, npc.y - 54);
+                ctx.closePath();
+                ctx.fill();
+
+                // Karakter
+                ctx.fillStyle = npc.color;
+                ctx.beginPath();
+                ctx.arc(npc.x, npc.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0b1912';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Név és levél jelző
+                ctx.fillStyle = 'rgba(11, 25, 18, 0.85)';
+                ctx.fillRect(npc.x - 48, npc.y + 18, 96, 18);
+                ctx.fillStyle = '#f4ece1';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(npc.name, npc.x, npc.y + 30);
+
+                if (!npc.delivered) {
+                    ctx.fillStyle = '#c88a36';
+                    ctx.font = 'bold 15px sans-serif';
+                    ctx.fillText('✉️!', npc.x, npc.y - 20);
+                }
+            }
+
+            // 8. Célpont jelző ha kattintással mozog
+            if (state.player.targetX !== null) {
+                ctx.strokeStyle = '#c88a36';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(state.player.targetX, state.player.targetY, 10, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // 9. Játékos (Postás)
+            const p = state.player;
+            const bob = Math.sin(p.step) * 2;
+            // Árnyék
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y + 14, 13, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Test
+            ctx.fillStyle = '#1f4e78';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y + bob, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f4ece1';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Postástáska
+            ctx.fillStyle = '#c88a36';
+            ctx.fillRect(p.x - 10, p.y - 2 + bob, 20, 9);
+
+            // Postássapka
+            ctx.fillStyle = '#c88a36';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y - 12 + bob, 9, Math.PI, 0);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        updateHUD();
+        loop();
+    </script>
+</body>
+</html>
