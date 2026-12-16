@@ -122,3 +122,17 @@ a {
     background-color: #8B5CF6;
     border-color: #F8FAFC;
 }
+
+.card.uj-szin {
+    background-color: #b8e6ff;
+    color: #123456;
+    transition: 0.4s;
+}
+
+.card.uj-szin .card-title {
+    color: #123456;
+}
+
+.card.uj-szin .card-text {
+    color: #123456;
+}

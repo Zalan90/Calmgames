@@ -238,3 +238,11 @@ function randomjatek4() {
 
 randomjatek4();
 
+
+function kartyaSzinValtas() {
+    const kartyak = document.querySelectorAll(".card");
+
+    kartyak.forEach(function(kartya) {
+        kartya.classList.toggle("uj-szin");
+    });
+}
