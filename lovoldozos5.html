@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Éjszakai Őrjárat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --night-deep: #050914;
+            --night-mid: #0b1426;
+            --amber-glow: #fbbf24;
+            --cyan-beacon: #22d3ee;
+            --emerald-safe: #34d399;
+            --alert-red: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--night-deep);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #f1f5f9;
+            touch-action: none;
+        }
+
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        #game-root {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .glass-panel {
+            background: rgba(8, 15, 29, 0.82);
+            border: 1px solid rgba(125, 211, 252, 0.24);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-gold {
+            background: linear-gradient(180deg, #fcd34d 0%, #d97706 100%);
+            color: #090d16;
+            border: 1px solid #fef08a;
+            box-shadow: 0 6px 24px rgba(245, 158, 11, 0.35);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(245, 158, 11, 0.52);
+            filter: brightness(1.05);
+        }
+
+        .btn-gold:active {
+            transform: translateY(1px);
+        }
+
+        .btn-ghost {
+            background: rgba(15, 23, 42, 0.78);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            transition: all 0.16s ease;
+        }
+
+        .btn-ghost:hover {
+            border-color: rgba(251, 191, 36, 0.65);
+            color: #fde68a;
+        }
+
+        /* Érintőképernyős irányítópad mobil/tablet nézethez */
+        .touch-pad {
+            position: fixed;
+            bottom: 18px;
+            left: 18px;
+            width: 126px;
+            height: 126px;
+            border-radius: 9999px;
+            background: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(125, 211, 252, 0.28);
+            backdrop-filter: blur(6px);
+            z-index: 20;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .touch-knob {
+            width: 46px;
+            height: 46px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 35% 35%, #fef08a, #d97706);
+            box-shadow: 0 4px 14px rgba(251, 191, 36, 0.45);
+            transform: translate(0px, 0px);
+            transition: transform 0.05s linear;
+        }
+
+        @media (hover: none) and (pointer: coarse) {
+            .touch-pad {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-root">
+        <canvas id="nightCanvas"></canvas>
+
+        <!-- Felső HUD -->
+        <header id="hud-header" class="hidden fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-start justify-between gap-2.5">
+                <!-- Bal: Küldetés és aktuális jelzés -->
+                <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto max-w-md">
+                    <div class="flex items-center gap-2">
+                        <span id="hud-sector" class="text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                            1. ŐRJÁRAT
+                        </span>
+                        <h1 id="hud-mission-name" class="font-display text-sm sm:text-base font-bold text-slate-100">
+                            Ködös Kikötő Átvizsgálása
+                        </h1>
+                    </div>
+                    <p id="hud-directive" class="text-xs text-slate-300 mt-1 flex items-center gap-1.5">
+                        <span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                        <span>Kövesd a fénynyilat az 1. őrhely-bójához!</span>
+                    </p>
+                </div>
+
+                <!-- Közép: Célpontok, Életerő, Riadó -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3 pointer-events-auto">
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[92px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Őrhelyek</div>
+                        <div id="hud-beacons" class="font-display text-base sm:text-lg font-bold text-cyan-300">0 / 3</div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[106px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Életerő</div>
+                        <div id="hud-hp-bars" class="flex items-center justify-center gap-1.5 mt-1">
+                            <span class="hp-seg w-5 h-2.5 rounded-sm bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></span>
+                            <span class="hp-seg w-5 h-2.5 rounded-sm bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></span>
+                            <span class="hp-seg w-5 h-2.5 rounded-sm bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"></span>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[96px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Riadó</div>
+                        <div id="hud-alert" class="font-display text-base sm:text-lg font-bold text-emerald-300">0%</div>
+                    </div>
+                </div>
+
+                <!-- Jobb: Idő, Pontszám, Hang és Újrakezdés -->
+                <div class="flex items-center gap-2 pointer-events-auto">
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[78px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Idő</div>
+                        <div id="hud-time" class="font-display text-base sm:text-lg font-bold text-amber-300">00.0s</div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[84px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Pont</div>
+                        <div id="hud-score" class="font-display text-base sm:text-lg font-bold text-amber-200">0</div>
+                    </div>
+
+                    <button id="btn-sound" title="Hang ki/be" class="glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                        <svg id="svg-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg>
+                        <svg id="svg-sound-off" class="hidden text-rose-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <line x1="23" y1="9" x2="17" y2="15"></line>
+                            <line x1="17" y1="9" x2="23" y2="15"></line>
+                        </svg>
+                    </button>
+
+                    <button id="btn-restart-hud" title="Küldetés újrakezdése (R)" class="glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                            <path d="M3 3v5h5"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Érintőképernyős analóg kar -->
+        <div id="touch-pad" class="touch-pad">
+            <div id="touch-knob" class="touch-knob"></div>
+        </div>
+
+        <!-- Alsó rövid súgócsík -->
+        <footer id="hud-footer" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+            <div class="glass-panel rounded-full px-4 py-1.5 text-[11px] sm:text-xs text-slate-300 flex items-center gap-3 whitespace-nowrap">
+                <span><strong class="text-amber-300">WASD / Nyilak</strong>: Kormányzás</span>
+                <span class="text-slate-600">•</span>
+                <span><strong class="text-amber-300">SHIFT</strong>: Csendes siklás / Gyorsítás</span>
+                <span class="text-slate-600">•</span>
+                <span><strong class="text-amber-300">R</strong>: Újra</span>
+            </div>
+        </footer>
+
+        <!-- Kezdőképernyő -->
+        <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#040812]/80 via-[#071124]/88 to-[#03060d]/95 backdrop-blur-sm">
+            <div class="glass-panel rounded-3xl max-w-xl w-full p-7 sm:p-9 text-center border border-amber-400/35">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-semibold uppercase tracking-widest mb-3">
+                    <span>✦</span> Éjszakai Lopakodó Küldetés <span>✦</span>
+                </div>
+
+                <h1 class="font-display text-3xl sm:text-5xl font-black tracking-wide bg-gradient-to-b from-amber-100 via-amber-300 to-amber-600 bg-clip-text text-transparent mb-3">
+                    Éjszakai Őrjárat
+                </h1>
+
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                    Kormányozd az éjszakai őrszem-csónakot a holdfényes, ködös vízi labirintuson át. Kövesd a fénynyilat, aktiváld sorrendben az őrhely-bójákat a szűk átjárók mögött, kerüld el a pásztázó keresőfényeket, és térj vissza épségben a bázisra!
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left mb-7">
+                    <div class="rounded-2xl bg-slate-900/75 border border-cyan-400/20 p-3">
+                        <div class="text-xs font-bold text-cyan-300 mb-0.5">1. Jelzések követése</div>
+                        <p class="text-[11px] text-slate-400 leading-snug">Az arany iránynyíl mindig a következő aktív őrhely-bójára mutat.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/75 border border-amber-400/20 p-3">
+                        <div class="text-xs font-bold text-amber-300 mb-0.5">2. Keresőfények kerülése</div>
+                        <p class="text-[11px] text-slate-400 leading-snug">A pásztázó fénycsóvák növelik a riadószintet és sebzik a hajót.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/75 border border-emerald-400/20 p-3">
+                        <div class="text-xs font-bold text-emerald-300 mb-0.5">3. Visszatérés a bázisra</div>
+                        <p class="text-[11px] text-slate-400 leading-snug">Minden bója aktiválása után irány a zöld báziskikötő!</p>
+                    </div>
+                </div>
+
+                <!-- Pályaválasztó -->
+                <div class="flex flex-wrap justify-center gap-2 mb-6" id="route-selector">
+                    <button data-route="0" class="route-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-amber-400 bg-amber-400/20 text-amber-200 cursor-pointer transition">
+                        I. Ködös Folyótorkolat
+                    </button>
+                    <button data-route="1" class="route-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/60 text-slate-400 cursor-pointer transition">
+                        II. Holdfényes Szoros
+                    </button>
+                    <button data-route="2" class="route-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/60 text-slate-400 cursor-pointer transition">
+                        III. Viharos Őrzóna
+                    </button>
+                </div>
+
+                <button id="btn-start" class="btn-gold font-display font-black text-base sm:text-lg px-8 py-3.5 rounded-2xl cursor-pointer">
+                    ŐRJÁRAT INDÍTÁSA
+                </button>
+            </div>
+        </div>
+
+        <!-- Befejező képernyő (Sikeres küldetés / Hajó sérült / Riadó) -->
+        <div id="end-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#040812]/80 via-[#071124]/90 to-[#03060d]/95 backdrop-blur-sm">
+            <div class="glass-panel rounded-3xl max-w-lg w-full p-7 sm:p-8 text-center border border-amber-400/35">
+                <div id="end-badge" class="inline-block text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30 mb-2">
+                    KÜLDETÉS TELJESÍTVE
+                </div>
+                <h2 id="end-title" class="font-display text-2xl sm:text-4xl font-black text-amber-200 mb-2">
+                    Biztonságban a Bázison!
+                </h2>
+                <p id="end-desc" class="text-slate-300 text-sm mb-6">
+                    Minden őrhely-bóját aktiváltál és épségben visszatértél.
+                </p>
+
+                <div class="grid grid-cols-3 gap-2.5 mb-6">
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Pontszám</div>
+                        <div id="end-score" class="font-display text-xl font-bold text-amber-300">0</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Idő</div>
+                        <div id="end-time" class="font-display text-xl font-bold text-cyan-300">0.0s</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Maradék HP</div>
+                        <div id="end-hp" class="font-display text-xl font-bold text-emerald-300">3/3</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-end-menu" class="btn-ghost font-display font-bold text-sm px-5 py-3 rounded-xl cursor-pointer">
+                        PÁLYAVÁLASZTÓ
+                    </button>
+                    <button id="btn-end-retry" class="btn-gold font-display font-bold text-sm px-6 py-3 rounded-xl cursor-pointer">
+                        ÚJRAKEZDÉS
+                    </button>
+                    <button id="btn-end-next" class="btn-gold font-display font-bold text-sm px-6 py-3 rounded-xl cursor-pointer">
+                        KÖVETKEZŐ ÚTVONAL
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ÉJSZAKAI ŐRJÁRAT
+         * Lopakodó / ügyességi éjszakai őrjárat-játék (WASD / Nyilak / Érintőkar)
+         */
+
+        // --- FINOM WEB AUDIO HANGOK (KÜLSŐ FÁJLOK NÉLKÜL) ---
+        class NightAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            ensureContext() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playBeep(freq = 520, duration = 0.14, type = 'sine', gainVal = 0.14) {
+                if (this.muted) return;
+                this.ensureContext();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + duration);
+
+                gain.gain.setValueAtTime(gainVal, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            }
+
+            playBeaconActivate() {
+                this.playBeep(480, 0.12, 'triangle', 0.16);
+                setTimeout(() => this.playBeep(720, 0.18, 'sine', 0.16), 90);
+            }
+
+            playAlertHit() {
+                this.playBeep(170, 0.24, 'sawtooth', 0.18);
+            }
+
+            playVictory() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                    setTimeout(() => this.playBeep(f, 0.22, 'triangle', 0.15), i * 110);
+                });
+            }
+        }
+
+        const audio = new NightAudio();
+
+        // --- PÁLYADEFINÍCIÓK (NORMALIZÁLT 0..1 KOORDINÁTÁKON, RESZPONZÍV MÉRETEZÉSSEL) ---
+        const ROUTES = [
+            {
+                id: 0,
+                badge: "1. ŐRJÁRAT",
+                name: "Ködös Folyótorkolat",
+                directivePrefix: "Kövesd a fénynyilat az őrhely-bójához!",
+                base: { x: 0.11, y: 0.80, r: 42 },
+                obstacles: [
+                    // Szűk átjárókat formáló kősziklák / zátonyok
+                    { x: 0.26, y: 0.56, w: 0.045, h: 0.44 },
+                    { x: 0.46, y: 0.0,  w: 0.045, h: 0.48 },
+                    { x: 0.66, y: 0.46, w: 0.045, h: 0.54 },
+                    { x: 0.34, y: 0.22, w: 0.08,  h: 0.05 },
+                    { x: 0.54, y: 0.72, w: 0.09,  h: 0.05 }
+                ],
+                beacons: [
+                    { x: 0.18, y: 0.26, r: 22, label: "1" },
+                    { x: 0.56, y: 0.22, r: 22, label: "2" },
+                    { x: 0.84, y: 0.76, r: 22, label: "3" }
+                ],
+                searchlights: [
+                    // Pásztázó keresőfények (mozgó forrás + forgó/lengő fénycsóva)
+                    { x: 0.37, y: 0.65, baseAngle: -Math.PI * 0.5, swing: 0.75, speed: 1.35, length: 240, spread: 0.36, phase: 0 },
+                    { x: 0.58, y: 0.52, baseAngle: Math.PI,        swing: 0.85, speed: 1.55, length: 250, spread: 0.36, phase: 1.7 }
+                ]
+            },
+            {
+                id: 1,
+                badge: "2. ŐRJÁRAT",
+                name: "Holdfényes Szoros",
+                directivePrefix: "Siklózz át a szűk szoroson és aktiváld a 4 bóját!",
+                base: { x: 0.10, y: 0.50, r: 42 },
+                obstacles: [
+                    { x: 0.24, y: 0.0,  w: 0.04,  h: 0.36 },
+                    { x: 0.24, y: 0.64, w: 0.04,  h: 0.36 },
+                    { x: 0.48, y: 0.20, w: 0.045, h: 0.26 },
+                    { x: 0.48, y: 0.56, w: 0.045, h: 0.26 },
+                    { x: 0.72, y: 0.0,  w: 0.04,  h: 0.40 },
+                    { x: 0.72, y: 0.60, w: 0.04,  h: 0.40 }
+                ],
+                beacons: [
+                    { x: 0.37, y: 0.16, r: 21, label: "1" },
+                    { x: 0.37, y: 0.84, r: 21, label: "2" },
+                    { x: 0.61, y: 0.50, r: 21, label: "3" },
+                    { x: 0.88, y: 0.22, r: 21, label: "4" }
+                ],
+                searchlights: [
+                    { x: 0.37, y: 0.50, baseAngle: 0,           swing: 1.25, speed: 1.75, length: 235, spread: 0.34, phase: 0.4 },
+                    { x: 0.61, y: 0.22, baseAngle: Math.PI * 0.5, swing: 0.90, speed: 1.95, length: 245, spread: 0.34, phase: 2.1 },
+                    { x: 0.82, y: 0.75, baseAngle: -Math.PI * 0.75, swing: 0.80, speed: 1.80, length: 230, spread: 0.35, phase: 3.3 }
+                ]
+            },
+            {
+                id: 2,
+                badge: "3. ŐRJÁRAT",
+                name: "Viharos Őrzóna",
+                directivePrefix: "Maradj összpontosított a sűrű őrjárat-fények között!",
+                base: { x: 0.50, y: 0.86, r: 42 },
+                obstacles: [
+                    { x: 0.18, y: 0.32, w: 0.18, h: 0.045 },
+                    { x: 0.64, y: 0.32, w: 0.18, h: 0.045 },
+                    { x: 0.32, y: 0.58, w: 0.36, h: 0.045 },
+                    { x: 0.475, y: 0.0, w: 0.05, h: 0.20 }
+                ],
+                beacons: [
+                    { x: 0.12, y: 0.18, r: 20, label: "1" },
+                    { x: 0.88, y: 0.18, r: 20, label: "2" },
+                    { x: 0.16, y: 0.66, r: 20, label: "3" },
+                    { x: 0.84, y: 0.66, r: 20, label: "4" }
+                ],
+                searchlights: [
+                    { x: 0.50, y: 0.34, baseAngle: Math.PI * 0.5, swing: 1.15, speed: 2.15, length: 260, spread: 0.34, phase: 0 },
+                    { x: 0.26, y: 0.48, baseAngle: 0.2,         swing: 0.95, speed: 2.05, length: 235, spread: 0.33, phase: 1.5 },
+                    { x: 0.74, y: 0.48, baseAngle: Math.PI - 0.2, swing: 0.95, speed: 2.05, length: 235, spread: 0.33, phase: 3.0 },
+                    { x: 0.50, y: 0.14, baseAngle: Math.PI * 0.5, swing: 1.35, speed: 2.30, length: 225, spread: 0.32, phase: 4.2 }
+                ]
+            }
+        ];
+
+        // --- VÁSZON ÉS ÁLLAPOT ---
+        const canvas = document.getElementById('nightCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+
+        const state = {
+            mode: 'menu', // 'menu' | 'playing' | 'ended'
+            selectedRouteIdx: 0,
+            score: 0,
+            elapsed: 0,
+            hp: 3,
+            maxHp: 3,
+            alertLevel: 0, // 0..100
+            invulnTimer: 0,
+            shakeTimer: 0,
+            shakeIntensity: 0,
+            activeBeaconIdx: 0,
+            boat: {
+                x: 100,
+                y: 400,
+                vx: 0,
+                vy: 0,
+                angle: -Math.PI / 2,
+                radius: 15
+            },
+            obstacles: [],
+            beacons: [],
+            searchlights: [],
+            base: { x: 100, y: 400, r: 42 },
+            particles: [],
+            wakeTrail: [],
+            stars: [],
+            fogPuffs: [],
+            keys: {},
+            touchVec: { x: 0, y: 0 }
+        };
+
+        // --- KÖRNYEZETI DEKORÁCIÓ GENERÁLÁSA ---
+        function initAtmosphere() {
+            state.stars = Array.from({ length: 65 }, () => ({
+                x: Math.random(),
+                y: Math.random() * 0.45,
+                r: 0.7 + Math.random() * 1.6,
+                phase: Math.random() * Math.PI * 2
+            }));
+
+            state.fogPuffs = Array.from({ length: 14 }, () => ({
+                x: Math.random() * viewW,
+                y: Math.random() * viewH,
+                r: 90 + Math.random() * 130,
+                vx: 8 + Math.random() * 14,
+                alpha: 0.03 + Math.random() * 0.04
+            }));
+        }
+
+        function buildRouteEntities(routeIdx) {
+            const r = ROUTES[routeIdx];
+            state.base = {
+                x: r.base.x * viewW,
+                y: r.base.y * viewH,
+                r: Math.max(34, Math.min(viewW, viewH) * 0.052)
+            };
+
+            state.obstacles = r.obstacles.map(o => ({
+                x: o.x * viewW,
+                y: o.y * viewH,
+                w: o.w * viewW,
+                h: o.h * viewH
+            }));
+
+            state.beacons = r.beacons.map((b, idx) => ({
+                x: b.x * viewW,
+                y: b.y * viewH,
+                r: b.r,
+                label: b.label,
+                activated: idx < state.activeBeaconIdx
+            }));
+
+            state.searchlights = r.searchlights.map(s => ({
+                x: s.x * viewW,
+                y: s.y * viewH,
+                baseAngle: s.baseAngle,
+                swing: s.swing,
+                speed: s.speed,
+                length: Math.min(viewW, viewH) * 0.34,
+                spread: s.spread,
+                phase: s.phase,
+                currentAngle: s.baseAngle
+            }));
+        }
+
+        function resizeCanvas() {
+            const prevBoatNormX = viewW > 0 ? state.boat.x / viewW : 0.11;
+            const prevBoatNormY = viewH > 0 ? state.boat.y / viewH : 0.80;
+
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            canvas.width = viewW;
+            canvas.height = viewH;
+
+            state.boat.x = prevBoatNormX * viewW;
+            state.boat.y = prevBoatNormY * viewH;
+
+            if (state.mode !== 'menu') {
+                buildRouteEntities(state.selectedRouteIdx);
+            }
+            initAtmosphere();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = viewW;
+        canvas.height = viewH;
+        initAtmosphere();
+
+        // --- KÜLDETÉS INDÍTÁSA ÉS HUD FRISSÍTÉS ---
+        function startMission(routeIdx = state.selectedRouteIdx) {
+            state.selectedRouteIdx = routeIdx;
+            const r = ROUTES[routeIdx];
+
+            state.mode = 'playing';
+            state.score = 0;
+            state.elapsed = 0;
+            state.hp = state.maxHp;
+            state.alertLevel = 0;
+            state.invulnTimer = 0;
+            state.shakeTimer = 0;
+            state.activeBeaconIdx = 0;
+            state.particles = [];
+            state.wakeTrail = [];
+
+            buildRouteEntities(routeIdx);
+            state.boat.x = state.base.x;
+            state.boat.y = state.base.y - 12;
+            state.boat.vx = 0;
+            state.boat.vy = 0;
+            state.boat.angle = -Math.PI / 2;
+
+            document.getElementById('hud-sector').textContent = r.badge;
+            document.getElementById('hud-mission-name').textContent = r.name;
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('hud-header').classList.remove('hidden');
+            document.getElementById('hud-footer').classList.remove('hidden');
+
+            updateHud();
+        }
+
+        function updateHud() {
+            const total = state.beacons.length;
+            const done = state.beacons.filter(b => b.activated).length;
+
+            document.getElementById('hud-beacons').textContent = `${done} / ${total}`;
+            document.getElementById('hud-time').textContent = `${state.elapsed.toFixed(1)}s`;
+            document.getElementById('hud-score').textContent = `${Math.max(0, Math.round(state.score))}`;
+
+            const alertEl = document.getElementById('hud-alert');
+            const alertPct = Math.min(100, Math.round(state.alertLevel));
+            alertEl.textContent = `${alertPct}%`;
+            alertEl.className = 'font-display text-base sm:text-lg font-bold ' + (
+                alertPct >= 70 ? 'text-rose-400' :
+                alertPct >= 35 ? 'text-amber-300' : 'text-emerald-300'
+            );
+
+            const hpEls = document.querySelectorAll('#hud-hp-bars .hp-seg');
+            hpEls.forEach((el, idx) => {
+                if (idx < state.hp) {
+                    el.className = 'hp-seg w-5 h-2.5 rounded-sm bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]';
+                } else {
+                    el.className = 'hp-seg w-5 h-2.5 rounded-sm bg-slate-800 border border-slate-700';
+                }
+            });
+
+            const dirTextEl = document.querySelector('#hud-directive span:last-child');
+            if (done < total) {
+                dirTextEl.textContent = `Iránymutatás: Haladj a(z) ${state.activeBeaconIdx + 1}. őrhely-bójához!`;
+            } else {
+                dirTextEl.textContent = `Minden bója aktív! Térj vissza a zöld báziskikötőbe!`;
+            }
+        }
+
+        // --- ÜTKÖZÉS ÉS KERESŐFÉNY LOGIKA ---
+        function circleRectPush(cx, cy, cr, rect) {
+            const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+            const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+            const dx = cx - closestX;
+            const dy = cy - closestY;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < cr * cr) {
+                const dist = Math.sqrt(distSq) || 0.001;
+                const overlap = cr - dist;
+                return {
+                    hit: true,
+                    px: (dx / dist) * overlap,
+                    py: (dy / dist) * overlap
+                };
+            }
+            return { hit: false, px: 0, py: 0 };
+        }
+
+        function normalizeAngleDiff(a, b) {
+            let diff = a - b;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            return diff;
+        }
+
+        function spawnBurst(x, y, color, count = 16) {
+            for (let i = 0; i < count; i++) {
+                const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+                const spd = 40 + Math.random() * 120;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    r: 2 + Math.random() * 3,
+                    color,
+                    life: 1,
+                    decay: 1.4 + Math.random() * 0.8
+                });
+            }
+        }
+
+        function damageBoat(reasonText) {
+            if (state.invulnTimer > 0 || state.mode !== 'playing') return;
+
+            state.hp = Math.max(0, state.hp - 1);
+            state.invulnTimer = 1.25;
+            state.shakeTimer = 0.28;
+            state.shakeIntensity = 9;
+            state.score = Math.max(0, state.score - 100);
+
+            audio.playAlertHit();
+            spawnBurst(state.boat.x, state.boat.y, '#f87171', 22);
+            updateHud();
+
+            if (state.hp <= 0 || state.alertLevel >= 100) {
+                finishMission(false, reasonText);
+            }
+        }
+
+        function finishMission(success, failReason = "") {
+            state.mode = 'ended';
+            document.getElementById('hud-header').classList.add('hidden');
+            document.getElementById('hud-footer').classList.add('hidden');
+
+            const badge = document.getElementById('end-badge');
+            const title = document.getElementById('end-title');
+            const desc = document.getElementById('end-desc');
+            const nextBtn = document.getElementById('btn-end-next');
+
+            if (success) {
+                const timeBonus = Math.max(0, Math.round((75 - state.elapsed) * 12));
+                const hpBonus = state.hp * 250;
+                state.score += timeBonus + hpBonus;
+                audio.playVictory();
+
+                badge.textContent = "KÜLDETÉS TELJESÍTVE";
+                badge.className = "inline-block text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30 mb-2";
+                title.textContent = "Biztonságban a Bázison!";
+                desc.textContent = `Sikeresen aktiváltad az összes őrhely-bóját és visszatértél. Bónuszok: +${timeBonus} idő, +${hpBonus} épség.`;
+                nextBtn.classList.toggle('hidden', state.selectedRouteIdx >= ROUTES.length - 1);
+            } else {
+                badge.textContent = "ŐRJÁRAT MEGSZAKÍTVA";
+                badge.className = "inline-block text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 mb-2";
+                title.textContent = "Felfedezve a Sötétben!";
+                desc.textContent = failReason || "A keresőfények és a riadószint túl magasra emelkedett. Próbáld újra nyugodtabb, pontosabb manőverekkel!";
+                nextBtn.classList.add('hidden');
+            }
+
+            document.getElementById('end-score').textContent = `${Math.round(state.score)}`;
+            document.getElementById('end-time').textContent = `${state.elapsed.toFixed(1)}s`;
+            document.getElementById('end-hp').textContent = `${state.hp}/${state.maxHp}`;
+            document.getElementById('end-screen').classList.remove('hidden');
+        }
+
+        // --- FRISSÍTÉSI CIKLUS ---
+        function update(dt, nowSec) {
+            // Lassú éjszakai köd mozgás a menüben is
+            for (const puff of state.fogPuffs) {
+                puff.x += puff.vx * dt;
+                if (puff.x - puff.r > viewW) {
+                    puff.x = -puff.r;
+                }
+            }
+
+            if (state.mode !== 'playing') return;
+
+            state.elapsed += dt;
+            if (state.invulnTimer > 0) state.invulnTimer = Math.max(0, state.invulnTimer - dt);
+            if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+
+            // Irányítás beolvasása (WASD / Nyilak + Érintőkar)
+            let ix = state.touchVec.x;
+            let iy = state.touchVec.y;
+            if (state.keys['ArrowLeft'] || state.keys['KeyA']) ix -= 1;
+            if (state.keys['ArrowRight'] || state.keys['KeyD']) ix += 1;
+            if (state.keys['ArrowUp'] || state.keys['KeyW']) iy -= 1;
+            if (state.keys['ArrowDown'] || state.keys['KeyS']) iy += 1;
+
+            const mag = Math.hypot(ix, iy);
+            if (mag > 1) {
+                ix /= mag;
+                iy /= mag;
+            }
+
+            const boost = (state.keys['ShiftLeft'] || state.keys['ShiftRight']) ? 1.32 : 1.0;
+            const maxSpeed = 235 * boost;
+            const accel = 820;
+            const damping = Math.exp(-5.2 * dt);
+
+            state.boat.vx = (state.boat.vx + ix * accel * dt) * damping;
+            state.boat.vy = (state.boat.vy + iy * accel * dt) * damping;
+
+            const curSpeed = Math.hypot(state.boat.vx, state.boat.vy);
+            if (curSpeed > maxSpeed) {
+                state.boat.vx = (state.boat.vx / curSpeed) * maxSpeed;
+                state.boat.vy = (state.boat.vy / curSpeed) * maxSpeed;
+            }
+
+            state.boat.x += state.boat.vx * dt;
+            state.boat.y += state.boat.vy * dt;
+
+            if (curSpeed > 16) {
+                const desiredAngle = Math.atan2(state.boat.vy, state.boat.vx);
+                const diff = normalizeAngleDiff(desiredAngle, state.boat.angle);
+                state.boat.angle += diff * Math.min(1, dt * 11);
+
+                // Finom hullámcsík
+                if (Math.random() < 0.65) {
+                    state.wakeTrail.push({
+                        x: state.boat.x - Math.cos(state.boat.angle) * 14,
+                        y: state.boat.y - Math.sin(state.boat.angle) * 14,
+                        r: 5,
+                        life: 0.75
+                    });
+                }
+            }
+
+            // Képernyőhatárok
+            const pad = state.boat.radius + 8;
+            if (state.boat.x < pad) { state.boat.x = pad; state.boat.vx = 0; }
+            if (state.boat.x > viewW - pad) { state.boat.x = viewW - pad; state.boat.vx = 0; }
+            if (state.boat.y < pad + 56) { state.boat.y = pad + 56; state.boat.vy = 0; }
+            if (state.boat.y > viewH - pad) { state.boat.y = viewH - pad; state.boat.vy = 0; }
+
+            // Akadály-ütközés
+            for (const obs of state.obstacles) {
+                const res = circleRectPush(state.boat.x, state.boat.y, state.boat.radius, obs);
+                if (res.hit) {
+                    state.boat.x += res.px;
+                    state.boat.y += res.py;
+                    state.boat.vx *= 0.4;
+                    state.boat.vy *= 0.4;
+                }
+            }
+
+            // Aktív őrhely-bója ellenőrzése
+            if (state.activeBeaconIdx < state.beacons.length) {
+                const targetBeacon = state.beacons[state.activeBeaconIdx];
+                const distToBeacon = Math.hypot(state.boat.x - targetBeacon.x, state.boat.y - targetBeacon.y);
+                if (distToBeacon <= targetBeacon.r + state.boat.radius) {
+                    targetBeacon.activated = true;
+                    state.activeBeaconIdx++;
+                    state.score += 300;
+                    audio.playBeaconActivate();
+                    spawnBurst(targetBeacon.x, targetBeacon.y, '#22d3ee', 20);
+                }
+            } else {
+                // Visszatérés a bázisra
+                const distToBase = Math.hypot(state.boat.x - state.base.x, state.boat.y - state.base.y);
+                if (distToBase <= state.base.r + state.boat.radius * 0.6) {
+                    finishMission(true);
+                    return;
+                }
+            }
+
+            // Pásztázó keresőfények frissítése és érzékelés
+            let inBeam = false;
+            for (const sl of state.searchlights) {
+                sl.currentAngle = sl.baseAngle + Math.sin(nowSec * sl.speed + sl.phase) * sl.swing;
+
+                const dx = state.boat.x - sl.x;
+                const dy = state.boat.y - sl.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist <= sl.length + state.boat.radius * 0.5) {
+                    const angleToBoat = Math.atan2(dy, dx);
+                    const angDiff = Math.abs(normalizeAngleDiff(angleToBoat, sl.currentAngle));
+                    if (angDiff <= sl.spread * 0.5) {
+                        inBeam = true;
+                    }
+                }
+            }
+
+            if (inBeam) {
+                state.alertLevel = Math.min(100, state.alertLevel + 58 * dt);
+                if (state.alertLevel >= 100) {
+                    damageBoat("A keresőfények 100%-os riadó mellett bemérték a hajódat!");
+                    if (state.mode !== 'playing') return;
+                    state.alertLevel = 45;
+                }
+            } else {
+                state.alertLevel = Math.max(0, state.alertLevel - 18 * dt);
+            }
+
+            // Részecskék és hullámok frissítése
+            for (let i = state.wakeTrail.length - 1; i >= 0; i--) {
+                const w = state.wakeTrail[i];
+                w.r += 16 * dt;
+                w.life -= 1.3 * dt;
+                if (w.life <= 0) state.wakeTrail.splice(i, 1);
+            }
+
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            updateHud();
+        }
+
+        // --- RAJZOLÁS (ÉJSZAKAI VILÁG, FÉNYCSÓVÁK, JELZÉSEK, CSÓNAK) ---
+        function drawNightEnvironment(nowSec) {
+            // Mély éjszakai víz és égbolt gradiens
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+            bgGrad.addColorStop(0, '#040914');
+            bgGrad.addColorStop(0.55, '#081426');
+            bgGrad.addColorStop(1, '#040c18');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            // Csillagok
+            for (const s of state.stars) {
+                const alpha = 0.25 + 0.45 * Math.sin(nowSec * 1.8 + s.phase);
+                ctx.fillStyle = `rgba(226, 232, 240, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Hold és lágy holdfény-derengés
+            const moonX = viewW * 0.82;
+            const moonY = viewH * 0.14;
+            const moonGlow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 150);
+            moonGlow.addColorStop(0, 'rgba(254, 249, 195, 0.28)');
+            moonGlow.addColorStop(0.45, 'rgba(125, 211, 252, 0.08)');
+            moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = moonGlow;
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, 150, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Finom éjszakai ködfoltok
+            for (const puff of state.fogPuffs) {
+                const fg = ctx.createRadialGradient(puff.x, puff.y, 10, puff.x, puff.y, puff.r);
+                fg.addColorStop(0, `rgba(148, 163, 184, ${puff.alpha})`);
+                fg.addColorStop(1, 'rgba(148, 163, 184, 0)');
+                ctx.fillStyle = fg;
+                ctx.beginPath();
+                ctx.arc(puff.x, puff.y, puff.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawObstaclesAndBase(nowSec) {
+            if (state.mode === 'menu') return;
+
+            // Báziskikötő (zöld/arany biztonságos zóna)
+            const allDone = state.activeBeaconIdx >= state.beacons.length;
+            const pulse = 1 + 0.08 * Math.sin(nowSec * 3.5);
+
+            ctx.save();
+            ctx.translate(state.base.x, state.base.y);
+
+            const baseGlow = ctx.createRadialGradient(0, 0, 6, 0, 0, state.base.r * 1.55 * pulse);
+            if (allDone) {
+                baseGlow.addColorStop(0, 'rgba(52, 211, 153, 0.36)');
+                baseGlow.addColorStop(1, 'rgba(52, 211, 153, 0)');
+            } else {
+                baseGlow.addColorStop(0, 'rgba(251, 191, 36, 0.16)');
+                baseGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            }
+            ctx.fillStyle = baseGlow;
+            ctx.beginPath();
+            ctx.arc(0, 0, state.base.r * 1.55 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = allDone ? '#34d399' : 'rgba(251, 191, 36, 0.55)';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath();
+            ctx.arc(0, 0, state.base.r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = allDone ? '#a7f3d0' : '#fde68a';
+            ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(allDone ? 'BÁZIS (NYITVA)' : 'BÁZIS', 0, 4);
+            ctx.restore();
+
+            // Sziklák / zátonyok
+            for (const obs of state.obstacles) {
+                ctx.save();
+                ctx.fillStyle = '#101d30';
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.22)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 8);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawBeaconsAndPointer(nowSec) {
+            if (state.mode === 'menu') return;
+
+            for (let i = 0; i < state.beacons.length; i++) {
+                const b = state.beacons[i];
+                const isNext = (i === state.activeBeaconIdx);
+
+                ctx.save();
+                ctx.translate(b.x, b.y);
+
+                if (isNext) {
+                    const ringR = b.r + 8 + Math.sin(nowSec * 5) * 5;
+                    ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = b.activated
+                    ? 'rgba(52, 211, 153, 0.28)'
+                    : isNext
+                        ? 'rgba(34, 211, 238, 0.26)'
+                        : 'rgba(100, 116, 139, 0.16)';
+                ctx.strokeStyle = b.activated ? '#34d399' : isNext ? '#22d3ee' : '#64748b';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = b.activated ? '#a7f3d0' : isNext ? '#cffafe' : '#94a3b8';
+                ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(b.activated ? '✓' : b.label, 0, 0.5);
+                ctx.restore();
+            }
+
+            // Iránytű / fénynyíl a hajó körül (a következő célra mutat)
+            const goal = state.activeBeaconIdx < state.beacons.length
+                ? state.beacons[state.activeBeaconIdx]
+                : state.base;
+            const toGoalAngle = Math.atan2(goal.y - state.boat.y, goal.x - state.boat.x);
+            const arrowDist = 34;
+            const ax = state.boat.x + Math.cos(toGoalAngle) * arrowDist;
+            const ay = state.boat.y + Math.sin(toGoalAngle) * arrowDist;
+
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(toGoalAngle);
+            ctx.fillStyle = state.activeBeaconIdx < state.beacons.length ? '#fbbf24' : '#34d399';
+            ctx.beginPath();
+            ctx.moveTo(8, 0);
+            ctx.lineTo(-5, -5);
+            ctx.lineTo(-2, 0);
+            ctx.lineTo(-5, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawSearchlights() {
+            if (state.mode === 'menu') return;
+
+            for (const sl of state.searchlights) {
+                ctx.save();
+                const a1 = sl.currentAngle - sl.spread * 0.5;
+                const a2 = sl.currentAngle + sl.spread * 0.5;
+
+                const beamGrad = ctx.createRadialGradient(sl.x, sl.y, 6, sl.x, sl.y, sl.length);
+                beamGrad.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+                beamGrad.addColorStop(0.65, 'rgba(251, 191, 36, 0.14)');
+                beamGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(sl.x, sl.y);
+                ctx.arc(sl.x, sl.y, sl.length, a1, a2);
+                ctx.closePath();
+                ctx.fill();
+
+                // Fényforrás torony/bója
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(sl.x, sl.y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawBoatAndEffects() {
+            // Hullámnyomok
+            for (const w of state.wakeTrail) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, w.life * 0.35);
+                ctx.strokeStyle = '#7dd3fc';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Részecskék
+            for (const p of state.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (state.mode === 'menu') return;
+
+            // Őrszem-csónak
+            ctx.save();
+            ctx.translate(state.boat.x, state.boat.y);
+            ctx.rotate(state.boat.angle);
+
+            if (state.invulnTimer > 0 && Math.floor(state.invulnTimer * 14) % 2 === 0) {
+                ctx.globalAlpha = 0.45;
+            }
+
+            // Lágy elülső fényszóró kúp
+            const headLight = ctx.createLinearGradient(12, 0, 95, 0);
+            headLight.addColorStop(0, 'rgba(224, 242, 254, 0.22)');
+            headLight.addColorStop(1, 'rgba(224, 242, 254, 0)');
+            ctx.fillStyle = headLight;
+            ctx.beginPath();
+            ctx.moveTo(12, -5);
+            ctx.lineTo(95, -24);
+            ctx.lineTo(95, 24);
+            ctx.lineTo(12, 5);
+            ctx.closePath();
+            ctx.fill();
+
+            // Hajótest
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(18, 0);
+            ctx.lineTo(-12, -11);
+            ctx.lineTo(-8, 0);
+            ctx.lineTo(-12, 11);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Arany fedélzeti jelzőfény
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(2, 0, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // --- FŐ ANIMÁCIÓS CIKLUS ---
+        let lastTs = performance.now();
+        function frameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTs) / 1000);
+            lastTs = now;
+            const nowSec = now / 1000;
+
+            update(dt, nowSec);
+
+            ctx.save();
+            if (state.shakeTimer > 0) {
+                const mag = state.shakeIntensity * (state.shakeTimer / 0.28);
+                ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+            }
+
+            drawNightEnvironment(nowSec);
+            drawObstaclesAndBase(nowSec);
+            drawBeaconsAndPointer(nowSec);
+            drawSearchlights();
+            drawBoatAndEffects();
+
+            ctx.restore();
+            requestAnimationFrame(frameLoop);
+        }
+
+        // --- BILLENTYŰZET ÉS ÉRINTŐKAR ESEMÉNYEK ---
+        window.addEventListener('keydown', (e) => {
+            state.keys[e.code] = true;
+            if (e.code === 'KeyR' && state.mode === 'playing') {
+                startMission(state.selectedRouteIdx);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.code] = false;
+        });
+
+        const touchPad = document.getElementById('touch-pad');
+        const touchKnob = document.getElementById('touch-knob');
+        let activeTouchId = null;
+
+        touchPad.addEventListener('touchstart', (e) => {
+            const t = e.changedTouches[0];
+            activeTouchId = t.identifier;
+            updateTouchStick(t.clientX, t.clientY);
+        }, { passive: true });
+
+        touchPad.addEventListener('touchmove', (e) => {
+            for (const t of e.changedTouches) {
+                if (t.identifier === activeTouchId) {
+                    updateTouchStick(t.clientX, t.clientY);
+                }
+            }
+        }, { passive: true });
+
+        function resetTouchStick() {
+            activeTouchId = null;
+            state.touchVec.x = 0;
+            state.touchVec.y = 0;
+            touchKnob.style.transform = 'translate(0px, 0px)';
+        }
+
+        touchPad.addEventListener('touchend', resetTouchStick);
+        touchPad.addEventListener('touchcancel', resetTouchStick);
+
+        function updateTouchStick(clientX, clientY) {
+            const rect = touchPad.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxR = 38;
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const d = Math.hypot(dx, dy);
+            if (d > maxR) {
+                dx = (dx / d) * maxR;
+                dy = (dy / d) * maxR;
+            }
+            touchKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            state.touchVec.x = dx / maxR;
+            state.touchVec.y = dy / maxR;
+        }
+
+        // --- UI GOMBOK ---
+        document.querySelectorAll('.route-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const idx = parseInt(btn.dataset.route, 10);
+                state.selectedRouteIdx = idx;
+                document.querySelectorAll('.route-btn').forEach((b, i) => {
+                    if (i === idx) {
+                        b.className = 'route-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-amber-400 bg-amber-400/20 text-amber-200 cursor-pointer transition';
+                    } else {
+                        b.className = 'route-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-900/60 text-slate-400 cursor-pointer transition';
+                    }
+                });
+            });
+        });
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            audio.ensureContext();
+            startMission(state.selectedRouteIdx);
+        });
+
+        document.getElementById('btn-restart-hud').addEventListener('click', () => {
+            if (state.mode === 'playing') startMission(state.selectedRouteIdx);
+        });
+
+        document.getElementById('btn-end-retry').addEventListener('click', () => {
+            startMission(state.selectedRouteIdx);
+        });
+
+        document.getElementById('btn-end-next').addEventListener('click', () => {
+            const nextIdx = Math.min(ROUTES.length - 1, state.selectedRouteIdx + 1);
+            startMission(nextIdx);
+        });
+
+        document.getElementById('btn-end-menu').addEventListener('click', () => {
+            state.mode = 'menu';
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('hud-header').classList.add('hidden');
+            document.getElementById('hud-footer').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            const muted = audio.toggleMute();
+            document.getElementById('svg-sound-on').classList.toggle('hidden', muted);
+            document.getElementById('svg-sound-off').classList.toggle('hidden', !muted);
+        });
+
+        window.onload = () => {
+            requestAnimationFrame(frameLoop);
+        };
+    </script>
+</body>
+</html>

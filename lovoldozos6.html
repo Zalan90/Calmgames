@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pontossági Kihívás</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sky-top: #071121;
+            --sky-mid: #10253b;
+            --ridge-mist: #1d3b52;
+            --amber-glow: #fbbf24;
+            --cyan-accent: #38bdf8;
+            --emerald-hit: #34d399;
+            --rose-miss: #fb7185;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--sky-top);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #f8fafc;
+            touch-action: none;
+        }
+
+        .font-display {
+            font-family: 'Cinzel', serif;
+        }
+
+        #game-root {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: none;
+        }
+
+        .glass-panel {
+            background: rgba(8, 17, 32, 0.82);
+            border: 1px solid rgba(125, 211, 252, 0.22);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        }
+
+        .btn-gold {
+            background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+            color: #090e1a;
+            border: 1px solid #fef08a;
+            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(245, 158, 11, 0.5);
+            filter: brightness(1.04);
+        }
+
+        .btn-gold:active {
+            transform: translateY(1px);
+        }
+
+        .btn-ghost {
+            background: rgba(15, 23, 42, 0.78);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            transition: all 0.15s ease;
+        }
+
+        .btn-ghost:hover {
+            border-color: rgba(251, 191, 36, 0.65);
+            color: #fde68a;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-root">
+        <canvas id="rangeCanvas"></canvas>
+
+        <!-- Felső HUD -->
+        <header id="hud-header" class="hidden fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-start justify-between gap-2.5">
+                <!-- Bal: Küldetés és légmozgás/ütem jelzés -->
+                <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto">
+                    <div class="flex items-center gap-2">
+                        <span id="hud-pace" class="text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                            1. ÜTEM
+                        </span>
+                        <h1 class="font-display text-sm sm:text-base font-bold text-slate-100">
+                            Expedíciós Pontossági Lőtér
+                        </h1>
+                    </div>
+                    <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                        <span id="hud-wind" class="inline-flex items-center gap-1 text-cyan-300 font-semibold">
+                            <span>~</span> Szél: 0.0 m/s
+                        </span>
+                        <span class="text-slate-600">•</span>
+                        <span id="hud-reaction" class="text-emerald-300 font-semibold">
+                            Reakció: -- ms
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Közép: Pontszám, Pontosság, Kombó, Rekord -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 pointer-events-auto">
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[88px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Pont</div>
+                        <div id="hud-score" class="font-display text-base sm:text-lg font-bold text-amber-300">0</div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[88px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Pontosság</div>
+                        <div id="hud-acc" class="font-display text-base sm:text-lg font-bold text-emerald-300">100%</div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[80px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Kombó</div>
+                        <div id="hud-combo" class="font-display text-base sm:text-lg font-bold text-cyan-300">x1</div>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[92px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Rekord</div>
+                        <div id="hud-best" class="font-display text-base sm:text-lg font-bold text-amber-200">0</div>
+                    </div>
+                </div>
+
+                <!-- Jobb: Hátralévő idő, Hang, Újrakezdés -->
+                <div class="flex items-center gap-2 pointer-events-auto">
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 text-center min-w-[82px]">
+                        <div class="text-[10px] uppercase tracking-wider text-slate-400">Idő</div>
+                        <div id="hud-time" class="font-display text-base sm:text-lg font-bold text-rose-300">45.0s</div>
+                    </div>
+
+                    <button id="btn-sound" title="Hang ki/be" class="glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                        <svg id="svg-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg>
+                        <svg id="svg-sound-off" class="hidden text-rose-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <line x1="23" y1="9" x2="17" y2="15"></line>
+                            <line x1="17" y1="9" x2="23" y2="15"></line>
+                        </svg>
+                    </button>
+
+                    <button id="btn-restart-hud" title="Gyors-újraindítás (R)" class="glass-panel w-10 h-10 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-300 hover:border-amber-300/60 transition cursor-pointer">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                            <path d="M3 3v5h5"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Alsó rövid súgócsík -->
+        <footer id="hud-footer" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+            <div class="glass-panel rounded-full px-4 py-1.5 text-[11px] sm:text-xs text-slate-300 flex items-center gap-3 whitespace-nowrap">
+                <span><strong class="text-amber-300">Egér / Érintés</strong>: Célzás és lövés</span>
+                <span class="text-slate-600">•</span>
+                <span><strong class="text-amber-300">Távoli / Közép / Közeli</strong>: Mélységi pontszorzó</span>
+                <span class="text-slate-600">•</span>
+                <span><strong class="text-amber-300">R</strong>: Gyors-újraindítás</span>
+            </div>
+        </footer>
+
+        <!-- Kezdőképernyő -->
+        <div id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#050d1b]/75 via-[#091b30]/85 to-[#040a14]/95 backdrop-blur-sm">
+            <div class="glass-panel rounded-3xl max-w-xl w-full p-7 sm:p-9 text-center border border-amber-400/35">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-semibold uppercase tracking-widest mb-3">
+                    <span>✦</span> 3D Perspektívás Ügyességi Lőtér <span>✦</span>
+                </div>
+
+                <h1 class="font-display text-3xl sm:text-5xl font-black tracking-wide bg-gradient-to-b from-amber-100 via-amber-300 to-amber-600 bg-clip-text text-transparent mb-3">
+                    Pontossági Kihívás
+                </h1>
+
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                    Az expedíciós kilátó lövészállásából célozz különböző mélységekből és távolságokból érkező célpontokra. A távoli, apró céltáblák több pontot érnek, az oldalszél finoman sodorja a lövedéket, a menet előrehaladtával pedig egyre gyorsabban kell reagálnod!
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left mb-6">
+                    <div class="rounded-2xl bg-slate-900/75 border border-cyan-400/20 p-3">
+                        <div class="text-xs font-bold text-cyan-300 mb-0.5">Mélység és távolság</div>
+                        <p class="text-[11px] text-slate-400 leading-snug">Közeli nagy, közepes és távoli apró célpontok, ingázó pályákkal.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/75 border border-amber-400/20 p-3">
+                        <div class="text-xs font-bold text-amber-300 mb-0.5">Szél és gyorsuló ütem</div>
+                        <p class="text-[11px] text-slate-400 leading-snug">Figyeld a szélirányt, és reagálj egyre rövidebb időablakon belül.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/75 border border-emerald-400/20 p-3">
+                        <div class="text-xs font-bold text-emerald-300 mb-0.5">Pontosság és kombó</div>
+                        <p class="text-[11px] text-slate-400 leading-snug">Középtalálatért és gyors reakcióért extra pontok és szorzó jár.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-center gap-4 text-xs text-slate-300 mb-6">
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                        Jelenlegi helyi rekord: <strong id="start-best" class="text-amber-300 font-display">0</strong>
+                    </span>
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80">
+                        Menetidő: <strong class="text-cyan-300 font-display">45.0s</strong>
+                    </span>
+                </div>
+
+                <button id="btn-start" class="btn-gold font-display font-black text-base sm:text-lg px-8 py-3.5 rounded-2xl cursor-pointer">
+                    KIHÍVÁS INDÍTÁSA
+                </button>
+            </div>
+        </div>
+
+        <!-- Összegző képernyő -->
+        <div id="end-screen" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-[#050d1b]/75 via-[#091b30]/88 to-[#040a14]/95 backdrop-blur-sm">
+            <div class="glass-panel rounded-3xl max-w-lg w-full p-7 sm:p-8 text-center border border-amber-400/35">
+                <div id="end-record-badge" class="hidden inline-block text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40 mb-2">
+                    ★ ÚJ HELYI REKORD ★
+                </div>
+                <h2 class="font-display text-2xl sm:text-4xl font-black text-amber-200 mb-2">
+                    Lőterületi Összegzés
+                </h2>
+                <p id="end-summary-line" class="text-slate-300 text-sm mb-6">
+                    Szép munka a változó szél és a gyorsuló ütem ellenére!
+                </p>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Végső pont</div>
+                        <div id="end-score" class="font-display text-lg font-bold text-amber-300">0</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Pontosság</div>
+                        <div id="end-acc" class="font-display text-lg font-bold text-emerald-300">0%</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Átl. reakció</div>
+                        <div id="end-react" class="font-display text-lg font-bold text-cyan-300">-- ms</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/80 border border-slate-700/70 p-3">
+                        <div class="text-[10px] uppercase text-slate-400">Helyi rekord</div>
+                        <div id="end-best" class="font-display text-lg font-bold text-amber-200">0</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-end-menu" class="btn-ghost font-display font-bold text-sm px-5 py-3 rounded-xl cursor-pointer">
+                        KEZDŐKÉPERNYŐ
+                    </button>
+                    <button id="btn-end-retry" class="btn-gold font-display font-bold text-sm px-6 py-3 rounded-xl cursor-pointer">
+                        ÚJRAINDÍTÁS (R)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * PONTOSSÁGI KIHÍVÁS
+         * 3D-szerű perspektívával és mélységszimulációval működő ügyességi célzó játék.
+         */
+
+        const STORAGE_KEY = 'pontossagi_kihivas_rekord_v1';
+        const ROUND_DURATION = 45.0;
+
+        // --- FINOM WEB AUDIO VISSZAJELZÉS ---
+        class RangeAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            ensureContext() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playTone(startFreq, endFreq, duration, type = 'triangle', gainPeak = 0.14) {
+                if (this.muted) return;
+                this.ensureContext();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+
+                gain.gain.setValueAtTime(gainPeak, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            }
+
+            playShot(hit, bullseye) {
+                if (hit) {
+                    this.playTone(bullseye ? 780 : 540, bullseye ? 1180 : 760, 0.12, 'triangle', 0.16);
+                } else {
+                    this.playTone(230, 110, 0.11, 'sine', 0.09);
+                }
+            }
+
+            playFinish() {
+                [523.25, 659.25, 783.99, 987.77].forEach((freq, idx) => {
+                    setTimeout(() => this.playTone(freq, freq * 1.05, 0.18, 'triangle', 0.13), idx * 95);
+                });
+            }
+        }
+
+        const sound = new RangeAudio();
+
+        // --- VÁSZON ÉS JÁTÉKÁLLAPOT ---
+        const canvas = document.getElementById('rangeCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+
+        let savedBest = 0;
+        try {
+            savedBest = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
+        } catch (_) {
+            savedBest = 0;
+        }
+
+        const state = {
+            mode: 'menu', // 'menu' | 'playing' | 'ended'
+            score: 0,
+            bestScore: savedBest,
+            shots: 0,
+            hits: 0,
+            combo: 1,
+            timeLeft: ROUND_DURATION,
+            elapsed: 0,
+            spawnTimer: 0.35,
+            windSpeed: 0, // -12..+12 m/s vizuális + lövedék-eltérítés
+            windTarget: 0,
+            windTimer: 3.0,
+            lastReactionMs: null,
+            reactionSumMs: 0,
+            pointer: {
+                x: viewW * 0.5,
+                y: viewH * 0.5,
+                active: false
+            },
+            targets: [],
+            tracers: [],
+            particles: [],
+            floatingTexts: [],
+            stars: [],
+            windStreaks: []
+        };
+
+        // --- MÉLYSÉGI ZÓNÁK (3D-SZERŰ PERSPEKTÍVA) ---
+        // depth: 0.25 (távoli apró) -> 0.58 (közepes) -> 0.92 (közeli nagy)
+        const DEPTH_TIERS = [
+            { name: 'TÁVOLI', depth: 0.26, baseRadius: 21, basePoints: 260, accent: '#38bdf8' },
+            { name: 'KÖZEPES', depth: 0.56, baseRadius: 34, basePoints: 160, accent: '#fbbf24' },
+            { name: 'KÖZELI', depth: 0.90, baseRadius: 48, basePoints: 100, accent: '#34d399' }
+        ];
+
+        function initScenery() {
+            state.stars = Array.from({ length: 55 }, () => ({
+                x: Math.random(),
+                y: Math.random() * 0.38,
+                r: 0.7 + Math.random() * 1.5,
+                phase: Math.random() * Math.PI * 2
+            }));
+
+            state.windStreaks = Array.from({ length: 24 }, () => ({
+                x: Math.random() * viewW,
+                y: viewH * (0.18 + Math.random() * 0.55),
+                len: 25 + Math.random() * 55,
+                speedFactor: 0.6 + Math.random() * 0.8,
+                alpha: 0.08 + Math.random() * 0.14
+            }));
+        }
+
+        function resizeCanvas() {
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            canvas.width = viewW;
+            canvas.height = viewH;
+            if (!state.pointer.active) {
+                state.pointer.x = viewW * 0.5;
+                state.pointer.y = viewH * 0.48;
+            }
+            initScenery();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- HUD FRISSÍTÉS ---
+        function getPaceLevel(elapsed) {
+            return Math.min(8, 1 + Math.floor(elapsed / 6.5));
+        }
+
+        function updateHud() {
+            const pace = getPaceLevel(state.elapsed);
+            const acc = state.shots === 0 ? 100 : Math.round((state.hits / state.shots) * 100);
+            const windArrow = state.windSpeed > 0.4 ? '→' : (state.windSpeed < -0.4 ? '←' : '•');
+
+            document.getElementById('hud-pace').textContent = `${pace}. ÜTEM`;
+            document.getElementById('hud-wind').innerHTML = `<span>${windArrow}</span> Szél: ${Math.abs(state.windSpeed).toFixed(1)} m/s`;
+            document.getElementById('hud-reaction').textContent = state.lastReactionMs !== null
+                ? `Reakció: ${Math.round(state.lastReactionMs)} ms`
+                : 'Reakció: -- ms';
+
+            document.getElementById('hud-score').textContent = `${Math.round(state.score)}`;
+            document.getElementById('hud-acc').textContent = `${acc}%`;
+            document.getElementById('hud-combo').textContent = `x${state.combo}`;
+            document.getElementById('hud-best').textContent = `${Math.round(state.bestScore)}`;
+            document.getElementById('hud-time').textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+        }
+
+        // --- CÉLPONTOK LÉTREHOZÁSA MÉLYSÉG ÉS GYORSULÓ ÜTEM ALAPJÁN ---
+        function spawnTarget() {
+            const progress = Math.min(1, state.elapsed / ROUND_DURATION);
+            const pace = getPaceLevel(state.elapsed);
+
+            // Az idő előrehaladtával gyakoribbak a távoli és mozgó célpontok
+            let tier;
+            const roll = Math.random();
+            if (roll < 0.34 + progress * 0.14) {
+                tier = DEPTH_TIERS[0]; // Távoli apró
+            } else if (roll < 0.72) {
+                tier = DEPTH_TIERS[1]; // Közepes
+            } else {
+                tier = DEPTH_TIERS[2]; // Közeli nagy
+            }
+
+            const scaleFactor = Math.min(viewW, viewH) / 860;
+            const radius = Math.max(13, tier.baseRadius * (0.72 + tier.depth * 0.45) * Math.max(0.75, scaleFactor));
+
+            // Perspektívikus horizont és sáv magasság
+            const horizonY = viewH * 0.34;
+            const deckBottomY = viewH * 0.77;
+            const y = horizonY + (deckBottomY - horizonY) * tier.depth + (Math.random() - 0.5) * 26;
+
+            const marginX = Math.max(70, viewW * 0.1);
+            const x = marginX + Math.random() * (viewW - marginX * 2);
+
+            // Mozgó / ingázó céltáblák aránya növekszik az idővel
+            const isMoving = Math.random() < (0.35 + progress * 0.45);
+            const moveAmp = isMoving ? (35 + Math.random() * 85) * (0.65 + tier.depth * 0.45) : 0;
+            const moveSpeed = isMoving ? (1.2 + Math.random() * 1.4) * (1 + progress * 0.65) : 0;
+            const movePhase = Math.random() * Math.PI * 2;
+
+            // Rövidülő reakcióablak / élettartam az idő előrehaladtával
+            const baseLife = 2.65 - tier.depth * 0.35;
+            const speedUpFactor = Math.max(0.46, 1 - progress * 0.46 - (pace - 1) * 0.025);
+            const lifetime = baseLife * speedUpFactor;
+
+            state.targets.push({
+                id: Math.random().toString(36).slice(2, 9),
+                anchorX: x,
+                x: x,
+                y: y,
+                radius: radius,
+                depth: tier.depth,
+                tierName: tier.name,
+                accent: tier.accent,
+                basePoints: tier.basePoints,
+                isMoving: isMoving,
+                moveAmp: moveAmp,
+                moveSpeed: moveSpeed,
+                movePhase: movePhase,
+                age: 0,
+                lifetime: lifetime,
+                spawnedAtMs: performance.now()
+            });
+
+            // Mélység szerint hátulról előre rajzoljuk a célpontokat
+            state.targets.sort((a, b) => a.depth - b.depth);
+        }
+
+        function addFloatingText(x, y, text, color) {
+            state.floatingTexts.push({
+                x, y, text, color,
+                life: 1.0,
+                vy: -42
+            });
+        }
+
+        function addHitParticles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const spd = 55 + Math.random() * 155;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    r: 2 + Math.random() * 3,
+                    color,
+                    life: 1.0,
+                    decay: 1.8 + Math.random() * 0.8
+                });
+            }
+        }
+
+        // --- LÖVÉS KEZELÉSE (EGÉR / ÉRINTÉS) ---
+        function fireAt(rawX, rawY) {
+            if (state.mode !== 'playing') return;
+
+            state.pointer.x = rawX;
+            state.pointer.y = rawY;
+            state.pointer.active = true;
+
+            // Szélhatás finom eltolása a lövésponton (minél távolabbi cél, annál érezhetőbb a sodrás)
+            const windOffset = state.windSpeed * 2.1;
+            const aimX = rawX - windOffset * 0.55;
+            const aimY = rawY;
+
+            state.shots++;
+            const muzzleX = viewW * 0.5;
+            const muzzleY = viewH * 0.96;
+
+            let bestTargetIdx = -1;
+            let bestDist = Infinity;
+
+            for (let i = state.targets.length - 1; i >= 0; i--) {
+                const t = state.targets[i];
+                const d = Math.hypot(aimX - t.x, aimY - t.y);
+                if (d <= t.radius + 4 && d < bestDist) {
+                    bestDist = d;
+                    bestTargetIdx = i;
+                }
+            }
+
+            if (bestTargetIdx !== -1) {
+                const hitTarget = state.targets[bestTargetIdx];
+                state.targets.splice(bestTargetIdx, 1);
+
+                const reactionMs = Math.max(90, performance.now() - hitTarget.spawnedAtMs);
+                state.lastReactionMs = reactionMs;
+                state.reactionSumMs += reactionMs;
+
+                const isBullseye = bestDist <= hitTarget.radius * 0.34;
+                const speedBonus = Math.max(0, Math.round((1600 - Math.min(1600, reactionMs)) * 0.08));
+                const bullseyeBonus = isBullseye ? 90 : 0;
+
+                state.hits++;
+                state.combo = Math.min(12, state.combo + 1);
+                const gained = (hitTarget.basePoints + speedBonus + bullseyeBonus) * state.combo;
+                state.score += gained;
+
+                if (state.score > state.bestScore) {
+                    state.bestScore = Math.round(state.score);
+                    try {
+                        localStorage.setItem(STORAGE_KEY, String(state.bestScore));
+                    } catch (_) {}
+                }
+
+                sound.playShot(true, isBullseye);
+                addHitParticles(hitTarget.x, hitTarget.y, isBullseye ? '#fde047' : hitTarget.accent, isBullseye ? 20 : 13);
+                addFloatingText(
+                    hitTarget.x,
+                    hitTarget.y - hitTarget.radius * 0.4,
+                    isBullseye ? `KÖZÉP! +${gained}` : `+${gained}`,
+                    isBullseye ? '#fde047' : '#34d399'
+                );
+
+                state.tracers.push({
+                    x1: muzzleX, y1: muzzleY,
+                    x2: hitTarget.x, y2: hitTarget.y,
+                    color: isBullseye ? '#fde047' : '#38bdf8',
+                    life: 1.0
+                });
+            } else {
+                state.combo = 1;
+                sound.playShot(false, false);
+                addFloatingText(rawX, rawY - 12, 'MELLÉ', '#fb7185');
+                state.tracers.push({
+                    x1: muzzleX, y1: muzzleY,
+                    x2: rawX, y2: rawY,
+                    color: 'rgba(248, 113, 113, 0.55)',
+                    life: 0.75
+                });
+            }
+
+            updateHud();
+        }
+
+        // --- MENET INDÍTÁSA ÉS BEFEJEZÉSE ---
+        function startChallenge() {
+            state.mode = 'playing';
+            state.score = 0;
+            state.shots = 0;
+            state.hits = 0;
+            state.combo = 1;
+            state.timeLeft = ROUND_DURATION;
+            state.elapsed = 0;
+            state.spawnTimer = 0.2;
+            state.windSpeed = 0;
+            state.windTarget = (Math.random() - 0.5) * 14;
+            state.windTimer = 4.0;
+            state.lastReactionMs = null;
+            state.reactionSumMs = 0;
+            state.targets = [];
+            state.tracers = [];
+            state.particles = [];
+            state.floatingTexts = [];
+
+            spawnTarget();
+            updateHud();
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('hud-header').classList.remove('hidden');
+            document.getElementById('hud-footer').classList.remove('hidden');
+        }
+
+        function endChallenge() {
+            state.mode = 'ended';
+            sound.playFinish();
+
+            document.getElementById('hud-header').classList.add('hidden');
+            document.getElementById('hud-footer').classList.add('hidden');
+
+            const finalScore = Math.round(state.score);
+            const isNewRecord = finalScore > 0 && finalScore >= state.bestScore;
+            const acc = state.shots === 0 ? 100 : Math.round((state.hits / state.shots) * 100);
+            const avgReact = state.hits > 0 ? `${Math.round(state.reactionSumMs / state.hits)} ms` : '-- ms';
+
+            document.getElementById('end-record-badge').classList.toggle('hidden', !isNewRecord);
+            document.getElementById('end-score').textContent = `${finalScore}`;
+            document.getElementById('end-acc').textContent = `${acc}%`;
+            document.getElementById('end-react').textContent = avgReact;
+            document.getElementById('end-best').textContent = `${Math.round(state.bestScore)}`;
+
+            document.getElementById('end-summary-line').textContent = isNewRecord
+                ? 'Kiemelkedő összpontosítás! Megdöntötted a helyi rekordot!'
+                : `${state.hits} sikeres találat ${state.shots} lövésből a gyorsuló ritmusban.`;
+
+            document.getElementById('end-screen').classList.remove('hidden');
+        }
+
+        // --- FRISSÍTÉSI CIKLUS ---
+        function update(dt, nowSec) {
+            // Szélcsíkok animálása a háttérben
+            const windPxPerSec = state.windSpeed * 22;
+            for (const ws of state.windStreaks) {
+                ws.x += (windPxPerSec * ws.speedFactor + (windPxPerSec === 0 ? 14 : 0)) * dt;
+                if (ws.x - ws.len > viewW + 40) ws.x = -ws.len - 20;
+                if (ws.x + ws.len < -40) ws.x = viewW + ws.len + 20;
+            }
+
+            if (state.mode !== 'playing') return;
+
+            state.elapsed += dt;
+            state.timeLeft -= dt;
+
+            if (state.timeLeft <= 0) {
+                state.timeLeft = 0;
+                updateHud();
+                endChallenge();
+                return;
+            }
+
+            // Változó szél / légmozgás
+            state.windTimer -= dt;
+            if (state.windTimer <= 0) {
+                state.windTimer = 3.2 + Math.random() * 2.5;
+                state.windTarget = (Math.random() - 0.5) * 18;
+            }
+            state.windSpeed += (state.windTarget - state.windSpeed) * Math.min(1, dt * 1.8);
+
+            // Célpontok ütemezett megjelenése (egyre gyorsuló ütem)
+            const progress = Math.min(1, state.elapsed / ROUND_DURATION);
+            const spawnInterval = Math.max(0.36, 1.05 - progress * 0.62);
+            const maxConcurrent = 4 + Math.floor(progress * 4);
+
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0 && state.targets.length < maxConcurrent) {
+                spawnTarget();
+                state.spawnTimer = spawnInterval;
+            }
+
+            // Célpontok mozgása és élettartama
+            for (let i = state.targets.length - 1; i >= 0; i--) {
+                const t = state.targets[i];
+                t.age += dt;
+
+                if (t.isMoving) {
+                    t.x = t.anchorX + Math.sin(nowSec * t.moveSpeed + t.movePhase) * t.moveAmp;
+                    const pad = t.radius + 24;
+                    t.x = Math.max(pad, Math.min(viewW - pad, t.x));
+                }
+
+                if (t.age >= t.lifetime) {
+                    state.targets.splice(i, 1);
+                    state.combo = 1;
+                    addFloatingText(t.x, t.y, 'LEJÁRT', 'rgba(148, 163, 184, 0.85)');
+                }
+            }
+
+            // Nyomvonalak, részecskék és lebegő feliratok
+            for (let i = state.tracers.length - 1; i >= 0; i--) {
+                state.tracers[i].life -= 4.2 * dt;
+                if (state.tracers[i].life <= 0) state.tracers.splice(i, 1);
+            }
+
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = state.floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= 1.25 * dt;
+                if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+            }
+
+            updateHud();
+        }
+
+        // --- RAJZOLÁS (EXPEDÍCIÓS LŐTÉR, 3D PERSPEKTÍVA, CÉLPONTOK, CÉLKERESZT) ---
+        function drawSceneryAndPerspective(nowSec) {
+            const horizonY = viewH * 0.34;
+
+            // Égbolt és alkonyati/expedíciós horizont gradiens
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+            skyGrad.addColorStop(0, '#050d1a');
+            skyGrad.addColorStop(0.6, '#0d2238');
+            skyGrad.addColorStop(1, '#1b3b54');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, viewW, horizonY + 4);
+
+            // Finom csillagok
+            for (const s of state.stars) {
+                const a = 0.25 + 0.4 * Math.sin(nowSec * 1.6 + s.phase);
+                ctx.fillStyle = `rgba(226, 232, 240, ${a})`;
+                ctx.beginPath();
+                ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Távoli hegygerinc
+            ctx.fillStyle = '#11253a';
+            ctx.beginPath();
+            ctx.moveTo(0, horizonY);
+            ctx.lineTo(viewW * 0.14, horizonY - viewH * 0.085);
+            ctx.lineTo(viewW * 0.31, horizonY - viewH * 0.03);
+            ctx.lineTo(viewW * 0.52, horizonY - viewH * 0.11);
+            ctx.lineTo(viewW * 0.74, horizonY - viewH * 0.045);
+            ctx.lineTo(viewW * 0.91, horizonY - viewH * 0.09);
+            ctx.lineTo(viewW, horizonY - viewH * 0.02);
+            ctx.lineTo(viewW, horizonY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Lőtér talaj (perspektívikus sávok)
+            const groundGrad = ctx.createLinearGradient(0, horizonY, 0, viewH);
+            groundGrad.addColorStop(0, '#132738');
+            groundGrad.addColorStop(0.5, '#0c1b29');
+            groundGrad.addColorStop(1, '#07111c');
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
+
+            // Perspektívikus irányvonalak a lövészállás felé futva
+            const vanishX = viewW * 0.5;
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.09)';
+            ctx.lineWidth = 1;
+            const lanes = [-0.85, -0.5, -0.22, 0.22, 0.5, 0.85];
+            for (const l of lanes) {
+                ctx.beginPath();
+                ctx.moveTo(vanishX + l * viewW * 0.12, horizonY);
+                ctx.lineTo(vanishX + l * viewW * 0.65, viewH);
+                ctx.stroke();
+            }
+
+            // Légmozgás / szélcsíkok
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.14)';
+            ctx.lineWidth = 1.25;
+            for (const ws of state.windStreaks) {
+                ctx.globalAlpha = ws.alpha;
+                ctx.beginPath();
+                ctx.moveTo(ws.x, ws.y);
+                ctx.lineTo(ws.x + ws.len * Math.sign(state.windSpeed || 1), ws.y);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+
+            // Előtérbeli lövészállás-korlát
+            const railY = viewH - Math.max(24, viewH * 0.042);
+            ctx.fillStyle = 'rgba(10, 19, 32, 0.92)';
+            ctx.fillRect(0, railY, viewW, viewH - railY);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, railY);
+            ctx.lineTo(viewW, railY);
+            ctx.stroke();
+        }
+
+        function drawTargets() {
+            for (const t of state.targets) {
+                const remainRatio = Math.max(0, 1 - t.age / t.lifetime);
+                const appearScale = Math.min(1, t.age / 0.12);
+
+                ctx.save();
+                ctx.translate(t.x, t.y);
+                ctx.scale(appearScale, appearScale);
+
+                // Talajárnyék a mélységérzetért
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.beginPath();
+                ctx.ellipse(0, t.radius * 0.92, t.radius * 0.85, t.radius * 0.22, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Külső időgyűrű (jelzi, mennyi ideje van reagálni)
+                ctx.strokeStyle = remainRatio < 0.35 ? '#fb7185' : t.accent;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, t.radius + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remainRatio);
+                ctx.stroke();
+
+                // Céltábla körök
+                ctx.fillStyle = '#f1f5f9';
+                ctx.beginPath();
+                ctx.arc(0, 0, t.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#e11d48';
+                ctx.beginPath();
+                ctx.arc(0, 0, t.radius * 0.68, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(0, 0, t.radius * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Távolságjelző címke
+                ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+                ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(t.tierName, 0, -t.radius - 10);
+
+                ctx.restore();
+            }
+        }
+
+        function drawEffectsAndCrosshair() {
+            // Lövedék-nyomvonalak
+            for (const tr of state.tracers) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, tr.life * 0.75);
+                ctx.strokeStyle = tr.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(tr.x1, tr.y1);
+                ctx.lineTo(tr.x2, tr.y2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Részecskék
+            for (const p of state.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Lebegő találati feliratok
+            for (const ft of state.floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            if (state.mode !== 'playing') return;
+
+            // Célkereszt és szélkompenzációs pont
+            const cx = state.pointer.x;
+            const cy = state.pointer.y;
+            const r = 16;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-r - 6, 0); ctx.lineTo(-5, 0);
+            ctx.moveTo(5, 0); ctx.lineTo(r + 6, 0);
+            ctx.moveTo(0, -r - 6); ctx.lineTo(0, -5);
+            ctx.moveTo(0, 5); ctx.lineTo(0, r + 6);
+            ctx.stroke();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // --- FŐ ANIMÁCIÓS CIKLUS ---
+        let lastTs = performance.now();
+        function frameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTs) / 1000);
+            lastTs = now;
+            const nowSec = now / 1000;
+
+            update(dt, nowSec);
+            drawSceneryAndPerspective(nowSec);
+            drawTargets();
+            drawEffectsAndCrosshair();
+
+            requestAnimationFrame(frameLoop);
+        }
+
+        // --- ESEMÉNYKEZELŐK ---
+        canvas.addEventListener('pointermove', (e) => {
+            state.pointer.x = e.clientX;
+            state.pointer.y = e.clientY;
+            state.pointer.active = true;
+        });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            sound.ensureContext();
+            fireAt(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyR' && (state.mode === 'playing' || state.mode === 'ended')) {
+                sound.ensureContext();
+                startChallenge();
+            }
+        });
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            sound.ensureContext();
+            startChallenge();
+        });
+
+        document.getElementById('btn-restart-hud').addEventListener('click', () => {
+            sound.ensureContext();
+            startChallenge();
+        });
+
+        document.getElementById('btn-end-retry').addEventListener('click', () => {
+            sound.ensureContext();
+            startChallenge();
+        });
+
+        document.getElementById('btn-end-menu').addEventListener('click', () => {
+            state.mode = 'menu';
+            document.getElementById('start-best').textContent = `${Math.round(state.bestScore)}`;
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('hud-header').classList.add('hidden');
+            document.getElementById('hud-footer').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            const muted = sound.toggleMute();
+            document.getElementById('svg-sound-on').classList.toggle('hidden', muted);
+            document.getElementById('svg-sound-off').classList.toggle('hidden', !muted);
+        });
+
+        window.onload = () => {
+            document.getElementById('start-best').textContent = `${Math.round(state.bestScore)}`;
+            requestAnimationFrame(frameLoop);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Célkereszt: Kiképzőpálya</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: #14110e;
+      color: #f3e9d2;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 960px;
+      max-width: 98vw;
+      aspect-ratio: 16 / 9;
+      border: 3px solid #8c6b3f;
+      border-radius: 10px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+      background: #1e241d;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Felső HUD */
+    #hud-top {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 10px;
+    }
+
+    .hud-box {
+      background: rgba(24, 20, 16, 0.82);
+      border: 1.5px solid #9c7a47;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-highlight {
+      color: #f5b942;
+    }
+
+    /* Alsó felszerelés sáv */
+    #hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      background: rgba(24, 20, 16, 0.88);
+      border: 1.5px solid #9c7a47;
+      padding: 8px 14px;
+      border-radius: 10px;
+    }
+
+    .tool-btn {
+      background: #2b241d;
+      border: 2px solid #5e4930;
+      color: #d6c7ae;
+      padding: 8px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-btn:hover:not(.locked) {
+      border-color: #f5b942;
+      color: #fff;
+    }
+
+    .tool-btn.active {
+      background: #543e21;
+      border-color: #f5b942;
+      color: #ffd573;
+      box-shadow: 0 0 12px rgba(245, 185, 66, 0.4);
+    }
+
+    .tool-btn.locked {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Modális ablakok (Kezdőképernyő / Szintvége) */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 12, 9, 0.86);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    #overlay.hidden {
+      display: none;
+    }
+
+    #overlay h1 {
+      font-size: 36px;
+      color: #f5b942;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    #overlay p {
+      max-width: 580px;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #e6dac3;
+      margin-bottom: 22px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e09f34, #b57719);
+      border: 2px solid #ffd573;
+      color: #1a1208;
+      font-size: 17px;
+      font-weight: 800;
+      padding: 12px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.04);
+      filter: brightness(1.1);
+    }
+
+    .controls-hint {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #a89982;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- Felső HUD -->
+    <div id="hud-top">
+      <div class="hud-box">Szakasz: <span id="hud-stage" class="hud-highlight">1 / 4</span></div>
+      <div class="hud-box" id="hud-objective">Cél: Találj el minden céltáblát!</div>
+      <div class="hud-box">Szél: <span id="hud-wind" class="hud-highlight">0 km/h</span></div>
+      <div class="hud-box">Idő: <span id="hud-timer" class="hud-highlight">--</span></div>
+      <div class="hud-box">Pontszám: <span id="hud-score" class="hud-highlight">0</span></div>
+    </div>
+
+    <!-- Alsó felszerelés választó -->
+    <div id="hud-bottom">
+      <button class="tool-btn active" data-tool="crossbow" id="btn-crossbow">[1] Számszeríj</button>
+      <button class="tool-btn locked" data-tool="fire" id="btn-fire">[2] Tűzvető</button>
+      <button class="tool-btn locked" data-tool="grapple" id="btn-grapple">[3] Csáklya</button>
+      <button class="tool-btn" id="btn-restart" title="Szakasz újrakezdése">[R] Újra</button>
+    </div>
+
+    <!-- Kezdő és szintközi képernyő -->
+    <div id="overlay">
+      <h1 id="overlay-title">Célkereszt: Kiképzőpálya</h1>
+      <p id="overlay-desc">
+        Ismerkedj meg az expedíciós felszereléssel az ősi romok gyakorlópályáján!
+        Célozz pontosan, gyújtsd meg a fáklyákat, és aktiváld a kőgyűrűket.
+      </p>
+      <button class="btn-primary" id="overlay-btn">Kiképzés Indítása</button>
+      <div class="controls-hint">
+        Irányítás: Egér mozgatás = Célzás | Bal klikk = Lövés | 1, 2, 3 = Felszerelés | R = Újrakezdés
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI elemek
+    const hudStage = document.getElementById('hud-stage');
+    const hudObjective = document.getElementById('hud-objective');
+    const hudWind = document.getElementById('hud-wind');
+    const hudTimer = document.getElementById('hud-timer');
+    const hudScore = document.getElementById('hud-score');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const overlayBtn = document.getElementById('overlay-btn');
+
+    const toolButtons = {
+      crossbow: document.getElementById('btn-crossbow'),
+      fire: document.getElementById('btn-fire'),
+      grapple: document.getElementById('btn-grapple')
+    };
+
+    // Játékállapot
+    let state = {
+      stageIndex: 0,
+      score: 0,
+      currentTool: 'crossbow',
+      unlockedTools: ['crossbow'],
+      mouseX: 480,
+      mouseY: 270,
+      isPlaying: false,
+      wind: 0,
+      timeLeft: null,
+      lastTime: 0,
+      targets: [],
+      projectiles: [],
+      particles: [],
+      floatingTexts: []
+    };
+
+    // Játékos pozíció (bal alsó kőpárkány)
+    const player = { x: 110, y: 435 };
+
+    // 4 Kiképzési szakasz definíciója
+    const STAGES = [
+      {
+        title: '1. Szakasz: Alapvető Célzás',
+        desc: 'Használd a Számszeríjat [1]! Eltalálhatod a gyakorló céltáblákat és agyagedényeket. A középpont eltalálása extra pontot ér!',
+        objective: 'Semmisíts meg minden célpontot számszeríjjal!',
+        unlocks: ['crossbow'],
+        wind: 0,
+        timeLimit: null,
+        targets: [
+          { type: 'target', x: 420, y: 360, r: 30, vx: 0, vy: 0, active: true },
+          { type: 'pot', x: 580, y: 410, r: 22, vx: 0, vy: 0, active: true },
+          { type: 'target', x: 740, y: 260, r: 28, vx: 0, vy: 0, active: true },
+          { type: 'pot', x: 840, y: 390, r: 22, vx: 0, vy: 0, active: true }
+        ]
+      },
+      {
+        title: '2. Szakasz: Felszerelés Használata',
+        desc: 'Megnyílt a Tűzvető [2] és a Csáklya [3]! Gyújtsd meg a fáklyatartókat Tűzvetővel, aktiváld a kőgyűrűt Csáklyával, és lődd le a céltáblát!',
+        objective: 'Használd a megfelelő eszközt minden célponthoz!',
+        unlocks: ['crossbow', 'fire', 'grapple'],
+        wind: 0,
+        timeLimit: null,
+        targets: [
+          { type: 'brazier', x: 380, y: 390, r: 26, vx: 0, vy: 0, active: true },
+          { type: 'ring', x: 560, y: 170, r: 30, vx: 0, vy: 0, active: true },
+          { type: 'brazier', x: 730, y: 370, r: 26, vx: 0, vy: 0, active: true },
+          { type: 'target', x: 840, y: 240, r: 28, vx: 0, vy: 0, active: true }
+        ]
+      },
+      {
+        title: '3. Szakasz: Mozgó Célpontok',
+        desc: 'A célpontok most már mozognak! Figyeld a ritmusukat, és számíts rá, hol lesznek, mire a lövedék odaér.',
+        objective: 'Találd el az összes mozgó célpontot!',
+        unlocks: ['crossbow', 'fire', 'grapple'],
+        wind: 0,
+        timeLimit: null,
+        targets: [
+          { type: 'target', x: 450, y: 220, r: 28, vx: 0, vy: 110, minY: 140, maxY: 380, active: true },
+          { type: 'brazier', x: 630, y: 350, r: 26, vx: 95, vy: 0, minX: 520, maxX: 760, active: true },
+          { type: 'ring', x: 780, y: 160, r: 30, vx: -90, vy: 0, minX: 650, maxX: 860, active: true },
+          { type: 'pot', x: 860, y: 310, r: 24, vx: 0, vy: -130, minY: 180, maxY: 420, active: true }
+        ]
+      },
+      {
+        title: '4. Szakasz: Mestervizsga (Időre + Szél)',
+        desc: 'Az utolsó próba! Erős oldalszél fúj, és az idő is szorít. Kompenzáld a szél hatását, és teljesítsd a pályát 45 másodperc alatt!',
+        objective: 'Teljesítsd a vizsgát idő lejárta előtt!',
+        unlocks: ['crossbow', 'fire', 'grapple'],
+        wind: -120, // balra/felfelé eltérítő szélhatás
+        timeLimit: 45,
+        targets: [
+          { type: 'target', x: 430, y: 270, r: 26, vx: 0, vy: 120, minY: 150, maxY: 390, active: true },
+          { type: 'brazier', x: 590, y: 380, r: 25, vx: 0, vy: 0, active: true },
+          { type: 'ring', x: 710, y: 150, r: 28, vx: 100, vy: 0, minX: 620, maxX: 840, active: true },
+          { type: 'target', x: 850, y: 290, r: 26, vx: 0, vy: -140, minY: 150, maxY: 410, active: true },
+          { type: 'brazier', x: 870, y: 420, r: 25, vx: 0, vy: 0, active: true }
+        ]
+      }
+    ];
+
+    // Eszköz váltása
+    function selectTool(tool) {
+      if (!state.unlockedTools.includes(tool)) return;
+      state.currentTool = tool;
+      Object.keys(toolButtons).forEach(key => {
+        toolButtons[key].classList.toggle('active', key === tool);
+      });
+    }
+
+    function updateToolButtons() {
+      Object.keys(toolButtons).forEach(key => {
+        const unlocked = state.unlockedTools.includes(key);
+        toolButtons[key].classList.toggle('locked', !unlocked);
+      });
+      selectTool(state.currentTool);
+    }
+
+    // Szakasz betöltése
+    function loadStage(index) {
+      const stage = STAGES[index];
+      state.stageIndex = index;
+      state.unlockedTools = [...stage.unlocks];
+      if (!state.unlockedTools.includes(state.currentTool)) {
+        state.currentTool = 'crossbow';
+      }
+      state.wind = stage.wind;
+      state.timeLeft = stage.timeLimit;
+      state.targets = stage.targets.map(t => ({ ...t }));
+      state.projectiles = [];
+      state.particles = [];
+      state.floatingTexts = [];
+
+      updateToolButtons();
+      hudStage.textContent = `${index + 1} / ${STAGES.length}`;
+      hudObjective.textContent = stage.objective;
+      hudWind.textContent = state.wind === 0 ? 'Szélcsend' : `${Math.abs(state.wind / 6)} km/h ◄`;
+      hudTimer.textContent = state.timeLeft !== null ? `${state.timeLeft} mp` : '∞';
+    }
+
+    // Lebegő szöveg hozzáadása
+    function addFloatingText(x, y, text, color = '#ffd573') {
+      state.floatingTexts.push({ x, y, text, color, alpha: 1, vy: -45 });
+    }
+
+    // Részecske effekt
+    function spawnParticles(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 50 + Math.random() * 160;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.4 + Math.random() * 0.4,
+          maxLife: 0.8,
+          color,
+          size: 2 + Math.random() * 4
+        });
+      }
+    }
+
+    // Lövés indítása
+    function shoot() {
+      if (!state.isPlaying) return;
+      const dx = state.mouseX - player.x;
+      const dy = state.mouseY - (player.y - 30);
+      const angle = Math.atan2(dy, dx);
+
+      let speed = 820;
+      let gravity = 280;
+      if (state.currentTool === 'fire') {
+        speed = 680;
+        gravity = 190;
+      } else if (state.currentTool === 'grapple') {
+        speed = 920;
+        gravity = 140;
+      }
+
+      state.projectiles.push({
+        type: state.currentTool,
+        x: player.x + 20,
+        y: player.y - 35,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        gravity,
+        active: true
+      });
+    }
+
+    // Találat ellenőrzése
+    function handleHit(proj, target) {
+      const dist = Math.hypot(proj.x - target.x, proj.y - target.y);
+
+      // Eszköz és célpont párosítás ellenőrzése
+      const validCrossbow = proj.type === 'crossbow' && (target.type === 'target' || target.type === 'pot');
+      const validFire = proj.type === 'fire' && target.type === 'brazier';
+      const validGrapple = proj.type === 'grapple' && target.type === 'ring';
+
+      if (validCrossbow || validFire || validGrapple) {
+        target.active = false;
+        proj.active = false;
+
+        let points = 100;
+        let label = '+100';
+        let color = '#7dff8a';
+
+        if (target.type === 'target' && dist < target.r * 0.38) {
+          points = 200;
+          label = 'TELITALÁLAT! +200';
+          color = '#ffd573';
+        } else if (target.type === 'brazier') {
+          label = 'FÁKLYA MEGGYÚJTVA! +150';
+          points = 150;
+          color = '#ff8c42';
+        } else if (target.type === 'ring') {
+          label = 'CSÁKLYA RÖGZÍTVE! +150';
+          points = 150;
+          color = '#6ec6ff';
+        }
+
+        state.score += points;
+        hudScore.textContent = state.score;
+        addFloatingText(target.x, target.y - 20, label, color);
+        spawnParticles(target.x, target.y, color, 22);
+      } else {
+        // Rossz eszköz használata
+        proj.active = false;
+        let hint = 'Rossz felszerelés!';
+        if (target.type === 'brazier') hint = 'Használd a Tűzvetőt [2]!';
+        if (target.type === 'ring') hint = 'Használd a Csáklyát [3]!';
+        if (target.type === 'target' || target.type === 'pot') hint = 'Használd a Számszeríjat [1]!';
+
+        addFloatingText(target.x, target.y - 20, hint, '#ff5c5c');
+        spawnParticles(proj.x, proj.y, '#999', 8);
+      }
+    }
+
+    // Játéklogika frissítése
+    function update(dt) {
+      if (!state.isPlaying) return;
+
+      // Időzítő (4. szakasz)
+      if (state.timeLeft !== null) {
+        state.timeLeft -= dt;
+        hudTimer.textContent = `${Math.max(0, Math.ceil(state.timeLeft))} mp`;
+        if (state.timeLeft <= 0) {
+          state.isPlaying = false;
+          showOverlay(
+            'Lejárt az idő!',
+            'Nem sikerült időben teljesíteni a mestervizsgát. Próbáld újra!',
+            'Szakasz Újrakezdése',
+            () => {
+              loadStage(state.stageIndex);
+              state.isPlaying = true;
+            }
+          );
+          return;
+        }
+      }
+
+      // Mozgó célpontok
+      for (const t of state.targets) {
+        if (!t.active) continue;
+        if (t.vx) {
+          t.x += t.vx * dt;
+          if (t.x < t.minX || t.x > t.maxX) t.vx *= -1;
+        }
+        if (t.vy) {
+          t.y += t.vy * dt;
+          if (t.y < t.minY || t.y > t.maxY) t.vy *= -1;
+        }
+      }
+
+      // Lövedékek mozgása
+      for (const p of state.projectiles) {
+        if (!p.active) continue;
+        p.vx += state.wind * dt;
+        p.vy += p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        // Tűzvető nyomvonal
+        if (p.type === 'fire' && Math.random() < 0.7) {
+          state.particles.push({
+            x: p.x,
+            y: p.y,
+            vx: (Math.random() - 0.5) * 30,
+            vy: (Math.random() - 0.5) * 30,
+            life: 0.25,
+            maxLife: 0.25,
+            color: '#ff7b29',
+            size: 4
+          });
+        }
+
+        // Ütközés célpontokkal
+        for (const t of state.targets) {
+          if (!t.active) continue;
+          const dist = Math.hypot(p.x - t.x, p.y - t.y);
+          if (dist <= t.r + 8) {
+            handleHit(p, t);
+            break;
+          }
+        }
+
+        // Képernyő elhagyása
+        if (p.x > canvas.width + 50 || p.y > canvas.height + 50 || p.x < -50) {
+          p.active = false;
+        }
+      }
+      state.projectiles = state.projectiles.filter(p => p.active);
+
+      // Részecskék
+      for (const pt of state.particles) {
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+      }
+      state.particles = state.particles.filter(pt => pt.life > 0);
+
+      // Lebegő feliratok
+      for (const ft of state.floatingTexts) {
+        ft.y += ft.vy * dt;
+        ft.alpha -= dt * 0.9;
+      }
+      state.floatingTexts = state.floatingTexts.filter(ft => ft.alpha > 0);
+
+      // Szakasz teljesítésének ellenőrzése
+      const remaining = state.targets.filter(t => t.active).length;
+      if (remaining === 0) {
+        state.isPlaying = false;
+        if (state.stageIndex + 1 < STAGES.length) {
+          const nextStage = STAGES[state.stageIndex + 1];
+          showOverlay(
+            'Szakasz Teljesítve!',
+            `Következik: ${nextStage.title}\n${nextStage.desc}`,
+            'Tovább a következőre',
+            () => {
+              loadStage(state.stageIndex + 1);
+              state.isPlaying = true;
+            }
+          );
+        } else {
+          showOverlay(
+            'Kiképzés Sikeresen Teljesítve!',
+            `Gratulálunk! Készen állsz az igazi expedícióra.\nVégső pontszámod: ${state.score} pont`,
+            'Újrajátszás az elejéről',
+            () => {
+              state.score = 0;
+              hudScore.textContent = '0';
+              loadStage(0);
+              state.isPlaying = true;
+            }
+          );
+        }
+      }
+    }
+
+    // Kirajzolás
+    function drawBackground() {
+      // Égbolt gradiens
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      skyGrad.addColorStop(0, '#1e2c2a');
+      skyGrad.addColorStop(0.6, '#35473b');
+      skyGrad.addColorStop(1, '#1d241c');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Távoli romos oszlopok és hegyek
+      ctx.fillStyle = 'rgba(20, 28, 24, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(0, 420);
+      ctx.lineTo(220, 210);
+      ctx.lineTo(440, 350);
+      ctx.lineTo(680, 170);
+      ctx.lineTo(960, 340);
+      ctx.lineTo(960, 540);
+      ctx.lineTo(0, 540);
+      ctx.fill();
+
+      // Ősi kőboltív a háttérben
+      ctx.strokeStyle = 'rgba(82, 74, 58, 0.35)';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(620, 460, 230, Math.PI, 0);
+      ctx.stroke();
+
+      // Talaj és kőpárkány
+      ctx.fillStyle = '#29231b';
+      ctx.fillRect(0, 465, canvas.width, 75);
+
+      ctx.fillStyle = '#473c2e';
+      ctx.fillRect(30, 445, 165, 30);
+      ctx.strokeStyle = '#6e5d47';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 445, 165, 30);
+    }
+
+    function drawPlayerAndAim() {
+      // Kalandor sziluett / figura
+      ctx.save();
+      ctx.translate(player.x, player.y);
+
+      // Test
+      ctx.fillStyle = '#8c6239';
+      ctx.fillRect(-12, -45, 24, 45);
+      // Fej
+      ctx.fillStyle = '#e0b894';
+      ctx.beginPath();
+      ctx.arc(0, -56, 11, 0, Math.PI * 2);
+      ctx.fill();
+      // Kalap / csuklya
+      ctx.fillStyle = '#4a3520';
+      ctx.beginPath();
+      ctx.arc(0, -60, 12, Math.PI, 0);
+      ctx.fill();
+
+      // Fegyver forgatása egér felé
+      const angle = Math.atan2(state.mouseY - (player.y - 35), state.mouseX - player.x);
+      ctx.translate(6, -35);
+      ctx.rotate(angle);
+
+      if (state.currentTool === 'crossbow') {
+        ctx.fillStyle = '#c48f45';
+        ctx.fillRect(0, -4, 34, 8);
+        ctx.strokeStyle = '#ffd573';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(26, 0, 16, -1.1, 1.1);
+        ctx.stroke();
+      } else if (state.currentTool === 'fire') {
+        ctx.fillStyle = '#b84a27';
+        ctx.fillRect(0, -6, 36, 12);
+        ctx.fillStyle = '#ff9d3b';
+        ctx.beginPath();
+        ctx.arc(38, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (state.currentTool === 'grapple') {
+        ctx.fillStyle = '#5c768d';
+        ctx.fillRect(0, -5, 34, 10);
+        ctx.strokeStyle = '#b8e0ff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(34, -8);
+        ctx.lineTo(42, 0);
+        ctx.lineTo(34, 8);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Célzó segédvonal (szaggatott ív előnézet)
+      if (state.isPlaying) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 213, 115, 0.35)';
+        ctx.setLineDash([5, 6]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(player.x + 20, player.y - 35);
+        ctx.lineTo(state.mouseX, state.mouseY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawTargets() {
+      for (const t of state.targets) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+
+        if (t.type === 'target') {
+          if (!t.active) {
+            ctx.globalAlpha = 0.25;
+          }
+          // Céltábla körök
+          ctx.fillStyle = '#d9cbb8';
+          ctx.beginPath();
+          ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#b8332a';
+          ctx.beginPath();
+          ctx.arc(0, 0, t.r * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f5b942';
+          ctx.beginPath();
+          ctx.arc(0, 0, t.r * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (t.type === 'pot') {
+          if (!t.active) {
+            ctx.restore();
+            continue;
+          }
+          // Agyagedény
+          ctx.fillStyle = '#b5653b';
+          ctx.beginPath();
+          ctx.ellipse(0, 2, t.r * 0.85, t.r, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#874624';
+          ctx.fillRect(-t.r * 0.5, -t.r - 3, t.r, 6);
+        } else if (t.type === 'brazier') {
+          // Fáklyatartó üst
+          ctx.fillStyle = '#4a4742';
+          ctx.beginPath();
+          ctx.moveTo(-t.r * 0.8, 0);
+          ctx.lineTo(t.r * 0.8, 0);
+          ctx.lineTo(t.r * 0.5, t.r * 0.8);
+          ctx.lineTo(-t.r * 0.5, t.r * 0.8);
+          ctx.closePath();
+          ctx.fill();
+
+          if (!t.active) {
+            // Meggyújtott láng
+            ctx.fillStyle = '#ff7b29';
+            ctx.beginPath();
+            ctx.arc(0, -8, 14 + Math.sin(Date.now() * 0.015) * 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffd573';
+            ctx.beginPath();
+            ctx.arc(0, -6, 7, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#ff9d3b';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('TŰZ [2]', 0, -10);
+          }
+        } else if (t.type === 'ring') {
+          // Ősi kőgyűrű csáklyához
+          ctx.strokeStyle = t.active ? '#6ec6ff' : '#4eff91';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(0, 0, t.r * 0.75, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (t.active) {
+            ctx.fillStyle = '#6ec6ff';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('CSÁKLYA [3]', 0, -t.r - 6);
+          }
+        }
+
+        ctx.restore();
+      }
+    }
+
+    function drawProjectiles() {
+      for (const p of state.projectiles) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const angle = Math.atan2(p.vy, p.vx);
+        ctx.rotate(angle);
+
+        if (p.type === 'crossbow') {
+          ctx.fillStyle = '#ffd573';
+          ctx.fillRect(-14, -2, 28, 4);
+        } else if (p.type === 'fire') {
+          ctx.fillStyle = '#ff6a1a';
+          ctx.beginPath();
+          ctx.arc(0, 0, 8, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.type === 'grapple') {
+          ctx.rotate(-angle);
+          // Kötél kirajzolása a játékostól
+          ctx.strokeStyle = '#c9b38c';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(player.x + 20 - p.x, player.y - 35 - p.y);
+          ctx.lineTo(0, 0);
+          ctx.stroke();
+
+          ctx.fillStyle = '#8ad0ff';
+          ctx.beginPath();
+          ctx.arc(0, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    function drawParticlesAndTexts() {
+      for (const pt of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const ft of state.floatingTexts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.alpha);
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000 || 0);
+      state.lastTime = timestamp;
+
+      update(dt);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+      drawTargets();
+      drawPlayerAndAim();
+      drawProjectiles();
+      drawParticlesAndTexts();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function showOverlay(title, desc, btnText, callback) {
+      overlayTitle.textContent = title;
+      overlayDesc.innerText = desc;
+      overlayBtn.textContent = btnText;
+      overlay.classList.remove('hidden');
+      overlayBtn.onclick = () => {
+        overlay.classList.add('hidden');
+        callback();
+      };
+    }
+
+    // Eseménykezelők
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      state.mouseX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      state.mouseY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    });
+
+    canvas.addEventListener('mousedown', e => {
+      if (e.button === 0) shoot();
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === '1') selectTool('crossbow');
+      if (e.key === '2') selectTool('fire');
+      if (e.key === '3') selectTool('grapple');
+      if (e.key.toLowerCase() === 'r' && state.isPlaying) {
+        loadStage(state.stageIndex);
+      }
+    });
+
+    Object.keys(toolButtons).forEach(key => {
+      toolButtons[key].addEventListener('click', () => selectTool(key));
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      if (state.isPlaying) loadStage(state.stageIndex);
+    });
+
+    // Indítás előkészítése
+    loadStage(0);
+    overlayBtn.onclick = () => {
+      overlay.classList.add('hidden');
+      state.isPlaying = true;
+    };
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
