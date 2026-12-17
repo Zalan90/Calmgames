@@ -117,7 +117,7 @@
       cursor: not-allowed;
     }
 
-    /* Modális ablakok (Kezdőképernyő / Szintvége) */
+
     #overlay {
       position: absolute;
       inset: 0;
@@ -183,7 +183,6 @@
   <div id="game-wrapper">
     <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-    <!-- Felső HUD -->
     <div id="hud-top">
       <div class="hud-box">Szakasz: <span id="hud-stage" class="hud-highlight">1 / 4</span></div>
       <div class="hud-box" id="hud-objective">Cél: Találj el minden céltáblát!</div>
@@ -192,7 +191,6 @@
       <div class="hud-box">Pontszám: <span id="hud-score" class="hud-highlight">0</span></div>
     </div>
 
-    <!-- Alsó felszerelés választó -->
     <div id="hud-bottom">
       <button class="tool-btn active" data-tool="crossbow" id="btn-crossbow">[1] Számszeríj</button>
       <button class="tool-btn locked" data-tool="fire" id="btn-fire">[2] Tűzvető</button>
@@ -200,7 +198,6 @@
       <button class="tool-btn" id="btn-restart" title="Szakasz újrakezdése">[R] Újra</button>
     </div>
 
-    <!-- Kezdő és szintközi képernyő -->
     <div id="overlay">
       <h1 id="overlay-title">Célkereszt: Kiképzőpálya</h1>
       <p id="overlay-desc">
@@ -218,7 +215,6 @@
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
 
-    // UI elemek
     const hudStage = document.getElementById('hud-stage');
     const hudObjective = document.getElementById('hud-objective');
     const hudWind = document.getElementById('hud-wind');
@@ -235,7 +231,6 @@
       grapple: document.getElementById('btn-grapple')
     };
 
-    // Játékállapot
     let state = {
       stageIndex: 0,
       score: 0,
@@ -253,10 +248,10 @@
       floatingTexts: []
     };
 
-    // Játékos pozíció (bal alsó kőpárkány)
+
     const player = { x: 110, y: 435 };
 
-    // 4 Kiképzési szakasz definíciója
+
     const STAGES = [
       {
         title: '1. Szakasz: Alapvető Célzás',
@@ -305,7 +300,7 @@
         desc: 'Az utolsó próba! Erős oldalszél fúj, és az idő is szorít. Kompenzáld a szél hatását, és teljesítsd a pályát 45 másodperc alatt!',
         objective: 'Teljesítsd a vizsgát idő lejárta előtt!',
         unlocks: ['crossbow', 'fire', 'grapple'],
-        wind: -120, // balra/felfelé eltérítő szélhatás
+        wind: -120, 
         timeLimit: 45,
         targets: [
           { type: 'target', x: 430, y: 270, r: 26, vx: 0, vy: 120, minY: 150, maxY: 390, active: true },
@@ -317,7 +312,6 @@
       }
     ];
 
-    // Eszköz váltása
     function selectTool(tool) {
       if (!state.unlockedTools.includes(tool)) return;
       state.currentTool = tool;
