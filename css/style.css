@@ -65,13 +65,10 @@
 }
 .reklam {
     width: 100%;
-    max-width: 300px;
-    height: 430px;
-    object-fit: cover;
-    display: block;
-    margin-left: auto;
-    margin-right: auto;
-
+    height: 540px;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 .ora {

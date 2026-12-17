@@ -155,11 +155,12 @@ function ora(){
                String(now.getMinutes()).padStart(2,'0') + ":" +
                String(now.getSeconds()).padStart(2,'0')
     }
-setInterval(idojaras, 60 * 1000);
 }
 ora();
 
 function randomjatek3() {
+    const kiiras = document.getElementById("kiiras");
+    if (!kiiras) return;
     let szam = Math.floor(Math.random() * 8) + 1;
 
     switch (szam) {
@@ -199,6 +200,8 @@ function randomjatek3() {
 
 randomjatek3();
 function randomjatek4() {
+    const kiiras = document.getElementById("kiiras");
+    if (!kiiras) return;
     let szam = Math.floor(Math.random() * 8) + 1;
 
     switch (szam) {
@@ -238,11 +241,36 @@ function randomjatek4() {
 
 randomjatek4();
 
-
 function kartyaSzinValtas() {
     const kartyak = document.querySelectorAll(".card");
 
     kartyak.forEach(function(kartya) {
         kartya.classList.toggle("uj-szin");
     });
+}
+
+
+
+let reklamok = [
+    "img/reklam1.png",
+    "img/reklam2.png",
+    "img/reklam3.jpg",
+    "img/reklam4.jpg",
+    "img/reklam5.png",
+    "img/reklam6.png"
+];
+
+let kepbal = Math.floor(Math.random() * reklamok.length);
+let kepjobb = Math.floor(Math.random() * reklamok.length);
+
+while (kepbal == kepjobb) {
+    kepjobb = Math.floor(Math.random() * reklamok.length);
+}
+
+let bal = document.getElementById("balreklam");
+let jobb = document.getElementById("jobbreklam");
+
+if (bal && jobb) {
+    bal.style.backgroundImage = "url('" + reklamok[kepbal] + "')";
+    jobb.style.backgroundImage = "url('" + reklamok[kepjobb] + "')";
 }
